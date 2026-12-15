@@ -27,7 +27,7 @@ function sample(){return{id:uid(),name:'Przykładowe mieszkanie',h:2.6,wt:0.12,r
 function normProj(p){if(!p.id)p.id=uid();if(!Array.isArray(p.rooms))p.rooms=[];
   if(p.h===undefined){const c={};p.rooms.forEach(r=>{if(r.h>0)c[r.h]=(c[r.h]||0)+1});const top=Object.keys(c).sort((x,y)=>c[y]-c[x])[0];p.h=top?+top:2.6;p.rooms.forEach(r=>{if(r.h!==undefined&&Math.abs(r.h-p.h)<0.0005)delete r.h})}
   if(p.wt===undefined)p.wt=0.12;if(!p.sel&&p.rooms[0])p.sel=p.rooms[0].id;return p}
-function normStore(d){if(d&&Array.isArray(d.projects)){d.projects.forEach(normProj);return d}
+function normStore(d){if(d&&Array.isArray(d.projects)){d.projects.forEach(normProj);if(!d.deleted||Array.isArray(d.deleted))d.deleted={};return d}
   if(d&&Array.isArray(d.rooms)){const p=normProj(d);return{v:2,ts:p.ts||0,cur:p.id,projects:[p]}}return null}
 let S=null;try{S=normStore(JSON.parse(localStorage.getItem(KEY2)))}catch(e){}
 if(!S){try{S=normStore(JSON.parse(localStorage.getItem(KEY)))}catch(e){}}
@@ -40,7 +40,7 @@ const cv=$('#cv');
 const Hh=r=>r.h!==undefined?r.h:P.h;
 
 const cur=()=>P.rooms.find(r=>r.id===P.sel)||null;
-function persist(){try{localStorage.setItem(KEY2,JSON.stringify(S))}catch(e){}queueFile()}
+function persist(ns){try{localStorage.setItem(KEY2,JSON.stringify(S))}catch(e){}queueFile();if(!ns)queueSync()}
 function save(){P.ts=S.ts=Date.now();persist()}
 function mark(){undo.push(JSON.stringify(P));if(undo.length>150)undo.shift();redo=[];if(P.sample){P.sample=false}}
 function setP(np){const i=S.projects.findIndex(x=>x.id===P.id);if(i>=0)S.projects[i]=np;else S.projects.push(np);P=np}
@@ -188,14 +188,14 @@ function home(){const pl=[...S.projects].sort((a,b)=>(b.ts||0)-(a.ts||0));
     `<button class="pc new" id="pNew">+ Nowy projekt</button>`}
 function plural(n){return n===1?'pomieszczenie':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'pomieszczenia':'pomieszczeń'}
 function go(v,id){if(id){const p=S.projects.find(x=>x.id===id);if(p&&p!==P){P=p;undo=[];redo=[];selWall=0;mode='flat'}}
-  view=v;if(P){S.cur=P.id}persist();if(typeof sheet==='function')sheet('');document.body.classList.toggle('home',v==='home');$('#home').hidden=v!=='home';document.querySelector('main').hidden=v==='home';
+  view=v;if(P){S.cur=P.id}persist(true);if(typeof sheet==='function')sheet('');document.body.classList.toggle('home',v==='home');$('#home').hidden=v!=='home';document.querySelector('main').hidden=v==='home';
   if(v==='home')home();else{all();requestAnimationFrame(()=>{fit();draw()})}}
 $('#home').addEventListener('click',e=>{const t=e.target.closest('[data-open],[data-dup],[data-delp],#pNew');if(!t)return;
   if(t.id==='pNew')return newProj();
   if(t.dataset.open)return go('proj',t.dataset.open);
   if(t.dataset.dup){const p=S.projects.find(x=>x.id===t.dataset.dup),c=JSON.parse(JSON.stringify(p));c.id=uid();c.name=p.name+' (kopia)';c.sample=false;c.ts=Date.now();S.projects.push(c);S.ts=Date.now();persist();home();return}
   if(t.dataset.delp){const p=S.projects.find(x=>x.id===t.dataset.delp);if(!confirm(`Usunąć projekt „${p.name}” razem z całym planem? Tego nie da się cofnąć.`))return;
-    S.projects=S.projects.filter(x=>x!==p);if(!S.projects.length){const n=sample();S.projects.push(n)}if(P===p){P=S.projects[0];undo=[];redo=[]}S.ts=Date.now();persist();home()}});
+    S.projects=S.projects.filter(x=>x!==p);if(!p.sample){S.deleted=S.deleted||{};S.deleted[p.id]=Date.now()}if(!S.projects.length){const n=sample();S.projects.push(n)}if(P===p){P=S.projects[0];undo=[];redo=[]}S.ts=Date.now();persist();home()}});
 function newProj(){$('#npN').value='Nowe mieszkanie';$('#npH').value=fm(P?.h||2.6);$('#npT').value=fm((P?.wt??0.12)*100,1).replace(/,0$/,'');$('#dNP').showModal();setTimeout(()=>$('#npN').select(),0)}
 $('#npC').onclick=()=>$('#dNP').close();
 $('#npGo').onclick=()=>{const h=pn($('#npH').value),t=pn($('#npT').value);const p={id:uid(),name:$('#npN').value.trim()||'Nowe mieszkanie',h:h>0?h:2.6,wt:t>=0?t/100:0.12,rooms:[],sel:null,ts:Date.now()};
@@ -369,7 +369,7 @@ $('#bImp').onclick=()=>{$('.menu').open=false;$('#fImp').click()};
 $('#fImp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let d;try{d=normStore(JSON.parse(await f.text()))}catch(err){}
   if(!d)return toast('To nie jest plik kopii Planownika');let add=0,upd=0;
   for(const p of d.projects){const i=S.projects.findIndex(x=>x.id===p.id);if(i<0){S.projects.push(p);add++}else if((p.ts||0)>(S.projects[i].ts||0)){if(S.projects[i]===P)P=p;S.projects[i]=p;upd++}}
-  S.ts=Date.now();persist();toast(`Wczytano kopię: ${add} nowych, ${upd} zaktualizowanych projektów`);go('home')};
+  S.ts=Date.now();persist();queueSync();toast(`Wczytano kopię: ${add} nowych, ${upd} zaktualizowanych projektów`);go('home')};
 
 // ---------- PDF / druk ----------
 $('#bPrint').onclick=()=>{if(!P.rooms.length)return toast('Brak pomieszczeń do wydruku');$('#dP').showModal()};
@@ -494,9 +494,47 @@ $('#dOpen').onclick=()=>{$('#dD').close();openFile()};
 $('#bDataNew').onclick=()=>{$('.menu').open=false;newFile()};
 $('#bDataOpen').onclick=()=>{$('.menu').open=false;openFile()};
 $('#bDataOff').onclick=async()=>{$('.menu').open=false;FD.h=null;FD.ok=false;await kv('file',null);chip();toast('Odłączono plik danych. Plan zostaje w przeglądarce.')};
-(async()=>{const h=fsOK?await kv('file'):null;if(h)await attach(h,false);chip()})();
+(async()=>{const h=fsOK?await kv('file'):null;if(h)await attach(h,false);chip();if(typeof syncNow==='function')syncNow(false)})();
 try{if(window.self!==window.top)$('#pv').hidden=false}catch(e){$('#pv').hidden=false}
 
+// ---------- synchronizacja przez sync.php ----------
+const SY={url:'',key:'',on:false,busy:false,again:false,t:null,err:null,q:null};
+try{const c=JSON.parse(localStorage.getItem('planownik.sync')||'null');if(c&&c.url&&c.key){SY.url=c.url;SY.key=c.key;SY.on=true}}catch(e){}
+function sySt(){const b=$('#bSync');document.body.classList.toggle('syncon',SY.on);b.hidden=!SY.on;b.classList.remove('syok','syerr');if(!SY.on)return;
+  if(SY.busy){b.textContent='Synchronizacja…';return}
+  if(SY.err){b.classList.add('syerr');b.textContent='Sync: błąd';b.title=SY.err;return}
+  b.classList.add('syok');b.textContent=SY.t?'Sync ✓ '+SY.t:'Sync ✓';b.title='Ostatnia synchronizacja '+(SY.t||'')}
+function queueSync(){if(!SY.on)return;clearTimeout(SY.q);SY.q=setTimeout(()=>syncNow(false),1500)}
+async function syncNow(manual){if(!SY.on)return;if(SY.busy){SY.again=true;return}SY.busy=true;sySt();
+  try{const body=JSON.stringify({key:SY.key,projects:S.projects.filter(p=>!p.sample),deleted:S.deleted||{}});
+    const r=await fetch(SY.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body,cache:'no-store'});
+    let d=null;try{d=await r.json()}catch(e){}
+    if(!r.ok||!d||!Array.isArray(d.projects))throw new Error(d&&d.error?d.error:'Serwer odpowiedział '+r.status);
+    applyRemote(d);SY.err=null;SY.t=new Date().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});if(manual)toast('Zsynchronizowano projekty')}
+  catch(e){SY.err=e.message==='Failed to fetch'?'Brak połączenia z serwerem':e.message;if(manual)toast('Synchronizacja: '+SY.err)}
+  SY.busy=false;sySt();if(SY.again){SY.again=false;syncNow(false)}}
+function applyRemote(d){let ch=false,cur=false;S.deleted=S.deleted||{};
+  for(const[id,t]of Object.entries(d.deleted||{}))if(!(S.deleted[id]>=t)){S.deleted[id]=t}
+  for(const rp of d.projects){normProj(rp);const i=S.projects.findIndex(x=>x.id===rp.id);
+    if(i<0){S.projects.push(rp);ch=true}else if((rp.ts||0)>(S.projects[i].ts||0)){if(S.projects[i]===P){P=rp;cur=true}S.projects[i]=rp;ch=true}}
+  for(const[id,t]of Object.entries(S.deleted)){const i=S.projects.findIndex(x=>x.id===id);if(i>=0&&(S.projects[i].ts||0)<=t){if(S.projects[i]===P)cur=true;S.projects.splice(i,1);ch=true}}
+  if(d.projects.length&&S.projects.some(p=>p.sample)&&S.projects.some(p=>!p.sample)){const before=S.projects.length;S.projects=S.projects.filter(p=>!p.sample);if(S.projects.length!==before)ch=true;if(P&&P.sample)cur=true}
+  if(!ch)return;
+  if(!P||!S.projects.includes(P)){P=S.projects.find(p=>p.id===S.cur)||S.projects[0]||null;if(!P){P=sample();S.projects.push(P)}}
+  if(cur){undo=[];redo=[];clampWall()}
+  persist(true);if(drag)return;if(view==='home')home();else{all();if(cur){fit();draw()}}}
+$('#bSyncSet').onclick=()=>{$('.menu').open=false;$('#syU').value=SY.url||'https://simon.vot.pl/planownik-sync/sync.php';$('#syK').value=SY.key;
+  $('#syInfo').textContent=SY.on?(SY.err?'Ostatni błąd: '+SY.err:(SY.t?'Ostatnia synchronizacja: '+SY.t:'Włączona')):'Wyłączona';$('#dS').showModal()};
+$('#bSync').onclick=()=>syncNow(true);
+$('#syC').onclick=()=>$('#dS').close();
+$('#syOff').onclick=()=>{SY.on=false;SY.err=null;try{localStorage.removeItem('planownik.sync')}catch(e){}sySt();$('#dS').close();toast('Synchronizacja wyłączona. Projekty zostają na tym urządzeniu.')};
+$('#syGo').onclick=async()=>{const u=$('#syU').value.trim(),k=$('#syK').value.trim();if(!/^https:\/\//.test(u))return $('#syInfo').textContent='Adres musi zaczynać się od https://';if(k.length<12)return $('#syInfo').textContent='Klucz jest za krótki';
+  SY.url=u;SY.key=k;SY.on=true;SY.err=null;try{localStorage.setItem('planownik.sync',JSON.stringify({url:u,key:k}))}catch(e){}$('#syInfo').textContent='Łączenie…';await syncNow(false);
+  if(SY.err){$('#syInfo').textContent='Błąd: '+SY.err}else{$('#dS').close();toast('Synchronizacja działa. Projekty: '+S.projects.length)}};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow(false)});
+window.addEventListener('online',()=>syncNow(false));
+setInterval(()=>{if(document.visibilityState==='visible')syncNow(false)},60000);
+sySt();
 // ---------- motyw: automatyczny / jasny / ciemny ----------
 const THEMES=['auto','light','dark'],TN={auto:'automatyczny',light:'jasny',dark:'ciemny'};
 let theme='auto';try{theme=localStorage.getItem('planownik.theme')||'auto'}catch(e){}

@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<!--
+  Planownik mieszkania, wersja 5.1 (2026-12-15), etap 2: jasne kolory na telefonie, motyw ciemny; układ na telefon, instalacja z Chrome (PWA); wcześniej: balkon/ogród, pionowe opisy; wiele projektów, wysokość projektu, grubość ścian działowych, powierzchnia po obrysie
+  Plan rozwoju (zapisane na prośbę użytkownika):
+  - wypust / wnęka w wybranej ścianie (dalsza wersja)
+  - podstawowe meble: szafy IKEA PAX, meble kuchenne IKEA METOD, stół z krzesłami itp. (dużo później)
+  - wersja na telefon (instalacja z Chrome), dalmierz przez Web Serial na Androidzie
+-->
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planownik mieszkania</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b1f4b">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="claude:search" content="Narzędzie do rysowania planu mieszkania z wielu pomieszczeń. Wpisujesz długości ścian i kąty albo pobierasz je z dalmierza Bosch przez Bluetooth, dodajesz drzwi i okna, układasz pokoje na planie i drukujesz plan do PDF. Podobne do aplikacji do rzutów pomieszczeń.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--ui:light-dark(#2563eb,#7aa9ff);--uiSoft:light-dark(#eef4ff,#16264f);--uiLine:light-dark(#d3e2fb,#2a3d70);--band:#0b1f4b;--bg:light-dark(#eef1f8,#070f26);--panel:light-dark(#ffffff,#0e1838);--ink:light-dark(#0b1f4b,#e7ecf8);--mut:light-dark(#5a6587,#98a3c3);--line:light-dark(#d6dcea,#243260);--acc:#e0115f;--room:light-dark(#e6ecfa,#14234f);--wall:light-dark(#0b1f4b,#dfe6ff);--win:light-dark(#1d6fe0,#6aa8ff);--grid:light-dark(#dfe4f0,#14204a);--p0:#0f9d8a;--p1:#e8860c;--wb:light-dark(#aeb8d0,#33437a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Red Hat Text",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:36px}
+button:hover{border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input,select{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-height:34px}
+h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;margin:0}
+.mut{color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--band);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 16px;flex-wrap:wrap}
+.top .brand{font:700 22px/1 "Red Hat Display",system-ui,sans-serif;letter-spacing:-.01em}
+.top input{background:#16306b;border-color:#2b4688;color:#fff;width:240px}
+.top button{background:#16306b;border-color:#2b4688;color:#fff}
+.top button:hover{border-color:#fff}
+.top .pri{background:var(--acc);border-color:var(--acc);font-weight:600}
+.top .sp{flex:1}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#8b97b8;margin-right:7px;vertical-align:1px}
+.bt.on .dot{background:#3ddc84}
+.menu{position:relative}
+.chip{font-size:14px}.chip.warn{background:#7a2a00!important;border-color:#c2570f!important}.chip.ok{background:#0c4a3e!important;border-color:#159a7f!important}
+.btnp{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+#pv{background:var(--acc);color:#fff;padding:8px 16px;font-size:14px}
+.menu summary{list-style:none;cursor:pointer;background:#16306b;border:1px solid #2b4688;border-radius:8px;padding:7px 12px;min-height:36px}
+.menu summary::-webkit-details-marker{display:none}
+.menu div{position:absolute;right:0;top:44px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px;display:grid;gap:4px;z-index:20;width:220px;box-shadow:0 10px 30px #0003}
+.menu div button{background:transparent;color:var(--ink);border:0;text-align:left}
+.menu div button:hover{background:var(--room)}
+</style>
+<header class="top">
+  <div class="brand">Planownik</div>
+  <button id="bHome">Projekty</button>
+  <input id="pname" class="inproj" aria-label="Nazwa projektu">
+  <div class="sp"></div>
+  <button id="bData" class="chip warn" title="Gdzie zapisują się dane">Dane: tylko w przeglądarce</button>
+  <button id="bUndo" class="inproj" title="Ctrl+Z">Cofnij</button>
+  <button id="bRedo" class="inproj" title="Ctrl+Y">Ponów</button>
+  <button id="bBt" class="bt inproj"><span class="dot"></span><span id="btTxt">Połącz dalmierz</span></button>
+  <button id="bPrint" class="pri inproj">PDF / Drukuj</button>
+  <details class="menu"><summary>Plik</summary><div>
+    <button id="bNew">Nowy projekt…</button>
+    <button id="bExp">Zapisz kopię wszystkich projektów (.json)</button>
+    <button id="bImp">Wczytaj kopię (.json)</button>
+    <button id="bDataNew">Utwórz plik danych…</button>
+    <button id="bDataOpen">Otwórz plik danych…</button>
+    <button id="bDataOff">Odłącz plik danych</button>
+    <button id="bPrint2" class="mob">PDF / Drukuj</button>
+    <button id="bInstall" hidden>Zainstaluj aplikację</button>
+    <button id="bTheme">Motyw: automatyczny</button>
+  </div></details>
+</header>
+
+<div id="pv" hidden>To jest podgląd w aplikacji Claude. Dane wpisane tutaj mogą zniknąć. Pobierz plik i otwórz go w Chrome lub Edge na komputerze.</div>
+<style>
+#home{flex:1;overflow:auto;padding:28px clamp(16px,4vw,48px)}
+#home h1{font:700 40px/1.05 "Red Hat Display",system-ui,sans-serif;margin:0 0 6px}
+#home .lead{color:var(--mut);margin:0 0 22px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;max-width:1240px}
+.pc{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.pc .th{height:170px;background:var(--bg);display:block;cursor:pointer;border-bottom:1px solid var(--line)}
+.pc .th svg{width:100%;height:100%;display:block}
+.pc .bd{padding:12px 14px;display:grid;gap:4px;flex:1}
+.pc h3{font-size:19px}
+.pc .mt{font-size:14px;color:var(--mut)}
+.pc .bt2{display:flex;gap:6px;padding:0 14px 14px;flex-wrap:wrap}
+.pc .open{background:var(--band);color:#fff;border-color:var(--band);font-weight:600}
+.pc.cur{border-color:var(--acc)}
+.pc.new{align-items:center;justify-content:center;min-height:260px;border-style:dashed;background:transparent;cursor:pointer;font:600 18px/1.3 "Red Hat Display",system-ui,sans-serif;color:var(--mut)}
+.pc.new:hover{border-color:var(--ink);color:var(--ink)}
+.pset{display:grid;gap:6px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.pset .fld{justify-content:space-between;font-size:14px}.pset input{width:78px}
+.wb{fill:var(--wb);stroke:var(--wb);stroke-linejoin:miter}
+body.home .inproj{display:none!important}
+</style>
+<section id="home" hidden>
+  <h1>Twoje nieruchomości</h1>
+  <p class="lead">Każdy projekt to osobne mieszkanie lub dom. Kliknij plan, żeby go otworzyć.</p>
+  <div class="pgrid" id="plist"></div>
+</section>
+<dialog id="dNP">
+  <h3 style="margin-bottom:10px">Nowy projekt</h3>
+  <div style="display:grid;gap:8px">
+    <label class="fld" style="justify-content:space-between">Nazwa <input id="npN" style="width:220px" value="Nowe mieszkanie"></label>
+    <label class="fld" style="justify-content:space-between">Wysokość pomieszczeń <span><input id="npH" class="num" style="width:80px" value="2,60" inputmode="decimal"> m</span></label>
+    <label class="fld" style="justify-content:space-between">Ściany działowe <span><input id="npT" class="num" style="width:80px" value="12" inputmode="decimal"> cm</span></label>
+  </div>
+  <div class="row" style="justify-content:flex-end;margin-top:14px"><button id="npC">Anuluj</button><button id="npGo" class="btnp">Utwórz</button></div>
+</dialog>
+<style>
+main{flex:1;display:grid;grid-template-columns:250px minmax(0,1fr) 370px;min-height:0}
+aside{background:var(--panel);overflow:auto;padding:14px}
+#side{border-right:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+#ed{border-left:1px solid var(--line)}
+#side h2{font-size:18px}
+.rl{display:grid;gap:4px}
+.rl button{display:flex;justify-content:space-between;gap:8px;text-align:left;border-color:transparent;background:transparent}
+.rl button.on{background:var(--room);border-color:var(--line);font-weight:600}
+.rl small{color:var(--mut);white-space:nowrap}
+.tot{border-top:1px solid var(--line);padding-top:10px}
+.tot b{display:block;font:700 28px/1.1 "Red Hat Display",system-ui,sans-serif}
+.laser{margin-top:auto;border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px}
+.laser .val{font:700 30px/1 "Red Hat Display",system-ui,sans-serif}
+.laser .val.flash{color:var(--acc)}
+.laser label{display:flex;gap:8px;align-items:flex-start;font-size:14px}
+.laser pre{font-size:11px;max-height:140px;overflow:auto;margin:6px 0 0;white-space:pre-wrap}
+.laser .note{font-size:13px;color:var(--mut)}
+</style>
+<main>
+<aside id="side">
+  <div class="pset">
+    <h3 style="font-size:15px">Ustawienia projektu</h3>
+    <label class="fld">Wysokość pomieszczeń <input id="pH" class="num" inputmode="decimal"> m</label>
+    <label class="fld">Ściany działowe <input id="pT" class="num" inputmode="decimal"> cm</label>
+  </div>
+  <h2>Pomieszczenia</h2>
+  <div id="rlist" class="rl"></div>
+  <button id="bAdd">+ Dodaj pomieszczenie</button>
+  <button id="bAddOut">+ Balkon, taras lub ogród</button>
+  <div class="tot"><span class="mut">Razem podłoga</span><b id="totA"></b><span class="mut" id="totN"></span><div id="totG" style="margin-top:8px"></div></div>
+  <p class="mut" id="sample" style="font-size:13px;margin:0">To przykładowy projekt. Swój utworzysz w Projekty → Nowy projekt.</p>
+  <div class="laser">
+    <h3 style="font-size:15px">Dalmierz Bosch</h3>
+    <button id="bBt2" class="mob">Połącz dalmierz</button>
+    <div class="note" id="btState">Nie połączono.</div>
+    <div class="val" id="btVal">– m</div>
+    <label><input type="checkbox" id="auto" checked> Wstawiaj pomiar do zaznaczonej ściany i przechodź do następnej</label>
+    <button id="bIns" hidden>Wstaw ostatni pomiar</button>
+    <button id="bBle">Bluetooth LE (inne modele)</button>
+    <p class="note" style="margin:0">PLR 30 C: najpierw sparuj dalmierz w ustawieniach Bluetooth systemu (Windows: Ustawienia → Bluetooth i urządzenia → Dodaj urządzenie), potem kliknij „Połącz dalmierz” i wybierz go z listy portów.</p>
+    <details><summary class="note">Diagnostyka (surowe dane)</summary><pre id="btLog"></pre></details>
+  </div>
+</aside>
+
+<style>
+.stage{display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;gap:6px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tabs [data-v].on{background:var(--band);color:#fff;border-color:var(--band)}
+.tabs .hint{flex:1;font-size:13px;color:var(--mut);min-width:200px}
+#cv{flex:1;width:100%;display:block;touch-action:none;user-select:none;cursor:grab}
+#cv .gl{stroke:var(--grid);vector-effect:non-scaling-stroke;stroke-width:1}
+#cv .rm{cursor:move}
+.fl{fill:var(--room);stroke:none}
+.rm.sel .fl{fill:color-mix(in srgb,var(--acc) 14%,var(--room))}
+.rm.out .fl{fill:light-dark(#e7f4ea,#10301f)}.rm.out.sel .fl{fill:color-mix(in srgb,var(--acc) 12%,light-dark(#e7f4ea,#10301f))}
+.rm.out .w{stroke-width:2}
+.w{stroke:var(--wall);stroke-width:3;vector-effect:non-scaling-stroke;stroke-linecap:round}
+.w.p0{stroke:var(--p0);stroke-width:4}.w.p1{stroke:var(--p1);stroke-width:4}
+.w.on{stroke:var(--acc);stroke-width:6}
+.hit{stroke:transparent;stroke-width:18;vector-effect:non-scaling-stroke;cursor:grab}
+.ohit{stroke:transparent;stroke-width:16;vector-effect:non-scaling-stroke;cursor:ew-resize}
+.gapl{stroke:var(--acc);stroke-width:2;vector-effect:non-scaling-stroke}
+.og{stroke:var(--room);stroke-width:7;vector-effect:non-scaling-stroke}
+.rm.sel .og{stroke:color-mix(in srgb,var(--acc) 14%,var(--room))}
+.wi{stroke:var(--win);stroke-width:3;vector-effect:non-scaling-stroke}
+.dr{stroke:var(--win);stroke-width:2;fill:none;vector-effect:non-scaling-stroke}
+.dhit{fill:transparent;stroke:none;cursor:ew-resize}
+.dim{fill:var(--ink);font-family:"Red Hat Text",system-ui,sans-serif;font-weight:600}
+.dim.p0{fill:var(--p0)}.dim.p1{fill:var(--p1)}
+.dim.on{fill:var(--acc)}
+.dim,.nm,.ar{pointer-events:none}
+.nm{fill:var(--ink);font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700}
+.ar{fill:var(--mut);font-family:"Red Hat Text",system-ui,sans-serif}
+</style>
+<section class="stage">
+  <div class="tabs">
+    <button data-v="flat">Całe mieszkanie</button>
+    <button data-v="room">Pomieszczenie</button>
+    <span class="hint" id="hint"></span>
+    <button id="bFit">Dopasuj widok</button>
+  </div>
+  <svg id="cv" xmlns="http://www.w3.org/2000/svg"></svg>
+</section>
+
+<style>
+#ed{display:grid;gap:14px;align-content:start}
+#ed h3{font-size:15px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+#ed h3 span{font:400 12px/1.3 "Red Hat Text",system-ui,sans-serif;text-align:right}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.row input#rName{flex:1;font-weight:600;font-size:17px}
+.danger{color:var(--acc)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stats div{background:var(--room);border-radius:10px;padding:8px 10px}
+.stats small{display:block;color:var(--mut);font-size:12px}
+.stats b{font:700 19px/1.2 "Red Hat Display",system-ui,sans-serif}
+.warn{border:1px solid var(--acc);border-radius:10px;padding:8px 10px;font-size:14px;display:grid;gap:6px}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;color:var(--mut);font-weight:500;text-align:left;padding:2px 4px}
+td{padding:3px 4px}
+tr.on td{background:color-mix(in srgb,var(--acc) 12%,transparent)}
+tr.on td:first-child{color:var(--acc);font-weight:700}
+.num{width:100%;text-align:right}
+.lt{display:inline-block;min-width:24px;text-align:center;border-radius:6px;font-weight:700;padding:1px 4px}.lt.p0{background:var(--p0);color:#fff}.lt.p1{background:var(--p1);color:#fff}
+tr[data-i] td:first-child{cursor:pointer}
+tr.sub td{padding-top:0}tr.sub select{width:auto}
+.link{font-size:13px;padding:4px 10px;min-height:30px}
+.x{min-height:30px;padding:2px 9px;border-color:transparent;background:transparent;color:var(--mut)}
+.op{table-layout:fixed}.op select,.op input{width:100%;padding:5px 3px}.op th:nth-child(1){width:52px}.op th:nth-child(2){width:78px}.op th:nth-child(6){width:30px}
+input[type=checkbox],input[type=radio]{min-height:0;width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:var(--acc)}
+.fld{display:flex;gap:8px;align-items:center}
+.fld input{width:90px;text-align:right}
+</style>
+<aside id="ed"></aside>
+</main>
+
+<style>
+#print{display:none}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);padding:18px;width:min(420px,92vw)}
+dialog::backdrop{background:#0b1f4b88}
+dialog label{display:flex;gap:8px;padding:6px 0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--band);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+#toast.on{opacity:1}
+#mnav{display:none}
+.mob{display:none}
+@media (pointer:coarse){.hit{stroke-width:38px}.ohit{stroke-width:34px}.dhit{stroke:transparent;stroke-width:20px;vector-effect:non-scaling-stroke}}
+@media (max-width:820px){
+  :root{--bg:light-dark(#f5f8fe,#070f26)}
+  .top{background:var(--panel);color:var(--ink);border-bottom:1px solid var(--line)}
+  .top button,.menu summary{background:var(--uiSoft)!important;border-color:var(--uiLine)!important;color:var(--ink)!important}
+  .chip.warn{background:light-dark(#fff5e8,#3a2a10)!important;border-color:light-dark(#f3cf9c,#7a5420)!important;color:light-dark(#8a4b00,#ffd08f)!important}
+  .chip.ok{background:light-dark(#e8f7f1,#0f3a2f)!important;border-color:light-dark(#a9dcc8,#1f6b55)!important;color:light-dark(#0b5a43,#9be3c8)!important}
+  .tabs [data-v].on{background:var(--ui);border-color:var(--ui);color:#fff}
+  .btnp{background:var(--ui);border-color:var(--ui)}
+  .rm.sel .fl{fill:color-mix(in srgb,var(--ui) 12%,var(--room))}
+  tr.on td{background:color-mix(in srgb,var(--ui) 10%,transparent)}
+  #pv{background:light-dark(#fdecef,#3a1020);color:light-dark(#8a0f3a,#ffb3c8)}
+  .mob{display:block}
+  .top{padding:8px 10px;gap:6px;flex-wrap:nowrap}
+  .top .brand{display:none}
+  .top button,.menu summary{padding:6px 9px;font-size:14px}
+  #pname,#bRedo,#bBt,#bPrint{display:none!important}
+  #bData{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+  main{display:block;position:relative}
+  .stage{height:100%}
+  .tabs{padding:6px 8px;gap:4px}.tabs .hint{display:none}.tabs button{font-size:14px;padding:6px 10px}
+  #side,#ed{position:fixed;left:0;right:0;bottom:60px;max-height:58vh;z-index:30;border:1px solid var(--line);border-radius:18px 18px 0 0;box-shadow:0 -10px 30px #0003;transform:translateY(calc(100% + 80px));transition:transform .22s ease;padding:16px 14px 20px}
+  #side.open,#ed.open{transform:none}
+  #side::before,#ed::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:var(--line);margin:-6px auto 10px}
+  .laser{margin-top:8px}
+  #mnav{display:grid;grid-template-columns:1fr 1fr 1fr;position:fixed;left:0;right:0;bottom:0;height:60px;background:var(--panel);border-top:1px solid var(--line);z-index:31}
+  #mnav button{border:0;border-radius:0;background:transparent;font-weight:600;font-size:15px}
+  #mnav button.on{color:var(--ui);box-shadow:inset 0 3px 0 var(--ui)}
+  main{padding-bottom:60px}
+  body.home #mnav{display:none}
+  input,select{font-size:16px}
+  #home{padding:18px 14px}#home h1{font-size:30px}
+  .menu div{position:fixed;right:8px;top:52px}
+  .menu div button{background:transparent!important;border:0!important}
+}
+@page{size:A4;margin:12mm}
+@media print{
+  body{display:block;overflow:visible;background:#fff;color:#000;font-size:11pt}
+  body>*:not(#print){display:none!important}
+  #print{display:block}
+  .pg{page-break-after:always;break-after:page}
+  .pg:last-child{page-break-after:auto;break-after:auto}
+  .pg h1{font:700 20pt/1.1 "Red Hat Display",sans-serif;margin:0 0 2mm}
+  .pg h2{font-size:16pt;margin:0 0 2mm}
+  .pg .meta{color:#555;margin:0 0 4mm}
+  .pg svg{width:100%;height:150mm;display:block;margin-bottom:5mm}
+  .pg table{font-size:10pt;margin-bottom:4mm}
+  .pg th,.pg td{border-bottom:.3mm solid #ccc;padding:1.2mm 2mm;color:#000;text-align:left}
+  .pg td.r,.pg th.r{text-align:right}
+  .pr .wb{fill:#c4c4c4;stroke:#c4c4c4}.pr .fl{fill:#f1f1f1}.pr .out .fl{fill:#fff}.pr .w{stroke:#000}.pr .og{stroke:#f1f1f1}.pr .wi{stroke:#000}.pr .dr{stroke:#000}
+  .pr .dim,.pr .nm{fill:#000}.pr .ar{fill:#444}.pr .gapl{stroke:#c00}
+}
+</style>
+<div id="print"></div>
+<dialog id="dP">
+  <h3 style="margin-bottom:8px">Eksport do PDF</h3>
+  <label><input type="radio" name="pm" value="all" checked> Plan mieszkania i każde pomieszczenie osobno</label>
+  <label><input type="radio" name="pm" value="flat"> Tylko plan całego mieszkania</label>
+  <label><input type="radio" name="pm" value="room"> Tylko zaznaczone pomieszczenie</label>
+  <p class="mut" style="font-size:14px">W oknie drukowania wybierz drukarkę „Zapisz jako PDF”.</p>
+  <div class="row" style="justify-content:flex-end"><button id="pC">Anuluj</button><button id="pGo" class="btnp">Dalej</button></div>
+</dialog>
+<dialog id="dD">
+  <h3 style="margin-bottom:8px">Plik danych obok aplikacji</h3>
+  <p style="font-size:14px;margin:0 0 10px">Plan zapisuje się automatycznie do pliku <b>planownik-dane.json</b>. Zapisz go w tym samym folderze co Planownik.html. Kiedy podmienisz plik aplikacji na nową wersję, dane zostaną.</p>
+  <div class="row" style="justify-content:flex-end"><button id="dC">Anuluj</button><button id="dOpen">Mam już plik danych</button><button id="dNew" class="btnp">Utwórz nowy</button></div>
+</dialog>
+<input type="file" id="fImp" accept=".json,application/json" hidden>
+<nav id="mnav" class="mob">
+  <button data-sh="side">Pokoje</button>
+  <button data-sh="" class="on">Plan</button>
+  <button data-sh="ed">Edycja</button>
+</nav>
+<div id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

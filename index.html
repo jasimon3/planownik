@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Planownik mieszkania, wersja 5.1 (2026-12-15), etap 2: jasne kolory na telefonie, motyw ciemny; układ na telefon, instalacja z Chrome (PWA); wcześniej: balkon/ogród, pionowe opisy; wiele projektów, wysokość projektu, grubość ścian działowych, powierzchnia po obrysie
+  Planownik mieszkania, wersja 5.2 (2026-12-15), etap 2: dalmierz na telefonie (przycisk na planie, filtr portów Bluetooth); jasne kolory na telefonie, motyw ciemny; układ na telefon, instalacja z Chrome (PWA); wcześniej: balkon/ogród, pionowe opisy; wiele projektów, wysokość projektu, grubość ścian działowych, powierzchnia po obrysie
   Plan rozwoju (zapisane na prośbę użytkownika):
   - wypust / wnęka w wybranej ścianie (dalsza wersja)
   - podstawowe meble: szafy IKEA PAX, meble kuchenne IKEA METOD, stół z krzesłami itp. (dużo później)
@@ -47,6 +47,7 @@ h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;margin:0}
 .top .sp{flex:1}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#8b97b8;margin-right:7px;vertical-align:1px}
 .bt.on .dot{background:#3ddc84}
+#bBt3 .dot{background:#b8c2da}#bBt3.on{border-color:#3ddc84}
 .menu{position:relative}
 .chip{font-size:14px}.chip.warn{background:#7a2a00!important;border-color:#c2570f!important}.chip.ok{background:#0c4a3e!important;border-color:#159a7f!important}
 .btnp{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
@@ -198,6 +199,7 @@ aside{background:var(--panel);overflow:auto;padding:14px}
     <button data-v="flat">Całe mieszkanie</button>
     <button data-v="room">Pomieszczenie</button>
     <span class="hint" id="hint"></span>
+    <button id="bBt3" class="mob bt"><span class="dot"></span>Dalmierz</button>
     <button id="bFit">Dopasuj widok</button>
   </div>
   <svg id="cv" xmlns="http://www.w3.org/2000/svg"></svg>

@@ -1,10 +1,11 @@
 {
+  "id": "/",
   "name": "Planownik mieszkania",
   "short_name": "Planownik",
   "description": "Plany mieszkań z pomiarami z dalmierza Bosch, eksport do PDF.",
   "lang": "pl",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#eef1f8",

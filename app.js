@@ -275,6 +275,7 @@ function closeRoom(r){const n=r.walls.length;if(n<3)return;const g=geo(r),G=g.pt
 // ---------- płótno: przesuwanie, zoom, zaznaczanie ----------
 let drag=null;
 const toW=e=>{const b=cv.getBoundingClientRect(),W=cv.clientWidth,H=cv.clientHeight;return[V.cx+(e.clientX-b.left-W/2)/V.s,V.cy+(e.clientY-b.top-H/2)/V.s]};
+let SNAP=12;const COARSE=matchMedia('(pointer:coarse)');const setSnap=()=>{SNAP=COARSE.matches?28:12};setSnap();COARSE.addEventListener('change',setSnap);
 const toLocal=(r,dx,dy)=>{if(mode==='room')return[dx,dy];const t=-r.rot*Math.PI/180,c=Math.cos(t),s=Math.sin(t);return[dx*c-dy*s,dx*s+dy*c]};
 const rotV=(r,v)=>{const t=r.rot*Math.PI/180,c=Math.cos(t),s=Math.sin(t);return[v[0]*c-v[1]*s,v[0]*s+v[1]*c]};
 const PT=new Map();let lastTap={t:0,id:null};
@@ -300,9 +301,9 @@ function wallDrag(d,lx,ly){
   const g=geo(r),n=r.walls.length,i=d.i,Pp=g.pts[i],Q=g.pts[i+1],len=r.walls[i].l||1;
   const ux=(Q[0]-Pp[0])/len,uy=(Q[1]-Pp[1])/len,nx=uy*g.sgn,ny=-ux*g.sgn;
   let dd=lx*nx+ly*ny;
-  if(mode==='flat'){const thr=12/V.s,t0=-r.rot*Math.PI/180,c0=Math.cos(t0),s0=Math.sin(t0);let bs=null;
+  if(mode==='flat'){const thr=SNAP/V.s,t0=-r.rot*Math.PI/180,c0=Math.cos(t0),s0=Math.sin(t0);let bs=null;
     for(const o of P.rooms){if(o===r)continue;for(const q of wverts(o)){const qx=q[0]-r.x,qy=q[1]-r.y,lq=[qx*c0-qy*s0,qx*s0+qy*c0];
-      const dq0=(lq[0]-Pp[0])*nx+(lq[1]-Pp[1])*ny,tw=P.wt||0;for(const dq of tw>0?[dq0,dq0-tw,dq0+tw]:[dq0])if(Math.abs(dq-dd)<thr&&(!bs||Math.abs(dq-dd)<bs.e))bs={e:Math.abs(dq-dd),v:dq}}}
+      const dq0=(lq[0]-Pp[0])*nx+(lq[1]-Pp[1])*ny,tw=P.wt||0,tq=(lq[0]-Pp[0])*ux+(lq[1]-Pp[1])*uy,inSpan=tq>-0.01&&tq<len+0.01;for(const dq of tw>0&&inSpan?[dq0-Math.sign(dq0)*tw]:[dq0])if(Math.abs(dq-dd)<thr&&(!bs||Math.abs(dq-dd)<bs.e))bs={e:Math.abs(dq-dd),v:dq}}}
     dd=bs?Math.round(bs.v*1000)/1000:Math.round(dd*100)/100}
   else dd=Math.round(dd*100)/100;
   if(!dd)return;
@@ -317,19 +318,20 @@ function wallDrag(d,lx,ly){
 }
 const closest=(v,p,q)=>{const dx=q[0]-p[0],dy=q[1]-p[1],l2=dx*dx+dy*dy;let t=l2?((v[0]-p[0])*dx+(v[1]-p[1])*dy)/l2:0;t=Math.max(0,Math.min(1,t));return[p[0]+dx*t,p[1]+dy*t]};
 const edges=v=>v.map((p,i)=>[p,v[(i+1)%v.length]]);
-function snapRoom(r){const thr=12/V.s,t=P.wt||0,mv=wverts(r),me=edges(mv);let bn=null;
-  const others=P.rooms.filter(o=>o!==r),allV=others.flatMap(o=>wverts(o));
-  for(const o of others)for(const[p,q]of edges(wverts(o))){const L0=Math.hypot(q[0]-p[0],q[1]-p[1]);if(L0<0.01)continue;const u=[(q[0]-p[0])/L0,(q[1]-p[1])/L0],nn=[-u[1],u[0]];
+function snapRoom(r){const thr=SNAP/V.s,t=P.wt||0,mv=wverts(r),me=edges(mv),G={};
+  const others=P.rooms.filter(o=>o!==r);
+  // pary równoległych krawędzi: naprzeciw siebie -> odstęp = grubość ściany; w tym samym kierunku -> wyrównanie w linii
+  for(const o of others){const so=geo(o).sgn;for(const[p,q]of edges(wverts(o))){const L0=Math.hypot(q[0]-p[0],q[1]-p[1]);if(L0<0.01)continue;const u=[(q[0]-p[0])/L0,(q[1]-p[1])/L0],nn=[-u[1],u[0]];
     for(const[a,b]of me){const lm=Math.hypot(b[0]-a[0],b[1]-a[1]);if(lm<0.01)continue;const um=[(b[0]-a[0])/lm,(b[1]-a[1])/lm];if(Math.abs(u[0]*um[1]-u[1]*um[0])>0.05)continue;
       const ta=(a[0]-p[0])*u[0]+(a[1]-p[1])*u[1],tb=(b[0]-p[0])*u[0]+(b[1]-p[1])*u[1];if(Math.min(Math.max(ta,tb),L0)-Math.max(Math.min(ta,tb),0)<-thr)continue;
-      const dm=(a[0]-p[0])*nn[0]+(a[1]-p[1])*nn[1];
-      for(const[tg,w]of[[t,0],[-t,0],[0,t>0?thr*0.3:0]]){const sh=tg-dm,k=Math.abs(sh)+w;if(Math.abs(sh)<thr&&(!bn||k<bn.k))bn={k,sh,nn,u}}}}
-  if(bn){r.x+=bn.nn[0]*bn.sh;r.y+=bn.nn[1]*bn.sh;
-    let bt=null;for(const v of wverts(r))for(const q of allV){const d=(q[0]-v[0])*bn.u[0]+(q[1]-v[1])*bn.u[1];for(const c of t>0?[d,d-t,d+t]:[d])if(Math.abs(c)<thr&&(!bt||Math.abs(c)<Math.abs(bt)))bt=c}
-    if(bt!==null){r.x+=bn.u[0]*bt;r.y+=bn.u[1]*bt}
-    r.x=Math.round(r.x*1000)/1000;r.y=Math.round(r.y*1000)/1000;return}
-  let best=null;if(t===0){const cand=(ox,oy,w)=>{const d=Math.hypot(ox,oy);if(d<thr&&(!best||d+w<best.k))best={k:d+w,x:ox,y:oy}};
-    for(const q of allV)for(const v of mv)cand(q[0]-v[0],q[1]-v[1],0)}
+      const dm=(a[0]-p[0])*nn[0]+(a[1]-p[1])*nn[1],facing=u[0]*um[0]+u[1]*um[1]<0;
+      const tg=facing?[[-so*t,0]]:[[0,thr*0.15]];
+      const key=((Math.round(Math.atan2(nn[1],nn[0])*180/Math.PI)%180)+180)%180;
+      for(const[x,w]of tg){const sh=x-dm;if(Math.abs(sh)<thr){const k=Math.abs(sh)+w;if(!G[key]||k<G[key].k)G[key]={k,dx:nn[0]*sh,dy:nn[1]*sh}}}}}}
+  const keys=Object.keys(G);
+  if(keys.length){for(const k of keys){r.x+=G[k].dx;r.y+=G[k].dy}r.x=Math.round(r.x*1000)/1000;r.y=Math.round(r.y*1000)/1000;return}
+  let best=null;if(t===0){const cand=(ox,oy)=>{const d=Math.hypot(ox,oy);if(d<thr&&(!best||d<best.k))best={k:d,x:ox,y:oy}};
+    for(const o of others)for(const q of wverts(o))for(const v of mv)cand(q[0]-v[0],q[1]-v[1])}
   if(best){r.x+=best.x;r.y+=best.y}else{r.x=Math.round(r.x*100)/100;r.y=Math.round(r.y*100)/100}}
 cv.addEventListener('pointermove',e=>{if(PT.has(e.pointerId))PT.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!drag)return;
   if(drag.k==='pinch'){if(PT.size<2)return;const[a,b]=[...PT.values()],bx=cv.getBoundingClientRect(),mx=(a.x+b.x)/2,my=(a.y+b.y)/2,W=cv.clientWidth,H=cv.clientHeight;

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Planownik mieszkania, wersja 5.5 (2026-12-15), etap 2: zielona kropka dalmierza, nowe przyciąganie pokoi (osobno w poziomie i pionie, z grubością ściany), mocniejsze przy dotyku; diagnostyka dalmierza na telefonie; stonowane kolory na telefonie w stylu MeasureOn; dalmierz na telefonie (przycisk na planie, filtr portów Bluetooth); jasne kolory na telefonie, motyw ciemny; układ na telefon, instalacja z Chrome (PWA); wcześniej: balkon/ogród, pionowe opisy; wiele projektów, wysokość projektu, grubość ścian działowych, powierzchnia po obrysie
+  Planownik mieszkania, wersja 5.6 (2026-12-15), etap 2: synchronizacja projektów przez sync.php na hostingu; zielona kropka dalmierza, nowe przyciąganie pokoi (osobno w poziomie i pionie, z grubością ściany), mocniejsze przy dotyku; diagnostyka dalmierza na telefonie; stonowane kolory na telefonie w stylu MeasureOn; dalmierz na telefonie (przycisk na planie, filtr portów Bluetooth); jasne kolory na telefonie, motyw ciemny; układ na telefon, instalacja z Chrome (PWA); wcześniej: balkon/ogród, pionowe opisy; wiele projektów, wysokość projektu, grubość ścian działowych, powierzchnia po obrysie
   Plan rozwoju (zapisane na prośbę użytkownika):
   - wypust / wnęka w wybranej ścianie (dalsza wersja)
   - podstawowe meble: szafy IKEA PAX, meble kuchenne IKEA METOD, stół z krzesłami itp. (dużo później)
@@ -50,6 +50,8 @@ h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;margin:0}
 #bBt3 .dot{background:#b8c2da}#bBt3.on{border-color:#3ddc84}#bBt3.on .dot{background:#3ddc84}
 .menu{position:relative}
 .chip{font-size:14px}.chip.warn{background:#7a2a00!important;border-color:#c2570f!important}.chip.ok{background:#0c4a3e!important;border-color:#159a7f!important}
+.chip.syok{background:#0c4a3e!important;border-color:#159a7f!important}.chip.syerr{background:#7a2a00!important;border-color:#c2570f!important}
+body.syncon #bData{display:none}
 .btnp{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
 #ib{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--uiSoft);border-bottom:1px solid var(--uiLine);font-size:14px}#ib span{flex:1}#ib button{min-height:34px}#ibGo{background:var(--ui);color:#fff;border-color:var(--ui);font-weight:600}
 #pv{background:var(--acc);color:#fff;padding:8px 16px;font-size:14px}
@@ -64,6 +66,7 @@ h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;margin:0}
   <button id="bHome">Projekty</button>
   <input id="pname" class="inproj" aria-label="Nazwa projektu">
   <div class="sp"></div>
+  <button id="bSync" class="chip" hidden>Synchronizacja</button>
   <button id="bData" class="chip warn" title="Gdzie zapisują się dane">Dane: tylko w przeglądarce</button>
   <button id="bUndo" class="inproj" title="Ctrl+Z">Cofnij</button>
   <button id="bRedo" class="inproj" title="Ctrl+Y">Ponów</button>
@@ -78,6 +81,7 @@ h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;margin:0}
     <button id="bDataOff">Odłącz plik danych</button>
     <button id="bPrint2" class="mob">PDF / Drukuj</button>
     <button id="bInstall" hidden>Zainstaluj aplikację</button>
+    <button id="bSyncSet">Synchronizacja…</button>
     <button id="bTheme">Motyw: automatyczny</button>
   </div></details>
 </header>
@@ -110,6 +114,16 @@ body.home .inproj{display:none!important}
   <p class="lead">Każdy projekt to osobne mieszkanie lub dom. Kliknij plan, żeby go otworzyć.</p>
   <div class="pgrid" id="plist"></div>
 </section>
+<dialog id="dS">
+  <h3 style="margin-bottom:8px">Synchronizacja projektów</h3>
+  <p style="font-size:14px;margin:0 0 10px">Projekty synchronizują się przez plik <b>sync.php</b> na Twoim serwerze. Wpisz ten sam adres i klucz na telefonie i na komputerze.</p>
+  <div style="display:grid;gap:8px">
+    <label style="display:grid;gap:4px;font-size:14px">Adres serwera<input id="syU" placeholder="https://simon.vot.pl/planownik-sync/sync.php" autocomplete="off" spellcheck="false"></label>
+    <label style="display:grid;gap:4px;font-size:14px">Klucz<input id="syK" placeholder="xxxxx-xxxxx-xxxxx-xxxxx" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+    <p id="syInfo" class="mut" style="font-size:13px;margin:0"></p>
+  </div>
+  <div class="row" style="justify-content:flex-end;margin-top:14px"><button id="syOff">Wyłącz</button><button id="syC">Zamknij</button><button id="syGo" class="btnp">Zapisz i synchronizuj</button></div>
+</dialog>
 <dialog id="dNP">
   <h3 style="margin-bottom:10px">Nowy projekt</h3>
   <div style="display:grid;gap:8px">
@@ -257,6 +271,9 @@ dialog label{display:flex;gap:8px;padding:6px 0}
   .top{background:var(--panel);color:var(--ink);border-bottom:1px solid var(--line)}
   .top button,.menu summary{background:var(--uiSoft)!important;border-color:var(--uiLine)!important;color:var(--ink)!important}
   .chip.warn{background:light-dark(#fff5e8,#3a2a10)!important;border-color:light-dark(#f3cf9c,#7a5420)!important;color:light-dark(#8a4b00,#ffd08f)!important}
+  .chip.syok{background:light-dark(#e8f7f1,#0f3a2f)!important;border-color:light-dark(#a9dcc8,#1f6b55)!important;color:light-dark(#0b5a43,#9be3c8)!important}
+  .chip.syerr{background:light-dark(#fff5e8,#3a2a10)!important;border-color:light-dark(#f3cf9c,#7a5420)!important;color:light-dark(#8a4b00,#ffd08f)!important}
+  #bSync{font-size:12px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .chip.ok{background:light-dark(#e8f7f1,#0f3a2f)!important;border-color:light-dark(#a9dcc8,#1f6b55)!important;color:light-dark(#0b5a43,#9be3c8)!important}
   .tabs [data-v].on{background:var(--ui);border-color:var(--ui);color:#fff}
   .btnp{background:var(--ui);border-color:var(--ui)}

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Planownik mieszkania, wersja 5.2 (2026-12-15), etap 2: dalmierz na telefonie (przycisk na planie, filtr portów Bluetooth); jasne kolory na telefonie, motyw ciemny; układ na telefon, instalacja z Chrome (PWA); wcześniej: balkon/ogród, pionowe opisy; wiele projektów, wysokość projektu, grubość ścian działowych, powierzchnia po obrysie
+  Planownik mieszkania, wersja 5.3 (2026-12-15), etap 2: stonowane kolory na telefonie w stylu MeasureOn; dalmierz na telefonie (przycisk na planie, filtr portów Bluetooth); jasne kolory na telefonie, motyw ciemny; układ na telefon, instalacja z Chrome (PWA); wcześniej: balkon/ogród, pionowe opisy; wiele projektów, wysokość projektu, grubość ścian działowych, powierzchnia po obrysie
   Plan rozwoju (zapisane na prośbę użytkownika):
   - wypust / wnęka w wybranej ścianie (dalsza wersja)
   - podstawowe meble: szafy IKEA PAX, meble kuchenne IKEA METOD, stół z krzesłami itp. (dużo później)
@@ -247,7 +247,13 @@ dialog label{display:flex;gap:8px;padding:6px 0}
 .mob{display:none}
 @media (pointer:coarse){.hit{stroke-width:38px}.ohit{stroke-width:34px}.dhit{stroke:transparent;stroke-width:20px;vector-effect:non-scaling-stroke}}
 @media (max-width:820px){
-  :root{--bg:light-dark(#f5f8fe,#070f26)}
+  :root{--bg:light-dark(#ffffff,#121417);--panel:light-dark(#ffffff,#1b1e23);--ink:light-dark(#1f2933,#e6e8eb);--mut:light-dark(#6b7480,#9aa1aa);--line:light-dark(#e3e6ea,#2b2f36);
+    --room:light-dark(#f3f5f8,#20242b);--wall:light-dark(#3a4350,#cfd5dc);--grid:light-dark(#f0f2f5,#191c20);--ui:light-dark(#007bc0,#4fb3ea);--uiSoft:light-dark(#f2f5f8,#22272e);--uiLine:light-dark(#dde3e9,#323842);
+    --acc:light-dark(#007bc0,#4fb3ea);--wb:light-dark(#d6dbe1,#3a3f47);--win:light-dark(#7fb0d0,#7fb7d8);--p0:#3a9e8d;--p1:#d9962f}
+  .w{stroke-width:2.2}.w.p0,.w.p1{stroke-width:3}.w.on{stroke-width:5}
+  .rm.out .fl{fill:light-dark(#f1f7f2,#1c2620)}
+  #side,#ed{box-shadow:0 -6px 20px #0001}
+  .stats div{background:var(--uiSoft)}
   .top{background:var(--panel);color:var(--ink);border-bottom:1px solid var(--line)}
   .top button,.menu summary{background:var(--uiSoft)!important;border-color:var(--uiLine)!important;color:var(--ink)!important}
   .chip.warn{background:light-dark(#fff5e8,#3a2a10)!important;border-color:light-dark(#f3cf9c,#7a5420)!important;color:light-dark(#8a4b00,#ffd08f)!important}

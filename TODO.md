@@ -1,11 +1,11 @@
 # Planownik: lista zadań
 
-Aktualna wersja: 5.5 (15.12.2026), https://planownik.simon.vot.pl
+Aktualna wersja: 5.6 (16.12.2026), https://planownik.simon.vot.pl
 Aplikacja Android (APK): pakiet `pl.vot.simon.planownik.twa`, zbudowana w PWABuilder. Klucz podpisu przechowuje właściciel (nie w repozytorium).
 
-## Następna wersja
+## W toku
 
-- [ ] (do ustalenia)
+- [ ] **Uruchomić synchronizację na hostingu.** `sync.php` jest wgrany (public_html/planownik-sync/), ale https://simon.vot.pl zwraca 404 dla wszystkich plików (http działa). Do zrobienia: zgłoszenie do cyber_Folks (https ma korzystać z public_html) albo subdomena sync.simon.vot.pl z certyfikatem Let's Encrypt. Potem w aplikacji: Plik → Synchronizacja (adres + klucz) na komputerze i telefonie.
 
 ## Docelowo
 
@@ -13,7 +13,6 @@ Aplikacja Android (APK): pakiet `pl.vot.simon.planownik.twa`, zbudowana w PWABui
 - [ ] **Gotowe kształty do przeciągania** na obszar roboczy (prostokąt, L, T, U, korytarz), żeby szybko ułożyć wstępny układ mieszkania.
 - [ ] **Wnęka / wypust** w wybranej ścianie.
 - [ ] **Meble**: szafy IKEA PAX, meble kuchenne IKEA METOD, stół z krzesłami itp.
-- [ ] Synchronizacja projektów między telefonem a komputerem (np. przez Dysk Google).
 
 ## Zrobione
 
@@ -22,5 +21,5 @@ Aplikacja Android (APK): pakiet `pl.vot.simon.planownik.twa`, zbudowana w PWABui
 - [x] Wiele projektów, plik danych na komputerze, grubość ścian, balkon / ogród
 - [x] Wersja na telefon, instalacja z Chrome, jasny i ciemny motyw
 - [x] Wersja APK (PWABuilder, podpisana) + `.well-known/assetlinks.json`, otwiera się bez paska adresu, dalmierz działa
-- [x] 5.5: zielona kropka przy połączonym dalmierzu
-- [x] 5.5: nowe przyciąganie pokoi (osobno w poziomie i pionie, odstęp = grubość ściany, bez nachodzenia na sąsiada), zasięg 28 px na ekranach dotykowych; rozciąganie ściany zatrzymuje się w odległości grubości ściany od sąsiada
+- [x] 5.5: zielona kropka przy połączonym dalmierzu; nowe przyciąganie pokoi i ścian, mocniejsze przy dotyku
+- [x] 5.6: synchronizacja projektów w aplikacji (Plik → Synchronizacja), serwer `sync.php` (scalanie po czasie zmiany, usunięcia, 30 kopii zapasowych). Plik `sync.php` z kluczem NIE jest w repozytorium.

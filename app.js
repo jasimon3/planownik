@@ -429,8 +429,16 @@ async function serConnect(){
   if(bt.dev&&bt.dev.gatt.connected){bt.dev.gatt.disconnect();return}
   if(!navigator.serial){btSet(null,'Ta przeglądarka nie udostępnia połączenia z dalmierzem (brak Web Serial). Na telefonie użyj aktualnego Chrome.');sheet('side');toast('Brak obsługi połączenia z dalmierzem w tej przeglądarce');return}
   let port;
-  const and=/Android/i.test(navigator.userAgent),o=and?{allowedBluetoothServiceClassIds:[SPP],filters:[{bluetoothServiceClassId:SPP}]}:{allowedBluetoothServiceClassIds:[SPP]};
-  try{port=await navigator.serial.requestPort(o)}catch(e){btLog('Wybór portu: '+e.name+' '+e.message);if(e.name!=='NotFoundError')toast('Błąd: '+e.message);return}
+  const and=/Android/i.test(navigator.userAgent);
+  btLog('Start: Web Serial '+(navigator.serial?'tak':'nie')+', Web Bluetooth '+(navigator.bluetooth?'tak':'nie')+', '+(navigator.userAgent.match(/Chrome\/[\d.]+/)||[''])[0]+(and?', Android':''));
+  const tries=and?[{allowedBluetoothServiceClassIds:[SPP],filters:[{bluetoothServiceClassId:SPP}]},{allowedBluetoothServiceClassIds:[SPP]}]:[{allowedBluetoothServiceClassIds:[SPP]}];
+  let quick=false;
+  for(const o of tries){const t0=Date.now();
+    try{port=await navigator.serial.requestPort(o);break}
+    catch(e){const dt=Date.now()-t0;btLog('Wybór portu'+(o.filters?' (filtr Bluetooth)':' (bez filtra)')+': '+e.name+' '+e.message+' po '+dt+' ms');
+      if(e.name==='NotFoundError'&&dt<1200){quick=true;continue}
+      if(e.name!=='NotFoundError')toast('Błąd: '+e.message);else toast('Nie wybrano dalmierza');return}}
+  if(!port){toast(quick?'Telefon nie pokazał listy urządzeń. Szczegóły w Pokoje → Dalmierz → Diagnostyka.':'Nie wybrano dalmierza');if(MOB.matches){sheet('side');const d=document.querySelector('.laser details');if(d)d.open=true}return}
   const info=port.getInfo?port.getInfo():{};btLog('Wybrano port '+JSON.stringify(info));
   try{btSet(null,'Łączenie…');toast('Łączenie z dalmierzem…');await port.open({baudRate:9600})}catch(e){btLog('Otwieranie portu: '+e.name+' '+e.message);btSet(null,'Nie udało się otworzyć portu: '+e.message+'. Włącz Bluetooth w dalmierzu, zamknij MeasureOn i Floor Plan Creator na telefonie i spróbuj ponownie.');return}
   ser.port=port;ser.on=true;bt.buf=[];btSet('PLR (port szeregowy)');toast('Połączono z dalmierzem. Zmierz ścianę.');

@@ -496,9 +496,11 @@ $('#bTheme').onclick=()=>{theme=THEMES[(THEMES.indexOf(theme)+1)%3];try{localSto
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);MOB.addEventListener('change',applyTheme);applyTheme();
 // ---------- instalacja (PWA) ----------
 let inst=null;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;$('#bInstall').hidden=false});
+window.addEventListener('beforeinstallprompt',e=>{inst=e;$('#bInstall').hidden=false;if(MOB.matches&&!sessionStorage.getItem('ibx'))$('#ib').hidden=false});
+$('#ibGo').onclick=()=>{$('#ib').hidden=true;$('#bInstall').click()};
+$('#ibX').onclick=()=>{$('#ib').hidden=true;try{sessionStorage.setItem('ibx','1')}catch(e){}};
 $('#bInstall').onclick=async()=>{$('.menu').open=false;if(!inst)return;inst.prompt();await inst.userChoice;inst=null;$('#bInstall').hidden=true};
-window.addEventListener('appinstalled',()=>{toast('Zainstalowano Planownik');$('#bInstall').hidden=true});
+window.addEventListener('appinstalled',()=>{toast('Zainstalowano Planownik');$('#bInstall').hidden=true;$('#ib').hidden=true});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&window.self===window.top)navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(!fsOK&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 go(view);

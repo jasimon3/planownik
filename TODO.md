@@ -1,6 +1,7 @@
 # Planownik: lista zadań
 
 Aktualna wersja: 5.4 (15.12.2026), https://planownik.simon.vot.pl
+Aplikacja Android (APK): pakiet `pl.vot.simon.planownik.twa`, zbudowana w PWABuilder. Klucz podpisu przechowuje właściciel (nie w repozytorium).
 
 ## Następna wersja
 
@@ -13,7 +14,6 @@ Aktualna wersja: 5.4 (15.12.2026), https://planownik.simon.vot.pl
 - [ ] **Gotowe kształty do przeciągania** na obszar roboczy (prostokąt, L, T, U, korytarz), żeby szybko ułożyć wstępny układ mieszkania.
 - [ ] **Wnęka / wypust** w wybranej ścianie.
 - [ ] **Meble**: szafy IKEA PAX, meble kuchenne IKEA METOD, stół z krzesłami itp.
-- [ ] **Wersja APK** (PWABuilder) + plik `.well-known/assetlinks.json` (plik `.nojekyll` już jest).
 - [ ] Synchronizacja projektów między telefonem a komputerem (np. przez Dysk Google).
 
 ## Zrobione
@@ -22,3 +22,4 @@ Aktualna wersja: 5.4 (15.12.2026), https://planownik.simon.vot.pl
 - [x] Dalmierz Bosch PLR 30 C (komputer i telefon, Web Serial)
 - [x] Wiele projektów, plik danych na komputerze, grubość ścian, balkon / ogród
 - [x] Wersja na telefon, instalacja z Chrome, jasny i ciemny motyw
+- [x] Wersja APK (PWABuilder, podpisana) + `.well-known/assetlinks.json`, otwiera się bez paska adresu, dalmierz działa

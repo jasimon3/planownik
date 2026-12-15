@@ -50,6 +50,7 @@ h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;margin:0}
 .menu{position:relative}
 .chip{font-size:14px}.chip.warn{background:#7a2a00!important;border-color:#c2570f!important}.chip.ok{background:#0c4a3e!important;border-color:#159a7f!important}
 .btnp{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+#ib{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--uiSoft);border-bottom:1px solid var(--uiLine);font-size:14px}#ib span{flex:1}#ib button{min-height:34px}#ibGo{background:var(--ui);color:#fff;border-color:var(--ui);font-weight:600}
 #pv{background:var(--acc);color:#fff;padding:8px 16px;font-size:14px}
 .menu summary{list-style:none;cursor:pointer;background:#16306b;border:1px solid #2b4688;border-radius:8px;padding:7px 12px;min-height:36px}
 .menu summary::-webkit-details-marker{display:none}
@@ -80,6 +81,7 @@ h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;margin:0}
   </div></details>
 </header>
 
+<div id="ib" hidden><span>Zainstaluj Planownik na telefonie, będzie miał własną ikonę.</span><button id="ibGo">Zainstaluj</button><button id="ibX" aria-label="Zamknij">×</button></div>
 <div id="pv" hidden>To jest podgląd w aplikacji Claude. Dane wpisane tutaj mogą zniknąć. Pobierz plik i otwórz go w Chrome lub Edge na komputerze.</div>
 <style>
 #home{flex:1;overflow:auto;padding:28px clamp(16px,4vw,48px)}

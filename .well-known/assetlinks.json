@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "pl.vot.simon.planownik.twa",
+        "sha256_cert_fingerprints": ["DD:C0:B9:D1:31:72:FC:8F:29:C4:3C:AC:BC:EF:F2:57:40:70:DC:B9:73:12:B5:AA:B9:09:1C:AD:C3:6B:28:AB"]
+      }
+    }]

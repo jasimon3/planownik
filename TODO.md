@@ -1,12 +1,11 @@
 # Planownik: lista zadań
 
-Aktualna wersja: 5.4 (15.12.2026), https://planownik.simon.vot.pl
+Aktualna wersja: 5.5 (15.12.2026), https://planownik.simon.vot.pl
 Aplikacja Android (APK): pakiet `pl.vot.simon.planownik.twa`, zbudowana w PWABuilder. Klucz podpisu przechowuje właściciel (nie w repozytorium).
 
 ## Następna wersja
 
-- [ ] **Zielona kropka przy połączonym dalmierzu** (przycisk „Dalmierz” na telefonie). Przyczyna: reguła `#bBt3 .dot{background:#b8c2da}` jest silniejsza niż `.bt.on .dot`, więc kropka zostaje szara. Poprawka: `#bBt3.on .dot{background:#3ddc84}`.
-- [ ] **Lepsze przyklejanie pokoi na telefonie.** Próg przyciągania to 12 px ekranu, za mało dla palca. Na ekranach dotykowych zwiększyć do ok. 24–30 px, także przy rozciąganiu ścian.
+- [ ] (do ustalenia)
 
 ## Docelowo
 
@@ -23,3 +22,5 @@ Aplikacja Android (APK): pakiet `pl.vot.simon.planownik.twa`, zbudowana w PWABui
 - [x] Wiele projektów, plik danych na komputerze, grubość ścian, balkon / ogród
 - [x] Wersja na telefon, instalacja z Chrome, jasny i ciemny motyw
 - [x] Wersja APK (PWABuilder, podpisana) + `.well-known/assetlinks.json`, otwiera się bez paska adresu, dalmierz działa
+- [x] 5.5: zielona kropka przy połączonym dalmierzu
+- [x] 5.5: nowe przyciąganie pokoi (osobno w poziomie i pionie, odstęp = grubość ściany, bez nachodzenia na sąsiada), zasięg 28 px na ekranach dotykowych; rozciąganie ściany zatrzymuje się w odległości grubości ściany od sąsiada

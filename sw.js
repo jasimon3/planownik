@@ -1,11 +1,11 @@
 // Planownik: praca bez internetu.
-// Strona (index.html) najpierw z sieci, żeby nowe wersje docierały od razu; bez sieci z pamięci.
+// Strona (index.html, app.js) najpierw z sieci, żeby nowe wersje docierały od razu; bez sieci z pamięci.
 // Pozostałe pliki (ikony, czcionki) z pamięci, z dociąganiem w tle.
-const CACHE = 'planownik-v3';
-const SHELL = ['./', './index.html', './app.js', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/icon-180.png'];
+const CACHE = 'planownik-v4';
+const SHELL = ['./', './index.html', './app.js', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './icon-180.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {

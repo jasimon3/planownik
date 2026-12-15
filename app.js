@@ -211,6 +211,7 @@ const MOB=matchMedia('(max-width:820px)');
 function sheet(n){const was=document.querySelector('#side.open,#ed.open')?.id||'';if(was!==n)setTimeout(()=>{fit();draw()},260);$('#side').classList.toggle('open',n==='side');$('#ed').classList.toggle('open',n==='ed');document.querySelectorAll('#mnav [data-sh]').forEach(b=>b.classList.toggle('on',b.dataset.sh===n))}
 $('#mnav').addEventListener('click',e=>{const b=e.target.closest('[data-sh]');if(!b)return;const n=b.dataset.sh;sheet(b.classList.contains('on')&&n?'':n)});
 $('#bBt2').onclick=()=>{sheet('');serConnect()};
+$('#bBt3').onclick=()=>serConnect();
 $('#bPrint2').onclick=()=>{$('.menu').open=false;$('#bPrint').click()};
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setMode(b.dataset.v));
 $('#bFit').onclick=()=>{fit();draw()};
@@ -391,7 +392,7 @@ function buildPrint(m){const d=new Date().toLocaleDateString('pl-PL'),IR=inRooms
 // ---------- dalmierz Bosch (Web Bluetooth) ----------
 const bt={dev:null,ch:null,buf:[],last:null};
 function btLog(t){const p=$('#btLog'),l=(new Date().toLocaleTimeString('pl-PL'))+'  '+t+'\n';p.textContent=(l+p.textContent).slice(0,6000)}
-function btSet(name,msg){$('#bBt').classList.toggle('on',!!name);$('#bBt2').textContent=name?'Rozłącz dalmierz ('+name+')':'Połącz dalmierz';$('#btTxt').textContent=name?'Połączono: '+name:'Połącz dalmierz';$('#btState').textContent=msg||(name?'Gotowy. Zmierz odległość przyciskiem na dalmierzu.':'Nie połączono.')}
+function btSet(name,msg){$('#bBt').classList.toggle('on',!!name);$('#bBt3').classList.toggle('on',!!name);$('#bBt2').textContent=name?'Rozłącz dalmierz ('+name+')':'Połącz dalmierz';$('#btTxt').textContent=name?'Połączono: '+name:'Połącz dalmierz';$('#btState').textContent=msg||(name?'Gotowy. Zmierz odległość przyciskiem na dalmierzu.':'Nie połączono.')}
 const hex=a=>Array.from(a,b=>b.toString(16).padStart(2,'0')).join(' ');
 async function btConnect(allDev){
   if(bt.dev&&bt.dev.gatt.connected){bt.dev.gatt.disconnect();return}
@@ -426,12 +427,13 @@ const ser={port:null,reader:null,on:false};
 async function serConnect(){
   if(ser.on){ser.on=false;try{await ser.reader?.cancel()}catch(e){}return}
   if(bt.dev&&bt.dev.gatt.connected){bt.dev.gatt.disconnect();return}
-  if(!navigator.serial){btSet(null,'Ta przeglądarka nie obsługuje portów szeregowych. Użyj Chrome lub Edge w wersji 117 lub nowszej.');return}
+  if(!navigator.serial){btSet(null,'Ta przeglądarka nie udostępnia połączenia z dalmierzem (brak Web Serial). Na telefonie użyj aktualnego Chrome.');sheet('side');toast('Brak obsługi połączenia z dalmierzem w tej przeglądarce');return}
   let port;
-  try{port=await navigator.serial.requestPort({allowedBluetoothServiceClassIds:[SPP]})}catch(e){if(e.name!=='NotFoundError')btLog('Wybór portu: '+e.message);return}
+  const and=/Android/i.test(navigator.userAgent),o=and?{allowedBluetoothServiceClassIds:[SPP],filters:[{bluetoothServiceClassId:SPP}]}:{allowedBluetoothServiceClassIds:[SPP]};
+  try{port=await navigator.serial.requestPort(o)}catch(e){btLog('Wybór portu: '+e.name+' '+e.message);if(e.name!=='NotFoundError')toast('Błąd: '+e.message);return}
   const info=port.getInfo?port.getInfo():{};btLog('Wybrano port '+JSON.stringify(info));
-  try{btSet(null,'Łączenie…');await port.open({baudRate:9600})}catch(e){btLog('Otwieranie portu: '+e.name+' '+e.message);btSet(null,'Nie udało się otworzyć portu: '+e.message+'. Włącz Bluetooth w dalmierzu, zamknij MeasureOn i Floor Plan Creator na telefonie i spróbuj ponownie.');return}
-  ser.port=port;ser.on=true;bt.buf=[];btSet('PLR (port szeregowy)');
+  try{btSet(null,'Łączenie…');toast('Łączenie z dalmierzem…');await port.open({baudRate:9600})}catch(e){btLog('Otwieranie portu: '+e.name+' '+e.message);btSet(null,'Nie udało się otworzyć portu: '+e.message+'. Włącz Bluetooth w dalmierzu, zamknij MeasureOn i Floor Plan Creator na telefonie i spróbuj ponownie.');return}
+  ser.port=port;ser.on=true;bt.buf=[];btSet('PLR (port szeregowy)');toast('Połączono z dalmierzem. Zmierz ścianę.');
   const cmd=new Uint8Array([0xC0,0x55,0x02,0x01,0x00,0x1A]);
   try{const w=port.writable.getWriter();await w.write(cmd);w.releaseLock();btLog('Wysłano C0 55 02 01 00 1A')}catch(e){btLog('Zapis: '+e.message)}
   try{while(ser.on&&port.readable){ser.reader=port.readable.getReader();

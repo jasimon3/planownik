@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Planownik mieszkania, WERSJA TESTOWA 6.0-test (2026-12-16): rysowanie palcem, meble, zamykanie paneli gestem; na bazie 5.6: synchronizacja projektów przez sync.php na hostingu; zielona kropka dalmierza, nowe przyciąganie pokoi (osobno w poziomie i pionie, z grubością ściany), mocniejsze przy dotyku; diagnostyka dalmierza na telefonie; stonowane kolory na telefonie w stylu MeasureOn; dalmierz na telefonie (przycisk na planie, filtr portów Bluetooth); jasne kolory na telefonie, motyw ciemny; układ na telefon, instalacja z Chrome (PWA); wcześniej: balkon/ogród, pionowe opisy; wiele projektów, wysokość projektu, grubość ścian działowych, powierzchnia po obrysie
+  Planownik mieszkania, WERSJA TESTOWA 6.1-test (2026-12-16): zakładka Wymiary, nowe meble, duplikowanie i wymiary mebla na planie; rysowanie palcem, meble, zamykanie paneli gestem; na bazie 5.6: synchronizacja projektów przez sync.php na hostingu; zielona kropka dalmierza, nowe przyciąganie pokoi (osobno w poziomie i pionie, z grubością ściany), mocniejsze przy dotyku; diagnostyka dalmierza na telefonie; stonowane kolory na telefonie w stylu MeasureOn; dalmierz na telefonie (przycisk na planie, filtr portów Bluetooth); jasne kolory na telefonie, motyw ciemny; układ na telefon, instalacja z Chrome (PWA); wcześniej: balkon/ogród, pionowe opisy; wiele projektów, wysokość projektu, grubość ścian działowych, powierzchnia po obrysie
   Plan rozwoju (zapisane na prośbę użytkownika):
   - wypust / wnęka w wybranej ścianie (dalsza wersja)
   - podstawowe meble: szafy IKEA PAX, meble kuchenne IKEA METOD, stół z krzesłami itp. (dużo później)
@@ -221,8 +221,10 @@ body.drawing #cv{cursor:crosshair}#bDraw.on{background:var(--ui);color:#fff;bord
 #drawbar{position:absolute;left:8px;right:8px;bottom:8px;z-index:21;background:var(--panel);border:1px solid var(--ui);border-radius:12px;padding:8px 10px;display:grid;gap:6px;box-shadow:0 6px 18px #0002;font-size:14px}
 #drawbar .row{justify-content:flex-end}
 #futb{position:absolute;left:50%;transform:translateX(-50%);bottom:70px;z-index:20;display:flex;gap:6px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 8px;box-shadow:0 6px 18px #0002;max-width:calc(100% - 16px)}
-#futb span{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
-#futb button{min-height:34px;padding:5px 10px}
+#futb{flex-direction:column;align-items:stretch;width:max-content}
+#futbN{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#futb .row{gap:6px;flex-wrap:wrap}#futb label{display:flex;gap:4px;align-items:center;font-size:13px}#futb input{width:70px;padding:5px 6px;min-height:34px;text-align:right}
+#futb button{min-height:36px;padding:5px 10px}
 .nm{fill:var(--ink);font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700}
 .ar{fill:var(--mut);font-family:"Red Hat Text",system-ui,sans-serif}
 </style>
@@ -236,7 +238,9 @@ body.drawing #cv{cursor:crosshair}#bDraw.on{background:var(--ui);color:#fff;bord
     <button id="bFit">Dopasuj widok</button>
   </div>
   <svg id="cv" xmlns="http://www.w3.org/2000/svg"></svg>
-  <div id="futb" hidden><span id="futbN"></span><button id="futbRot">Obróć 90°</button><button id="futbDel" class="danger">Usuń</button><button id="futbOk">Gotowe</button></div>
+  <div id="futb" hidden><span id="futbN"></span>
+    <div class="row"><label>Szer. <input id="futbW" inputmode="numeric"></label><label>Gł. <input id="futbD" inputmode="numeric"></label><span class="mut" style="font-size:12px">cm</span></div>
+    <div class="row"><button id="futbRot">Obróć 90°</button><button id="futbDup">Duplikuj obok</button><button id="futbSide" hidden>Szezlong: P</button><button id="futbDel" class="danger">Usuń</button><button id="futbOk">Gotowe</button></div></div>
   <div id="drawbar" hidden><span id="drawTxt">Narysuj obrys pokoju jednym pociągnięciem. Możesz narysować kilka pokoi obok siebie.</span><div class="row"><button id="drUndo">Cofnij szkic</button><button id="drCancel">Anuluj</button><button id="drOk" class="btnp">Zamień na pokoje</button></div></div>
 </section>
 
@@ -361,9 +365,9 @@ dialog label{display:flex;gap:8px;padding:6px 0}
 </dialog>
 <input type="file" id="fImp" accept=".json,application/json" hidden>
 <nav id="mnav" class="mob">
-  <button data-sh="side">Pokoje</button>
   <button data-sh="" class="on">Plan</button>
   <button data-sh="ed">Edycja</button>
+  <button data-sh="side">Wymiary</button>
 </nav>
 <div id="toast"></div>
 

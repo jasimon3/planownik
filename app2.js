@@ -238,13 +238,18 @@ function sySt(){const b=$('#bSync');document.body.classList.toggle('syncon',SY.o
   if(SY.err){b.classList.add('syerr');b.textContent='Sync: błąd';b.title=SY.err;return}
   b.classList.add('syok');b.textContent=SY.t?'Sync ✓ '+SY.t:'Sync ✓';b.title='Ostatnia synchronizacja '+(SY.t||'')}
 function queueSync(){if(!SY.on)return;clearTimeout(SY.q);SY.q=setTimeout(()=>syncNow(false),1500)}
+// diagnoza, gdy przeglądarka nie przyjęła odpowiedzi serwera
+async function syDiag(){if(!navigator.onLine)return'Brak internetu';
+  try{await fetch(SY.url,{mode:'no-cors',cache:'no-store'})}catch(e){return'Serwer nieosiągalny pod tym adresem albo ma nieprawidłowy certyfikat https. Sprawdź adres i certyfikat Let\u2019s Encrypt dla tej subdomeny.'}
+  try{const r=await fetch(SY.url,{cache:'no-store'});const t=await r.text();return /serwer synchronizacji/.test(t)?'Serwer odpowiada na zwykłe otwarcie, ale blokuje wysyłanie danych (zabezpieczenia hostingu). Potrzebny wyjątek u dostawcy.':'Serwer odpowiada, ale to nie jest plik sync.php Planownika (status '+r.status+').'}
+  catch(e){return'Serwer odpowiada, ale nie zezwala aplikacji na połączenie (brak nagłówka CORS – możliwe, że hosting zwraca własną stronę błędu albo przekierowanie).'}}
 async function syncNow(manual){if(!SY.on)return;if(SY.busy){SY.again=true;return}SY.busy=true;sySt();
   try{const body=JSON.stringify({key:SY.key,projects:S.projects.filter(p=>!p.sample),deleted:S.deleted||{}});
     const r=await fetch(SY.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body,cache:'no-store'});
     let d=null;try{d=await r.json()}catch(e){}
     if(!r.ok||!d||!Array.isArray(d.projects))throw new Error(d&&d.error?d.error:'Serwer odpowiedział '+r.status);
     applyRemote(d);SY.err=null;SY.t=new Date().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});if(manual)toast('Zsynchronizowano projekty')}
-  catch(e){SY.err=e.message==='Failed to fetch'?'Brak połączenia z serwerem':e.message;if(manual)toast('Synchronizacja: '+SY.err)}
+  catch(e){SY.err=e.message;if(e instanceof TypeError){SY.err=await syDiag()};if(manual)toast('Synchronizacja: '+SY.err)}
   SY.busy=false;sySt();if(SY.again){SY.again=false;syncNow(false)}}
 function applyRemote(d){let ch=false,cur=false;S.deleted=S.deleted||{};
   for(const[id,t]of Object.entries(d.deleted||{}))if(!(S.deleted[id]>=t)){S.deleted[id]=t}
@@ -256,7 +261,7 @@ function applyRemote(d){let ch=false,cur=false;S.deleted=S.deleted||{};
   if(!P||!S.projects.includes(P)){P=S.projects.find(p=>p.id===S.cur)||S.projects[0]||null;if(!P){P=sample();S.projects.push(P)}}
   if(cur){undo=[];redo=[];clampWall()}
   persist(true);if(drag)return;if(view==='home')home();else{all();if(cur){fit();draw()}}}
-$('#bSyncSet').onclick=()=>{$('.menu').open=false;$('#syU').value=SY.url||'https://simon.vot.pl/planownik-sync/sync.php';$('#syK').value=SY.key;
+$('#bSyncSet').onclick=()=>{$('.menu').open=false;$('#syU').value=SY.url||'https://sync.simon.vot.pl/planownik_sync/sync.php';$('#syK').value=SY.key;
   $('#syInfo').textContent=SY.on?(SY.err?'Ostatni błąd: '+SY.err:(SY.t?'Ostatnia synchronizacja: '+SY.t:'Włączona')):'Wyłączona';$('#dS').showModal()};
 $('#bSync').onclick=()=>syncNow(true);
 $('#syC').onclick=()=>$('#dS').close();

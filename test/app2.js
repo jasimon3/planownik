@@ -1,0 +1,359 @@
+
+// ---------- płótno: przesuwanie, zoom, zaznaczanie ----------
+let drag=null;
+const toW=e=>{const b=cv.getBoundingClientRect(),W=cv.clientWidth,H=cv.clientHeight;return[V.cx+(e.clientX-b.left-W/2)/V.s,V.cy+(e.clientY-b.top-H/2)/V.s]};
+let SNAP=12;const COARSE=matchMedia('(pointer:coarse)');const setSnap=()=>{SNAP=COARSE.matches?28:12};setSnap();COARSE.addEventListener('change',setSnap);
+const toLocal=(r,dx,dy)=>{if(mode==='room')return[dx,dy];const t=-r.rot*Math.PI/180,c=Math.cos(t),s=Math.sin(t);return[dx*c-dy*s,dx*s+dy*c]};
+const rotV=(r,v)=>{const t=r.rot*Math.PI/180,c=Math.cos(t),s=Math.sin(t);return[v[0]*c-v[1]*s,v[0]*s+v[1]*c]};
+const PT=new Map();let lastTap={t:0,id:null};
+function pinchStart(){const[a,b]=[...PT.values()],bx=cv.getBoundingClientRect(),mx=(a.x+b.x)/2,my=(a.y+b.y)/2,W=cv.clientWidth,H=cv.clientHeight;
+  drag={k:'pinch',d0:Math.hypot(a.x-b.x,a.y-b.y)||1,s0:V.s,c0:[V.cx+(mx-bx.left-W/2)/V.s,V.cy+(my-bx.top-H/2)/V.s]}}
+cv.addEventListener('pointerdown',e=>{
+  PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(PT.size===2){if(drag&&drag.k==='draw'){SK.cur=null}else if(drag&&drag.k!=='pan'&&drag.k!=='pinch'&&drag.moved){undo.push(drag.snap);redo=[];save();all()}cv.setPointerCapture(e.pointerId);pinchStart();return}
+  if(PT.size>2)return;
+  if(SK.on){cv.setPointerCapture(e.pointerId);SK.cur=[toW(e)];drag={k:'draw',sx:e.clientX,sy:e.clientY,lx:e.clientX,ly:e.clientY};return}
+  const fh=e.target.closest('[data-fu]'),oh=e.target.closest('[data-op]'),w=e.target.closest('[data-wall]'),rm=e.target.closest('[data-room]');
+  const base={sx:e.clientX,sy:e.clientY,moved:false,snap:JSON.stringify(P)};
+  if(fh){const h=findFu(fh.dataset.fu);if(h){cv.setPointerCapture(e.pointerId);if(P.sel!==h.r.id){P.sel=h.r.id;selWall=0}selFu=h.f.id;all();drag={...base,k:'fu',r:h.r,f:h.f,ox:h.f.x,oy:h.f.y};return}}
+  if(oh&&cur()){const r=cur(),j=+oh.dataset.op;cv.setPointerCapture(e.pointerId);selWall=r.open[j].w;all();drag={...base,k:'op',r,j,o0:r.open[j].o};return}
+  if(w&&cur()){const r=cur();cv.setPointerCapture(e.pointerId);selWall=+w.dataset.wall;all();
+    drag={...base,k:'wall',r,i:selWall,orig:JSON.stringify(r.walls),ox:r.x,oy:r.y,vcx:V.cx,vcy:V.cy};cv.style.cursor='grabbing';return}
+  cv.setPointerCapture(e.pointerId);
+  if(rm&&mode==='flat'&&e.detail>=2){setMode('room');return}
+  if(rm&&mode==='flat'&&e.pointerType!=='mouse'){const now=Date.now();if(lastTap.id===rm.dataset.room&&now-lastTap.t<380){lastTap={t:0,id:null};setMode('room');return}lastTap={t:now,id:rm.dataset.room}}
+  if(rm&&mode==='flat'){const id=rm.dataset.room;if(P.sel!==id){P.sel=id;selWall=0;all()}const r=cur();drag={...base,k:'room',r,ox:r.x,oy:r.y};return}
+  drag={k:'pan',sx:e.clientX,sy:e.clientY,cx:V.cx,cy:V.cy,empty:!rm};cv.style.cursor='grabbing';
+});
+function wallDrag(d,lx,ly){
+  const r=d.r;r.walls=JSON.parse(d.orig);r.x=d.ox;r.y=d.oy;if(mode==='room'){V.cx=d.vcx;V.cy=d.vcy}
+  const g=geo(r),n=r.walls.length,i=d.i,Pp=g.pts[i],Q=g.pts[i+1],len=r.walls[i].l||1;
+  const ux=(Q[0]-Pp[0])/len,uy=(Q[1]-Pp[1])/len,nx=uy*g.sgn,ny=-ux*g.sgn;
+  let dd=lx*nx+ly*ny;
+  if(mode==='flat'){const thr=SNAP/V.s,t0=-r.rot*Math.PI/180,c0=Math.cos(t0),s0=Math.sin(t0);let bs=null;
+    for(const o of P.rooms){if(o===r)continue;for(const q of wverts(o)){const qx=q[0]-r.x,qy=q[1]-r.y,lq=[qx*c0-qy*s0,qx*s0+qy*c0];
+      const dq0=(lq[0]-Pp[0])*nx+(lq[1]-Pp[1])*ny,tw=P.wt||0,tq=(lq[0]-Pp[0])*ux+(lq[1]-Pp[1])*uy,inSpan=tq>-0.01&&tq<len+0.01;for(const dq of tw>0&&inSpan?[dq0-Math.sign(dq0)*tw]:[dq0])if(Math.abs(dq-dd)<thr&&(!bs||Math.abs(dq-dd)<bs.e))bs={e:Math.abs(dq-dd),v:dq}}}
+    dd=bs?Math.round(bs.v*1000)/1000:Math.round(dd*100)/100}
+  else dd=Math.round(dd*100)/100;
+  if(!dd)return;
+  const ip=(i-1+n)%n,inx=(i+1)%n,hp=g.hd[ip]*Math.PI/180,hn=g.hd[inx]*Math.PI/180,up=[Math.cos(hp),Math.sin(hp)],un=[Math.cos(hn),Math.sin(hn)];
+  const dp=up[0]*nx+up[1]*ny,dn=un[0]*nx+un[1]*ny;if(Math.abs(dp)<0.15||Math.abs(dn)<0.15)return;
+  const t=dd/dp,sx=dd/dn,P2=[Pp[0]+up[0]*t,Pp[1]+up[1]*t],Q2=[Q[0]+un[0]*sx,Q[1]+un[1]*sx];
+  const lp=r.walls[ip].l+t,ln=r.walls[inx].l-sx,li=Math.hypot(Q2[0]-P2[0],Q2[1]-P2[1]);if(lp<0.05||ln<0.05||li<0.05)return;
+  r.walls[ip].l=r3(lp);r.walls[inx].l=r3(ln);r.walls[i].l=r3(li);
+  const sh=i===0?[up[0]*t,up[1]*t]:i===n-1?[un[0]*sx,un[1]*sx]:[0,0];
+  if(sh[0]||sh[1]){const w=rotV(r,sh);r.x=Math.round((d.ox+w[0])*1000)/1000;r.y=Math.round((d.oy+w[1])*1000)/1000;if(mode==='room'){V.cx=d.vcx-sh[0];V.cy=d.vcy-sh[1]}}
+  for(const o of r.open){const L0=r.walls[o.w].l;if(o.o+o.wd>L0)o.o=Math.max(0,Math.round((L0-o.wd)*100)/100)}
+}
+const closest=(v,p,q)=>{const dx=q[0]-p[0],dy=q[1]-p[1],l2=dx*dx+dy*dy;let t=l2?((v[0]-p[0])*dx+(v[1]-p[1])*dy)/l2:0;t=Math.max(0,Math.min(1,t));return[p[0]+dx*t,p[1]+dy*t]};
+const edges=v=>v.map((p,i)=>[p,v[(i+1)%v.length]]);
+function snapRoom(r){const thr=SNAP/V.s,t=P.wt||0,mv=wverts(r),me=edges(mv),G={};
+  const others=P.rooms.filter(o=>o!==r);
+  // pary równoległych krawędzi: naprzeciw siebie -> odstęp = grubość ściany; w tym samym kierunku -> wyrównanie w linii
+  for(const o of others){const so=geo(o).sgn;for(const[p,q]of edges(wverts(o))){const L0=Math.hypot(q[0]-p[0],q[1]-p[1]);if(L0<0.01)continue;const u=[(q[0]-p[0])/L0,(q[1]-p[1])/L0],nn=[-u[1],u[0]];
+    for(const[a,b]of me){const lm=Math.hypot(b[0]-a[0],b[1]-a[1]);if(lm<0.01)continue;const um=[(b[0]-a[0])/lm,(b[1]-a[1])/lm];if(Math.abs(u[0]*um[1]-u[1]*um[0])>0.05)continue;
+      const ta=(a[0]-p[0])*u[0]+(a[1]-p[1])*u[1],tb=(b[0]-p[0])*u[0]+(b[1]-p[1])*u[1];if(Math.min(Math.max(ta,tb),L0)-Math.max(Math.min(ta,tb),0)<-thr)continue;
+      const dm=(a[0]-p[0])*nn[0]+(a[1]-p[1])*nn[1],facing=u[0]*um[0]+u[1]*um[1]<0;
+      const tg=facing?[[-so*t,0]]:[[0,thr*0.15]];
+      const key=((Math.round(Math.atan2(nn[1],nn[0])*180/Math.PI)%180)+180)%180;
+      for(const[x,w]of tg){const sh=x-dm;if(Math.abs(sh)<thr){const k=Math.abs(sh)+w;if(!G[key]||k<G[key].k)G[key]={k,dx:nn[0]*sh,dy:nn[1]*sh}}}}}}
+  const keys=Object.keys(G);
+  if(keys.length){for(const k of keys){r.x+=G[k].dx;r.y+=G[k].dy}r.x=Math.round(r.x*1000)/1000;r.y=Math.round(r.y*1000)/1000;return}
+  let best=null;if(t===0){const cand=(ox,oy)=>{const d=Math.hypot(ox,oy);if(d<thr&&(!best||d<best.k))best={k:d,x:ox,y:oy}};
+    for(const o of others)for(const q of wverts(o))for(const v of mv)cand(q[0]-v[0],q[1]-v[1])}
+  if(best){r.x+=best.x;r.y+=best.y}else{r.x=Math.round(r.x*100)/100;r.y=Math.round(r.y*100)/100}}
+cv.addEventListener('pointermove',e=>{if(PT.has(e.pointerId))PT.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!drag)return;
+  if(drag.k==='pinch'){if(PT.size<2)return;const[a,b]=[...PT.values()],bx=cv.getBoundingClientRect(),mx=(a.x+b.x)/2,my=(a.y+b.y)/2,W=cv.clientWidth,H=cv.clientHeight;
+    V.s=Math.min(2000,Math.max(5,drag.s0*Math.hypot(a.x-b.x,a.y-b.y)/drag.d0));V.cx=drag.c0[0]-(mx-bx.left-W/2)/V.s;V.cy=drag.c0[1]-(my-bx.top-H/2)/V.s;draw();return}
+  if(drag.k==='draw'){if(!SK.cur)return;if(Math.hypot(e.clientX-drag.lx,e.clientY-drag.ly)>=4){SK.cur.push(toW(e));drag.lx=e.clientX;drag.ly=e.clientY;draw()}return}
+  const dx=(e.clientX-drag.sx)/V.s,dy=(e.clientY-drag.sy)/V.s;
+  if(drag.k==='pan'){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>3)drag.pm=true;V.cx=drag.cx-dx;V.cy=drag.cy-dy;draw();return}
+  if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<3)return;drag.moved=true;
+  const r=drag.r;
+  if(drag.k==='room'){r.x=drag.ox+dx;r.y=drag.oy+dy;snapRoom(r)}
+  else if(drag.k==='wall'){const l=toLocal(r,dx,dy);wallDrag(drag,l[0],l[1])}
+  else if(drag.k==='fu'){const l=toLocal(r,dx,dy);drag.f.x=drag.ox+l[0];drag.f.y=drag.oy+l[1];snapFu(r,drag.f)}
+  else if(drag.k==='op'){const o=r.open[drag.j],g=geo(r),Pp=g.pts[o.w],Q=g.pts[o.w+1],L0=r.walls[o.w].l||1,l=toLocal(r,dx,dy);
+    const t=(l[0]*(Q[0]-Pp[0])+l[1]*(Q[1]-Pp[1]))/L0;o.o=Math.round(Math.max(0,Math.min(L0-o.wd,drag.o0+t))*100)/100}
+  draw()});
+const up=e=>{PT.delete(e.pointerId);if(drag&&drag.k==='pinch'){if(PT.size===0)drag=null;return}if(!drag)return;const d=drag;drag=null;cv.style.cursor='';
+  if(d.k==='draw'){if(SK.cur&&SK.cur.length>=6){SK.strokes.push(SK.cur)}else if(SK.cur)toast('Za krótki szkic, narysuj cały obrys pokoju');SK.cur=null;drawbar();draw();return}
+  if(d.k==='pan'&&!d.pm&&selFu){selFu=null;all();return}
+  if(d.k==='pan'&&!d.pm&&d.empty&&mode==='flat'&&P.sel){P.sel=null;selWall=0;all();return}
+  if(d.k!=='pan'&&d.moved){undo.push(d.snap);if(undo.length>150)undo.shift();redo=[];P.sample=false;save();all()}};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();const p=toW(e),k=Math.exp(-e.deltaY*0.0015);V.s=Math.min(2000,Math.max(5,V.s*k));const q=toW(e);V.cx+=p[0]-q[0];V.cy+=p[1]-q[1];draw()},{passive:false});
+new ResizeObserver(()=>draw()).observe(cv);
+
+document.addEventListener('keydown',e=>{const inF=/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||'');
+  if(view==='home')return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!inF){e.preventDefault();(e.shiftKey?$('#bRedo'):$('#bUndo')).click()}
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'&&!inF){e.preventDefault();$('#bRedo').click()}
+  else if(!inF&&view==='proj'&&mode==='flat'&&e.key.startsWith('Arrow')&&cur()){e.preventDefault();const r=cur(),s=e.shiftKey?0.1:0.01;
+    if(!e.repeat)mark();if(e.key==='ArrowLeft')r.x-=s;if(e.key==='ArrowRight')r.x+=s;if(e.key==='ArrowUp')r.y-=s;if(e.key==='ArrowDown')r.y+=s;
+    r.x=Math.round(r.x*100)/100;r.y=Math.round(r.y*100)/100;save();draw()}
+});
+
+// ---------- plik ----------
+$('#bNew').onclick=()=>{$('.menu').open=false;newProj()};
+$('#bExp').onclick=()=>{$('.menu').open=false;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));
+  const d=new Date(),z=n=>String(n).padStart(2,'0');a.download=`planownik-kopia-${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+$('#bImp').onclick=()=>{$('.menu').open=false;$('#fImp').click()};
+$('#fImp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let d;try{d=normStore(JSON.parse(await f.text()))}catch(err){}
+  if(!d)return toast('To nie jest plik kopii Planownika');let add=0,upd=0;
+  for(const p of d.projects){const i=S.projects.findIndex(x=>x.id===p.id);if(i<0){S.projects.push(p);add++}else if((p.ts||0)>(S.projects[i].ts||0)){if(S.projects[i]===P)P=p;S.projects[i]=p;upd++}}
+  S.ts=Date.now();persist();queueSync();toast(`Wczytano kopię: ${add} nowych, ${upd} zaktualizowanych projektów`);go('home')};
+
+// ---------- PDF / druk ----------
+$('#bPrint').onclick=()=>{if(!P.rooms.length)return toast('Brak pomieszczeń do wydruku');$('#dP').showModal()};
+$('#pC').onclick=()=>$('#dP').close();
+$('#pGo').onclick=()=>{const m=document.querySelector('[name=pm]:checked').value;$('#dP').close();buildPrint(m);setTimeout(()=>window.print(),50)};
+function printSVG(list,m){const b=bounds(list),bw=b[2]-b[0],bh=b[3]-b[1],pad=Math.max(bw,bh)*0.08+0.4,vb=[b[0]-pad,b[1]-pad,bw+2*pad,bh+2*pad],px=Math.min(680/vb[2],560/vb[3]);
+  return `<svg class="pr" viewBox="${vb.join(' ')}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">${bands(list,P.wt)}${list.map(({r,local})=>roomSVG(r,{px,fpx:10,mode:m,sel:null,selWall:-1,print:true},local)).join('')}</svg>`}
+function buildPrint(m){const d=new Date().toLocaleDateString('pl-PL'),IR=inRooms(P),tot=IR.reduce((s,r)=>s+geo(r).area,0),ot=P.rooms.filter(isOut).reduce((s,r)=>s+geo(r).area,0);let h='';
+  if(m!=='room'){h+=`<section class="pg"><h1>${esc(P.name)}</h1><p class="meta">Plan mieszkania · ${d} · powierzchnia podłóg ${fm(tot)} m²${P.wt>0&&IR.length>1?` · ze ścianami wewnętrznymi (po obrysie) ${fm(gross(P))} m²`:''}${ot>0?` · razem z balkonem / ogrodem ${fm(gross(P)+ot)} m²`:''}</p>${printSVG(listFor('flat'),'flat')}
+    <table><thead><tr><th>Pomieszczenie</th><th class="r">Podłoga [m²]</th><th class="r">Obwód [m]</th><th class="r">Wysokość [m]</th><th class="r">Ściany netto [m²]</th><th class="r">Kubatura [m³]</th></tr></thead><tbody>
+    ${IR.map(r=>{const s=stats(r);return`<tr><td>${esc(r.name)}</td><td class="r">${fm(s.area)}</td><td class="r">${fm(s.per)}</td><td class="r">${fm(Hh(r))}</td><td class="r">${fm(s.wallA)}</td><td class="r">${fm(s.vol)}</td></tr>`}).join('')}
+    <tr><td><b>Razem pomieszczenia</b></td><td class="r"><b>${fm(tot)}</b></td><td></td><td></td><td class="r"><b>${fm(IR.reduce((s,r)=>s+stats(r).wallA,0))}</b></td><td class="r"><b>${fm(IR.reduce((s,r)=>s+stats(r).vol,0))}</b></td></tr>
+    ${P.rooms.filter(isOut).map(r=>{const s=stats(r);return`<tr><td>${esc(r.name)} (na zewnątrz)</td><td class="r">${fm(s.area)}</td><td class="r">${fm(s.per)}</td><td class="r">–</td><td class="r">–</td><td class="r">–</td></tr>`}).join('')}
+    ${ot>0?`<tr><td><b>Razem podłogi z balkonem / ogrodem</b></td><td class="r"><b>${fm(tot+ot)}</b></td><td></td><td></td><td></td><td></td></tr>`:''}</tbody></table></section>`}
+  const rs=m==='all'?P.rooms:m==='room'?[cur()].filter(Boolean):[];
+  for(const r of rs){const s=stats(r);h+=`<section class="pg"><h2>${esc(r.name)}</h2><p class="meta">${esc(P.name)} · ${d} · podłoga ${fm(s.area)} m² · obwód ${fm(s.per)} m ${isOut(r)?' · balkon, taras lub ogród':` · wysokość ${fm(Hh(r))} m · ściany netto ${fm(s.wallA)} m² · kubatura ${fm(s.vol)} m³`}${s.gap>0.005?` · obrys niedomknięty o ${fm(s.gap*100,1)} cm`:''}</p>
+    ${printSVG([{r,local:true}],'room')}
+    <table><thead><tr><th>Ściana</th><th class="r">Długość [m]</th><th class="r">Kąt [°]</th><th class="r">Powierzchnia brutto [m²]</th></tr></thead><tbody>${r.walls.map((w,i)=>`<tr><td>${L(i)}</td><td class="r">${fm(w.l,3)}</td><td class="r">${fm(w.a,1)}</td><td class="r">${isOut(r)?'–':fm(w.l*Hh(r))}</td></tr>`).join('')}</tbody></table>
+    ${r.open.length?`<table><thead><tr><th>Element</th><th>Ściana</th><th class="r">Od początku [m]</th><th class="r">Szerokość [m]</th><th class="r">Wysokość [m]</th></tr></thead><tbody>${r.open.map(o=>`<tr><td>${o.t==='door'?'Drzwi':'Okno'}</td><td>${L(o.w)}</td><td class="r">${fm(o.o)}</td><td class="r">${fm(o.wd)}</td><td class="r">${fm(o.ht)}</td></tr>`).join('')}</tbody></table>`:''}</section>`}
+  $('#print').innerHTML=h}
+
+// ---------- dalmierz Bosch (Web Bluetooth) ----------
+const bt={dev:null,ch:null,buf:[],last:null};
+function btLog(t){const p=$('#btLog'),l=(new Date().toLocaleTimeString('pl-PL'))+'  '+t+'\n';p.textContent=(l+p.textContent).slice(0,6000)}
+function btSet(name,msg){$('#bBt').classList.toggle('on',!!name);$('#bBt3').classList.toggle('on',!!name);$('#bBt2').textContent=name?'Rozłącz dalmierz ('+name+')':'Połącz dalmierz';$('#btTxt').textContent=name?'Połączono: '+name:'Połącz dalmierz';$('#btState').textContent=msg||(name?'Gotowy. Zmierz odległość przyciskiem na dalmierzu.':'Nie połączono.')}
+const hex=a=>Array.from(a,b=>b.toString(16).padStart(2,'0')).join(' ');
+async function btConnect(allDev){
+  if(bt.dev&&bt.dev.gatt.connected){bt.dev.gatt.disconnect();return}
+  if(!navigator.bluetooth){toast('Ta przeglądarka nie obsługuje Bluetooth. Otwórz plik w Chrome albo Edge.');btSet(null,'Bluetooth niedostępny w tej przeglądarce. Użyj Chrome lub Edge na komputerze z Bluetooth.');return}
+  try{
+    const dev=await navigator.bluetooth.requestDevice(allDev?{acceptAllDevices:true,optionalServices:[SVC]}:{filters:[{namePrefix:'PLR'},{namePrefix:'GLM'},{namePrefix:'Bosch'},{services:[SVC]}],optionalServices:[SVC]});
+    btSet(null,'Łączenie z '+(dev.name||'urządzeniem')+'…');btLog('Wybrano: '+(dev.name||dev.id));
+    dev.addEventListener('gattserverdisconnected',()=>{btSet(null,'Rozłączono. Dalmierz mógł się wyłączyć.');btLog('Rozłączono');bt.ch=null});
+    const srv=await dev.gatt.connect(),svc=await srv.getPrimaryService(SVC),ch=await svc.getCharacteristic(CHR);
+    ch.addEventListener('characteristicvaluechanged',onBt);await ch.startNotifications();
+    const cmd=new Uint8Array([0xC0,0x55,0x02,0x01,0x00,0x1A]);
+    try{await ch.writeValueWithResponse(cmd)}catch(e){try{await ch.writeValueWithoutResponse(cmd)}catch(e2){btLog('Nie wysłano polecenia synchronizacji: '+e2.message)}}
+    bt.dev=dev;bt.ch=ch;btSet(dev.name||'dalmierz');btLog('Połączono, wysłano C0 55 02 01 00 1A');
+  }catch(e){if(e.name==='NotFoundError'){btSet(null);return}btLog('Błąd: '+e.name+' '+e.message);
+    btSet(null,e.name==='NotFoundError'?'':'Nie udało się połączyć: '+e.message+'. Wyłącz i włącz Bluetooth w dalmierzu i spróbuj ponownie. Zamknij MeasureOn na telefonie.')}
+}
+function onBt(e){const dv=e.target.value,a=new Uint8Array(dv.buffer,dv.byteOffset,dv.byteLength);btLog(hex(a));bt.buf.push(...a);parse()}
+function parse(){const b=bt.buf;
+  for(;;){let i=-1;for(let k=0;k+1<b.length;k++)if(b[k]===0xC0&&b[k+1]===0x55){i=k;break}
+    if(i<0){b.splice(0,Math.max(0,b.length-1));return}
+    if(i>0)b.splice(0,i);if(b.length<4)return;
+    if(b[2]===0x10){if(b.length<11)return;if(b[3]===0x06){const m=new DataView(new Uint8Array(b.slice(7,11)).buffer).getFloat32(0,true);if(m>0&&m<300)measure(m);else btLog('Odrzucona wartość: '+m)}}
+    b.splice(0,2)}}
+function measure(m){m=Math.round(m*1000)/1000;bt.last=m;const v=$('#btVal');v.textContent=fm(m,3)+' m';v.classList.add('flash');setTimeout(()=>v.classList.remove('flash'),600);
+  const r=cur();
+  if($('#auto').checked&&r&&r.walls.length){mark();const i=selWall;setLen(r,i,m);selWall=nextWall(r,i);save();all();toast(`Ściana ${L(i)} = ${fm(m,3)} m`);$('#bIns').hidden=true}
+  else{$('#bIns').hidden=!r;$('#bIns').textContent=r?`Wstaw do ściany ${L(selWall)}`:'Wstaw ostatni pomiar'}}
+$('#bIns').onclick=()=>{const r=cur();if(!r||bt.last==null)return;mark();setLen(r,selWall,bt.last);selWall=nextWall(r,selWall);save();all();$('#bIns').hidden=true};
+// --- klasyczny Bluetooth (port szeregowy SPP) przez Web Serial ---
+const SPP='00001101-0000-1000-8000-00805f9b34fb';
+const ser={port:null,reader:null,on:false};
+async function serConnect(){
+  if(ser.on){ser.on=false;try{await ser.reader?.cancel()}catch(e){}return}
+  if(bt.dev&&bt.dev.gatt.connected){bt.dev.gatt.disconnect();return}
+  if(!navigator.serial){btSet(null,'Ta przeglądarka nie udostępnia połączenia z dalmierzem (brak Web Serial). Na telefonie użyj aktualnego Chrome.');sheet('side');toast('Brak obsługi połączenia z dalmierzem w tej przeglądarce');return}
+  let port;
+  const and=/Android/i.test(navigator.userAgent);
+  btLog('Start: Web Serial '+(navigator.serial?'tak':'nie')+', Web Bluetooth '+(navigator.bluetooth?'tak':'nie')+', '+(navigator.userAgent.match(/Chrome\/[\d.]+/)||[''])[0]+(and?', Android':''));
+  const tries=and?[{allowedBluetoothServiceClassIds:[SPP],filters:[{bluetoothServiceClassId:SPP}]},{allowedBluetoothServiceClassIds:[SPP]}]:[{allowedBluetoothServiceClassIds:[SPP]}];
+  let quick=false;
+  for(const o of tries){const t0=Date.now();
+    try{port=await navigator.serial.requestPort(o);break}
+    catch(e){const dt=Date.now()-t0;btLog('Wybór portu'+(o.filters?' (filtr Bluetooth)':' (bez filtra)')+': '+e.name+' '+e.message+' po '+dt+' ms');
+      if(e.name==='NotFoundError'&&dt<1200){quick=true;continue}
+      if(e.name!=='NotFoundError')toast('Błąd: '+e.message);else toast('Nie wybrano dalmierza');return}}
+  if(!port){toast(quick?'Telefon nie pokazał listy urządzeń. Szczegóły w Pokoje → Dalmierz → Diagnostyka.':'Nie wybrano dalmierza');if(MOB.matches){sheet('side');const d=document.querySelector('.laser details');if(d)d.open=true}return}
+  const info=port.getInfo?port.getInfo():{};btLog('Wybrano port '+JSON.stringify(info));
+  try{btSet(null,'Łączenie…');toast('Łączenie z dalmierzem…');await port.open({baudRate:9600})}catch(e){btLog('Otwieranie portu: '+e.name+' '+e.message);btSet(null,'Nie udało się otworzyć portu: '+e.message+'. Włącz Bluetooth w dalmierzu, zamknij MeasureOn i Floor Plan Creator na telefonie i spróbuj ponownie.');return}
+  ser.port=port;ser.on=true;bt.buf=[];btSet('PLR (port szeregowy)');toast('Połączono z dalmierzem. Zmierz ścianę.');
+  const cmd=new Uint8Array([0xC0,0x55,0x02,0x01,0x00,0x1A]);
+  try{const w=port.writable.getWriter();await w.write(cmd);w.releaseLock();btLog('Wysłano C0 55 02 01 00 1A')}catch(e){btLog('Zapis: '+e.message)}
+  try{while(ser.on&&port.readable){ser.reader=port.readable.getReader();
+      try{for(;;){const{value,done}=await ser.reader.read();if(done)break;if(value&&value.length){btLog('◀ '+hex(value));bt.buf.push(...value);parse()}}}
+      catch(e){btLog('Odczyt: '+e.message);break}finally{ser.reader.releaseLock()}}}
+  finally{ser.on=false;try{await port.close()}catch(e){}ser.port=null;btSet(null,'Rozłączono.');btLog('Port zamknięty')}
+}
+$('#bBt').onclick=()=>serConnect();
+$('#bBle').onclick=()=>btConnect(false);
+if(!navigator.serial&&!navigator.bluetooth)$('#btState').textContent='Ta przeglądarka nie obsługuje połączenia z dalmierzem. Otwórz plik w Chrome lub Edge.';
+
+// ---------- plik danych obok HTML (File System Access API) ----------
+const FD={h:null,ok:false,t:null,busy:false,again:false};
+function idb(){return new Promise((res,rej)=>{const q=indexedDB.open('planownik-test',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function kv(k,v){try{const d=await idb();return await new Promise(res=>{const tx=d.transaction('kv',v===undefined?'readonly':'readwrite'),st=tx.objectStore('kv');
+  const q=v===undefined?st.get(k):v===null?st.delete(k):st.put(v,k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)})}catch(e){return null}}
+function chip(){const b=$('#bData');b.classList.remove('ok','warn');
+  if(!fsOK){b.textContent='Dane: na tym urządzeniu';return}
+  if(FD.h&&FD.ok){b.classList.add('ok');b.textContent='Dane: '+FD.h.name+(FD.t?' · zapisano '+FD.t:'')}
+  else if(FD.h){b.classList.add('warn');b.textContent='Kliknij, aby połączyć: '+FD.h.name}
+  else{b.classList.add('warn');b.textContent='Dane: tylko w przeglądarce'}}
+function queueFile(){if(!FD.h||!FD.ok)return;clearTimeout(FD.q);FD.q=setTimeout(writeFile,400)}
+async function writeFile(){if(FD.busy){FD.again=true;return}FD.busy=true;
+  try{const w=await FD.h.createWritable();await w.write(JSON.stringify(S,null,1));await w.close();FD.t=new Date().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'})}
+  catch(e){FD.ok=false;toast('Nie udało się zapisać pliku danych: '+e.message)}
+  FD.busy=false;chip();if(FD.again){FD.again=false;writeFile()}}
+async function readFile(){const txt=(await (await FD.h.getFile()).text()).trim();
+  if(!txt){await writeFile();toast('Utworzono plik danych');return}
+  const d=normStore(JSON.parse(txt));if(!d)throw new Error('to nie jest plik Planownika');
+  const onlySample=S.projects.every(p=>p.sample);
+  if((d.ts||0)>=(S.ts||0)||onlySample){S=d;P=S.projects.find(p=>p.id===S.cur)||S.projects[0]||null;try{localStorage.setItem(KEY2,JSON.stringify(S))}catch(e){}undo=[];redo=[];
+    if(!P){const p=sample();S.projects.push(p);P=p}go(S.projects.length>1?'home':'proj');toast('Wczytano dane z pliku')}
+  else{await writeFile();toast('Plik danych uzupełniony nowszymi zmianami')}}
+async function attach(h,ask){FD.h=h;FD.ok=false;
+  try{let st=await h.queryPermission({mode:'readwrite'});if(st!=='granted'&&ask)st=await h.requestPermission({mode:'readwrite'});
+    if(st==='granted'){FD.ok=true;await kv('file',h);await readFile()}}
+  catch(e){toast('Plik danych: '+e.message);FD.ok=false}chip()}
+const fsOK=!!window.showSaveFilePicker;
+const types=[{description:'Dane Planownika',accept:{'application/json':['.json']}}];
+async function newFile(){if(!fsOK)return toast('Ta przeglądarka nie obsługuje plików danych. Użyj Chrome lub Edge.');
+  try{const h=await showSaveFilePicker({suggestedName:'planownik-dane.json',types});FD.h=h;FD.ok=true;await kv('file',h);await writeFile();toast('Plan zapisuje się teraz w '+h.name)}catch(e){if(e.name!=='AbortError')toast(e.message)}chip()}
+async function openFile(){if(!fsOK)return toast('Ta przeglądarka nie obsługuje plików danych. Użyj Chrome lub Edge.');
+  try{const[h]=await showOpenFilePicker({types});await attach(h,true)}catch(e){if(e.name!=='AbortError')toast(e.message)}}
+$('#bData').onclick=()=>{if(!fsOK)return toast('Projekty zapisują się na tym urządzeniu. Kopię zrobisz w Plik → Zapisz kopię.');if(FD.h&&!FD.ok)return attach(FD.h,true);if(FD.h&&FD.ok)return toast('Plan zapisuje się automatycznie w pliku '+FD.h.name);$('#dD').showModal()};
+$('#dC').onclick=()=>$('#dD').close();
+$('#dNew').onclick=()=>{$('#dD').close();newFile()};
+$('#dOpen').onclick=()=>{$('#dD').close();openFile()};
+$('#bDataNew').onclick=()=>{$('.menu').open=false;newFile()};
+$('#bDataOpen').onclick=()=>{$('.menu').open=false;openFile()};
+$('#bDataOff').onclick=async()=>{$('.menu').open=false;FD.h=null;FD.ok=false;await kv('file',null);chip();toast('Odłączono plik danych. Plan zostaje w przeglądarce.')};
+(async()=>{const h=fsOK?await kv('file'):null;if(h)await attach(h,false);chip();if(typeof syncNow==='function')syncNow(false)})();
+try{if(window.self!==window.top)$('#pv').hidden=false}catch(e){$('#pv').hidden=false}
+
+// ---------- synchronizacja przez sync.php ----------
+const SY={url:'',key:'',on:false,busy:false,again:false,t:null,err:null,q:null};
+try{const c=JSON.parse(localStorage.getItem('planownik.sync-test')||'null');if(c&&c.url&&c.key){SY.url=c.url;SY.key=c.key;SY.on=true}}catch(e){}
+function sySt(){const b=$('#bSync');document.body.classList.toggle('syncon',SY.on);b.hidden=!SY.on;b.classList.remove('syok','syerr');if(!SY.on)return;
+  if(SY.busy){b.textContent='Synchronizacja…';return}
+  if(SY.err){b.classList.add('syerr');b.textContent='Sync: błąd';b.title=SY.err;return}
+  b.classList.add('syok');b.textContent=SY.t?'Sync ✓ '+SY.t:'Sync ✓';b.title='Ostatnia synchronizacja '+(SY.t||'')}
+function queueSync(){if(!SY.on)return;clearTimeout(SY.q);SY.q=setTimeout(()=>syncNow(false),1500)}
+async function syncNow(manual){if(!SY.on)return;if(SY.busy){SY.again=true;return}SY.busy=true;sySt();
+  try{const body=JSON.stringify({key:SY.key,projects:S.projects.filter(p=>!p.sample),deleted:S.deleted||{}});
+    const r=await fetch(SY.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body,cache:'no-store'});
+    let d=null;try{d=await r.json()}catch(e){}
+    if(!r.ok||!d||!Array.isArray(d.projects))throw new Error(d&&d.error?d.error:'Serwer odpowiedział '+r.status);
+    applyRemote(d);SY.err=null;SY.t=new Date().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});if(manual)toast('Zsynchronizowano projekty')}
+  catch(e){SY.err=e.message==='Failed to fetch'?'Brak połączenia z serwerem':e.message;if(manual)toast('Synchronizacja: '+SY.err)}
+  SY.busy=false;sySt();if(SY.again){SY.again=false;syncNow(false)}}
+function applyRemote(d){let ch=false,cur=false;S.deleted=S.deleted||{};
+  for(const[id,t]of Object.entries(d.deleted||{}))if(!(S.deleted[id]>=t)){S.deleted[id]=t}
+  for(const rp of d.projects){normProj(rp);const i=S.projects.findIndex(x=>x.id===rp.id);
+    if(i<0){S.projects.push(rp);ch=true}else if((rp.ts||0)>(S.projects[i].ts||0)){if(S.projects[i]===P){P=rp;cur=true}S.projects[i]=rp;ch=true}}
+  for(const[id,t]of Object.entries(S.deleted)){const i=S.projects.findIndex(x=>x.id===id);if(i>=0&&(S.projects[i].ts||0)<=t){if(S.projects[i]===P)cur=true;S.projects.splice(i,1);ch=true}}
+  if(d.projects.length&&S.projects.some(p=>p.sample)&&S.projects.some(p=>!p.sample)){const before=S.projects.length;S.projects=S.projects.filter(p=>!p.sample);if(S.projects.length!==before)ch=true;if(P&&P.sample)cur=true}
+  if(!ch)return;
+  if(!P||!S.projects.includes(P)){P=S.projects.find(p=>p.id===S.cur)||S.projects[0]||null;if(!P){P=sample();S.projects.push(P)}}
+  if(cur){undo=[];redo=[];clampWall()}
+  persist(true);if(drag)return;if(view==='home')home();else{all();if(cur){fit();draw()}}}
+$('#bSyncSet').onclick=()=>{$('.menu').open=false;$('#syU').value=SY.url||'https://simon.vot.pl/planownik-sync/sync.php';$('#syK').value=SY.key;
+  $('#syInfo').textContent=SY.on?(SY.err?'Ostatni błąd: '+SY.err:(SY.t?'Ostatnia synchronizacja: '+SY.t:'Włączona')):'Wyłączona';$('#dS').showModal()};
+$('#bSync').onclick=()=>syncNow(true);
+$('#syC').onclick=()=>$('#dS').close();
+$('#syOff').onclick=()=>{SY.on=false;SY.err=null;try{localStorage.removeItem('planownik.sync-test')}catch(e){}sySt();$('#dS').close();toast('Synchronizacja wyłączona. Projekty zostają na tym urządzeniu.')};
+$('#syGo').onclick=async()=>{const u=$('#syU').value.trim(),k=$('#syK').value.trim();if(!/^https:\/\//.test(u))return $('#syInfo').textContent='Adres musi zaczynać się od https://';if(k.length<12)return $('#syInfo').textContent='Klucz jest za krótki';
+  SY.url=u;SY.key=k;SY.on=true;SY.err=null;try{localStorage.setItem('planownik.sync-test',JSON.stringify({url:u,key:k}))}catch(e){}$('#syInfo').textContent='Łączenie…';await syncNow(false);
+  if(SY.err){$('#syInfo').textContent='Błąd: '+SY.err}else{$('#dS').close();toast('Synchronizacja działa. Projekty: '+S.projects.length)}};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow(false)});
+window.addEventListener('online',()=>syncNow(false));
+setInterval(()=>{if(document.visibilityState==='visible')syncNow(false)},60000);
+sySt();
+
+// ---------- rysowanie pokoi palcem ----------
+const SK={on:false,strokes:[],cur:null};
+function rdp(pts,eps){if(pts.length<3)return pts.slice();let dm=0,ix=0;const a=pts[0],b=pts[pts.length-1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  for(let i=1;i<pts.length-1;i++){const p=pts[i],d=L<1e-9?Math.hypot(p[0]-a[0],p[1]-a[1]):Math.abs((b[0]-a[0])*(a[1]-p[1])-(a[0]-p[0])*(b[1]-a[1]))/L;if(d>dm){dm=d;ix=i}}
+  if(dm>eps){const l=rdp(pts.slice(0,ix+1),eps),r=rdp(pts.slice(ix),eps);return l.slice(0,-1).concat(r)}return[a,b]}
+// zamienia szkic na prostokątny wielokąt (same kąty proste), w metrach, wierzchołki co 5 cm
+function sketchPoly(pts){const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),bx=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)],diag=Math.hypot(bx[2]-bx[0],bx[3]-bx[1]);
+  const sn=v=>Math.round(v*20)/20,box=()=>[[sn(bx[0]),sn(bx[1])],[sn(bx[2]),sn(bx[1])],[sn(bx[2]),sn(bx[3])],[sn(bx[0]),sn(bx[3])]];
+  if(diag<0.5)return null;
+  const closed=pts.concat([pts[0]]),eps=Math.max(0.12,diag*0.05);let v=rdp(closed,eps);
+  // odcinki -> orientacja H/V, scalanie sąsiednich o tej samej orientacji
+  let G=[];for(let i=0;i<v.length-1;i++){const a=v[i],b=v[i+1],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);if(L<0.08)continue;const H=Math.abs(dx)>=Math.abs(dy),c=H?(a[1]+b[1])/2:(a[0]+b[0])/2;
+    const last=G[G.length-1];if(last&&last.H===H){last.c=(last.c*last.L+c*L)/(last.L+L);last.L+=L}else G.push({H,c,L})}
+  if(G.length>1&&G[0].H===G[G.length-1].H){const a=G.pop(),b=G[0];b.c=(b.c*b.L+a.c*a.L)/(a.L+b.L);b.L+=a.L}
+  if(G.length<4||G.length%2)return box();
+  let P2=[];for(let i=0;i<G.length;i++){const a=G[i],b=G[(i+1)%G.length];P2.push(a.H?[sn(b.c),sn(a.c)]:[sn(a.c),sn(b.c)])}
+  // usuń zdublowane i współliniowe wierzchołki
+  for(let k=0;k<3;k++){P2=P2.filter((p,i)=>{const q=P2[(i+1)%P2.length];return Math.hypot(p[0]-q[0],p[1]-q[1])>1e-6});
+    P2=P2.filter((p,i)=>{const a=P2[(i-1+P2.length)%P2.length],b=P2[(i+1)%P2.length];return!((Math.abs(a[0]-p[0])<1e-6&&Math.abs(b[0]-p[0])<1e-6)||(Math.abs(a[1]-p[1])<1e-6&&Math.abs(b[1]-p[1])<1e-6))})}
+  if(P2.length<4)return box();
+  for(let i=0;i<P2.length;i++){const a=P2[i],b=P2[(i+1)%P2.length];if(Math.abs(a[0]-b[0])>1e-6&&Math.abs(a[1]-b[1])>1e-6)return box()}
+  return P2}
+function polyRoom(P2,name){let a2=0;for(let i=0;i<P2.length;i++){const p=P2[i],q=P2[(i+1)%P2.length];a2+=p[0]*q[1]-q[0]*p[1]}
+  let v=a2<0?P2.slice().reverse():P2.slice();
+  let st=v.findIndex((p,i)=>{const q=v[(i+1)%v.length];return Math.abs(q[1]-p[1])<1e-6&&q[0]>p[0]});if(st<0)st=0;v=v.slice(st).concat(v.slice(0,st));
+  const n=v.length,hd=v.map((p,i)=>{const q=v[(i+1)%n];return Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI});
+  const walls=v.map((p,i)=>{const q=v[(i+1)%n],turn=nAng(hd[(i+1)%n]-hd[i]);return{l:r3(Math.hypot(q[0]-p[0],q[1]-p[1])),a:Math.round(180-turn)}});
+  const r={id:uid(),name,x:v[0][0],y:v[0][1],rot:0,walls,open:[]};if(isRect(r))r.link=true;return r}
+// przesuwa ścianę i pokoju o dd (na zewnątrz), bez przyciągania
+function moveWallBy(r,i,dd){const g=geo(r),n=r.walls.length,Pp=g.pts[i],Q=g.pts[i+1],len=r.walls[i].l||1,ux=(Q[0]-Pp[0])/len,uy=(Q[1]-Pp[1])/len,nx=uy*g.sgn,ny=-ux*g.sgn;
+  const ip=(i-1+n)%n,inx=(i+1)%n,hp=g.hd[ip]*Math.PI/180,hn=g.hd[inx]*Math.PI/180,up=[Math.cos(hp),Math.sin(hp)],un=[Math.cos(hn),Math.sin(hn)];
+  const dp=up[0]*nx+up[1]*ny,dn=un[0]*nx+un[1]*ny;if(Math.abs(dp)<0.15||Math.abs(dn)<0.15)return false;
+  const t=dd/dp,sx=dd/dn,P2=[Pp[0]+up[0]*t,Pp[1]+up[1]*t],Q2=[Q[0]+un[0]*sx,Q[1]+un[1]*sx],lp=r.walls[ip].l+t,ln=r.walls[inx].l-sx,li=Math.hypot(Q2[0]-P2[0],Q2[1]-P2[1]);
+  if(lp<0.2||ln<0.2||li<0.2)return false;r.walls[ip].l=r3(lp);r.walls[inx].l=r3(ln);r.walls[i].l=r3(li);
+  const sh=i===0?[up[0]*t,up[1]*t]:i===n-1?[un[0]*sx,un[1]*sx]:[0,0];if(sh[0]||sh[1]){const w=rotV(r,sh);r.x=r3(r.x+w[0]);r.y=r3(r.y+w[1])}return true}
+// dopasowanie nowego pokoju do sąsiadów: odstęp = grubość ściany, zewnętrzne ściany w jednej linii
+function fitRoom(r,others){const t=P.wt||0,TOL=0.8;
+  for(let pass=0;pass<2;pass++)for(let i=0;i<r.walls.length;i++){const mv=wverts(r),a=mv[i],b=mv[(i+1)%mv.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<0.05)continue;
+    const g=geo(r),u=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=[u[1]*g.sgn,-u[0]*g.sgn];let best=null;
+    for(const o of others){const ov=wverts(o);for(let j=0;j<ov.length;j++){const p=ov[j],q=ov[(j+1)%ov.length],Lo=Math.hypot(q[0]-p[0],q[1]-p[1]);if(Lo<0.05)continue;const uo=[(q[0]-p[0])/Lo,(q[1]-p[1])/Lo];
+      if(Math.abs(u[0]*uo[1]-u[1]*uo[0])>0.02)continue;const dot=u[0]*uo[0]+u[1]*uo[1],d=(p[0]-a[0])*n[0]+(p[1]-a[1])*n[1];
+      const ta=(p[0]-a[0])*u[0]+(p[1]-a[1])*u[1],tb=(q[0]-a[0])*u[0]+(q[1]-a[1])*u[1],ovl=Math.min(Math.max(ta,tb),L)-Math.max(Math.min(ta,tb),0);
+      if(dot<0&&ovl>0.25&&d>-TOL&&d<TOL){const k=Math.abs(d-t);if(!best||k<best.k)best={k,dd:d-t}}
+      else if(dot>0&&Math.abs(d)<0.35&&ovl>-1.5&&ovl<=0.25){const k=Math.abs(d)+0.5;if(!best||k<best.k)best={k,dd:d}}}}
+    if(best&&Math.abs(best.dd)>0.004)moveWallBy(r,i,best.dd)}}
+function skSVG(){const px=V.s,ln=pts=>pts.map(p=>p.join(',')).join(' ');let out='';
+  SK.strokes.forEach(st=>{out+=`<polyline class="skl" points="${ln(st)}"/>`;const pg=sketchPoly(st);if(pg)out+=`<polygon class="skp" stroke-dasharray="${6/px} ${4/px}" points="${ln(pg)}"/>`});
+  if(SK.cur)out+=`<polyline class="skl cur" points="${ln(SK.cur)}"/>`;return out}
+function drawbar(){$('#drawbar').hidden=!SK.on;$('#bDraw').classList.toggle('on',SK.on);document.body.classList.toggle('drawing',SK.on);
+  if(SK.on){const n=SK.strokes.length;$('#drOk').textContent=n?`Zamień na pokoje (${n})`:'Zamień na pokoje';$('#drOk').disabled=!n;$('#drUndo').disabled=!n;
+    $('#drawTxt').textContent=n?`Szkiców: ${n}. Narysuj kolejny pokój obok albo zamień szkice na pokoje.`:'Narysuj obrys pokoju jednym pociągnięciem. Możesz narysować kilka pokoi obok siebie. Dwoma palcami przesuwasz i przybliżasz plan.'}}
+function drawMode(on){SK.on=on;SK.strokes=[];SK.cur=null;if(on){selFu=null;if(mode!=='flat')setMode('flat',false);if(typeof sheet==='function')sheet('')}drawbar();all()}
+$('#bDraw').onclick=()=>drawMode(!SK.on);
+$('#drCancel').onclick=()=>drawMode(false);
+$('#drUndo').onclick=()=>{SK.strokes.pop();drawbar();draw()};
+$('#drOk').onclick=()=>{if(!SK.strokes.length)return;mark();const made=[];let nr=P.rooms.length;
+  for(const st of SK.strokes){const pg=sketchPoly(st);if(!pg)continue;const r=polyRoom(pg,'Pokój '+(++nr));fitRoom(r,P.rooms.filter(o=>!isOut(o)).concat(made));made.push(r)}
+  if(!made.length){undo.pop();toast('Nie udało się rozpoznać szkiców');return}
+  P.rooms.push(...made);P.sel=made[made.length-1].id;selWall=0;SK.on=false;SK.strokes=[];drawbar();save();all();fit();draw();
+  toast(`Dodano ${made.length} ${made.length===1?'pokój':made.length<5?'pokoje':'pokoi'}. Popraw wymiary w edycji albo zmierz dalmierzem.`)};
+$('#futbRot').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();h.f.rot=rq((h.f.rot||0)+90);snapFu(h.r,h.f);save();all()};
+$('#futbDel').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();h.r.furn=h.r.furn.filter(x=>x!==h.f);selFu=null;save();all()};
+$('#futbOk').onclick=()=>{selFu=null;all()};
+// ---------- telefon: zamykanie paneli przeciągnięciem w dół ----------
+document.querySelectorAll('.grab').forEach(gb=>{const sh=gb.parentElement;let y0=null,dy=0;
+  gb.addEventListener('pointerdown',e=>{y0=e.clientY;dy=0;gb.setPointerCapture(e.pointerId);sh.classList.add('drag')});
+  gb.addEventListener('pointermove',e=>{if(y0===null)return;dy=Math.max(0,e.clientY-y0);sh.style.transform=`translateY(${dy}px)`});
+  const end=()=>{if(y0===null)return;y0=null;sh.classList.remove('drag');sh.style.transform='';if(dy>60||dy<4)sheet('')};
+  gb.addEventListener('pointerup',end);gb.addEventListener('pointercancel',end)});
+// ---------- motyw: automatyczny / jasny / ciemny ----------
+const THEMES=['auto','light','dark'],TN={auto:'automatyczny',light:'jasny',dark:'ciemny'};
+let theme='auto';try{theme=localStorage.getItem('planownik.theme')||'auto'}catch(e){}
+function applyTheme(){if(theme==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=theme;
+  $('#bTheme').textContent='Motyw: '+TN[theme];
+  const dark=theme==='dark'||(theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+  document.querySelector('meta[name=theme-color]').content=MOB.matches?(dark?'#0e1838':'#ffffff'):'#0b1f4b';draw()}
+$('#bTheme').onclick=()=>{theme=THEMES[(THEMES.indexOf(theme)+1)%3];try{localStorage.setItem('planownik.theme',theme)}catch(e){}applyTheme()};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);MOB.addEventListener('change',applyTheme);applyTheme();
+// ---------- instalacja (PWA) ----------
+let inst=null;
+window.addEventListener('beforeinstallprompt',e=>{inst=e;$('#bInstall').hidden=false;if(MOB.matches&&!sessionStorage.getItem('ibx'))$('#ib').hidden=false});
+$('#ibGo').onclick=()=>{$('#ib').hidden=true;$('#bInstall').click()};
+$('#ibX').onclick=()=>{$('#ib').hidden=true;try{sessionStorage.setItem('ibx','1')}catch(e){}};
+$('#bInstall').onclick=async()=>{$('.menu').open=false;if(!inst)return;inst.prompt();await inst.userChoice;inst=null;$('#bInstall').hidden=true};
+window.addEventListener('appinstalled',()=>{toast('Zainstalowano Planownik');$('#bInstall').hidden=true;$('#ib').hidden=true});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&window.self===window.top)navigator.serviceWorker.register('../sw.js').catch(()=>{});
+if(!fsOK&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+go(view);

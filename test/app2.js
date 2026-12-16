@@ -1,4 +1,65 @@
 
+// ---------- edytor ----------
+const E=$('#ed');
+E.addEventListener('change',e=>{const r=cur();if(!r)return;const t=e.target,v=pn(t.value);
+  if(t.id==='rKind'){mark();if(t.value==='out')r.kind='out';else delete r.kind;save();all();return}
+  if(t.id==='rName'){mark();r.name=t.value.trim()||'Pokój';save();side();draw();return}
+  if(t.id==='rH'){if(!(v>0))return all();mark();if(Math.abs(v-P.h)<0.0005)delete r.h;else r.h=v}
+  else if(t.classList.contains('sgv')){if(!(v>=0))return all();mark();applySeg(r,+t.dataset.sw,+t.dataset.sk,v)}
+  else if(t.dataset.nk){const i=+t.dataset.nw,j=+t.dataset.nj,z=(r.walls[i].nx||[])[j],k=t.dataset.nk;if(!z)return all();mark();
+    if(k==='wall'){r.walls[i].nx.splice(j,1);const q=+t.value;(r.walls[q].nx=r.walls[q].nx||[]).push(z);z.o=r3(Math.max(0,Math.min(z.o,r.walls[q].l-z.w)))}
+    else if(k==='t')z.t=t.value;else{if(!(v>=0))return all();const Lw=r.walls[i].l;if(k==='w')z.w=r3(Math.min(Math.max(0.05,v),Lw));else if(k==='d')z.d=r3(Math.max(0.01,v));else z.o=r3(Math.max(0,v));if(z.o+z.w>Lw)z.o=r3(Math.max(0,Lw-z.w))}}
+  else if(t.classList.contains('wl')){if(!(v>0))return all();mark();setLen(r,+t.dataset.i,v)}
+  else if(t.classList.contains('wa')){if(!(v>0&&v<360))return all();mark();r.walls[+t.dataset.i].a=v}
+  else if(t.dataset.fside){const f=(r.furn||[]).find(x=>x.id===t.dataset.fside);if(!f)return;mark();f.side=t.value}
+  else if(t.dataset.fk){const f=(r.furn||[]).find(x=>x.id===t.dataset.fid);if(!f||!(v>=5&&v<=1000))return all();mark();setFuSize(f,t.dataset.fk,v/100);clampFu(r,f)}
+  else if(t.dataset.oj){const o=r.open[+t.dataset.oj],k=t.dataset.k;mark();if(k==='t')o.t=t.value;else if(k==='w')o.w=+t.value;else if(k==='hg')o.hg=t.value;else if(k==='out')o.out=t.value==='1';else{if(!(v>=0))return all();o[k]=v}}
+  else return;
+  save();all();
+});
+E.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.classList.contains('sgv')){e.preventDefault();t.dispatchEvent(new Event('change',{bubbles:true}));const r=cur();if(!r)return;selWall=+t.dataset.sw;selSeg=+t.dataset.sk;advanceSeg(r);all();const n=selSeg!=null?E.querySelector(`.sgv[data-sw="${selWall}"][data-sk="${selSeg}"]`):E.querySelector(`.wl[data-i="${selWall}"]`);n&&n.select();return}if(e.key!=='Enter'||!t.classList.contains('wl'))return;e.preventDefault();
+  const i=+t.dataset.i;t.dispatchEvent(new Event('change',{bubbles:true}));const r=cur();if(!r)return;selWall=nextWall(r,i);all();
+  const n=E.querySelector(`.wl[data-i="${selWall}"]`);n&&n.select()});
+E.addEventListener('focusin',e=>{const t=e.target;if(t.classList&&t.classList.contains('sgv')){selWall=+t.dataset.sw;selSeg=+t.dataset.sk;E.querySelectorAll('tr[data-i]').forEach(tr=>tr.classList.toggle('on',+tr.dataset.i===selWall));E.querySelectorAll('tr[data-si]').forEach(tr=>tr.classList.toggle('on',+tr.dataset.si===selWall&&+tr.dataset.sk===selSeg));draw();return}if(!t.dataset||t.dataset.i===undefined)return;const i=+t.dataset.i;if(i===selWall)return;pickWall(i,false)});
+function pickWall(i,focus){selWall=i;selSeg=null;E.querySelectorAll('tr[data-si]').forEach(tr=>tr.classList.remove('on'));E.querySelectorAll('tr[data-i]').forEach(tr=>tr.classList.toggle('on',+tr.dataset.i===i));draw();if(focus){const n=E.querySelector(`.wl[data-i="${i}"]`);n&&n.select()}}
+E.addEventListener('click',e=>{const r=cur();if(!r)return;const tr=e.target.closest('tr[data-i]');if(tr&&!e.target.closest('button,input,select')){pickWall(+tr.dataset.i,true);return}
+  const sr=e.target.closest('tr[data-si]');if(sr&&!e.target.closest('button,input,select')){const n=sr.querySelector('.sgv');n&&n.focus();return}
+  const ftr=e.target.closest('tr[data-fid]');if(ftr&&!e.target.closest('button,input,select')){selFu=ftr.dataset.fid;all();return}
+  const b=e.target.closest('button');if(!b)return;const id=b.id;
+  if(id==='bDel'){if(!confirm(`Usunąć „${r.name}”?`))return;mark();P.rooms=P.rooms.filter(x=>x!==r);P.sel=P.rooms[0]?.id||null;selWall=0;save();if(mode==='room'&&!cur())mode='flat';all();fit();draw();return}
+  mark();
+  if(id==='bDup'){const c=JSON.parse(JSON.stringify(r));c.id=uid();c.name=r.name+' (kopia)';const b2=bounds(listFor('flat'));c.x=b2[2]+0.5;c.y=b2[1];P.rooms.push(c);P.sel=c.id}
+  else if(id==='bWall'){r.walls.splice(selWall+1,0,{l:1,a:90});r.open.forEach(o=>{if(o.w>selWall)o.w++});selWall++}
+  else if(b.dataset.dw!==undefined){const i=+b.dataset.dw;r.walls.splice(i,1);r.open=r.open.filter(o=>o.w!==i);r.open.forEach(o=>{if(o.w>i)o.w--})}
+  else if(id==='bHr'){delete r.h}
+  else if(id==='bLink'){if(linked(r))r.link=false;else{r.link=true;r.walls[2].l=r.walls[0].l;r.walls[3].l=r.walls[1].l}}
+  else if(b.dataset.tpl==='rect'){const a=r.walls[0]?.l||4,c=r.walls[1]?.l||3;r.walls=rect(a,c);r.link=true;r.open=r.open.filter(o=>o.w<4);selWall=0}
+  else if(b.dataset.tpl==='L'){const a=r.walls[0]?.l||5,c=r.walls[1]?.l||4;r.walls=[{l:a,a:90},{l:c/2,a:90},{l:a/2,a:270},{l:c/2,a:90},{l:a/2,a:90},{l:c,a:90}];r.open=r.open.filter(o=>o.w<6);selWall=0}
+  else if(id==='bDoor'||id==='bWin'){const w=r.walls[selWall]||r.walls[0],wd=id==='bDoor'?0.9:1.2;r.open.push({w:selWall,t:id==='bDoor'?'door':'win',o:Math.round(Math.max(0,(w.l-wd)/2)*100)/100,wd,ht:id==='bDoor'?2.0:1.5,hg:'L',out:false})}
+  else if(b.dataset.do!==undefined){r.open.splice(+b.dataset.do,1)}
+  else if(id==='bRotL'||id==='bRotR'){r.rot=((r.rot+(id==='bRotR'?90:-90))%360+360)%360;if(mode==='room')setMode('flat',false)}
+  else if(id==='bClose'){closeRoom(r)}
+  else if(id==='bNxOut'||id==='bNxIn'){const w=r.walls[selWall];if(!w){undo.pop();return}const ww=r3(Math.min(1,w.l*0.5));(w.nx=w.nx||[]).push({o:r3((w.l-ww)/2),w:ww,d:0.3,t:id==='bNxIn'?'in':'out'});toast((id==='bNxIn'?'Dodano wypust':'Dodano wnękę')+' na ścianie '+L(selWall))}
+  else if(b.dataset.nxdel){const[i,j]=b.dataset.nxdel.split(':').map(Number);(r.walls[i].nx||[]).splice(j,1)}
+  else if(b.dataset.nxex){if(!explodeNx(r,+b.dataset.nxex)){undo.pop();return toast('Wnęka nie może zaczynać się w narożniku ani nachodzić na inną')}selSeg=null;toast('Ściana podzielona na zwykłe ściany')}
+  else if(id==='bFuAdd'){const c=CAT.find(x=>x.k===$('#fuSel').value);if(!c){undo.pop();return}const g=geo(r);r.furn=r.furn||[];const f={id:uid(),k:c.k,x:Math.round(g.cen[0]*100)/100,y:Math.round(g.cen[1]*100)/100,rot:0,w:c.w,d:c.k==='wallp'?(P.wt||0.12):c.d};r.furn.push(f);selFu=f.id;toast('Dodano: '+c.n+'. Przeciągnij na miejsce.')}
+  else if(b.dataset.frot){const f=(r.furn||[]).find(x=>x.id===b.dataset.frot);if(f){f.rot=rq((f.rot||0)+90);snapFu(r,f)}}
+  else if(b.dataset.fdel){r.furn=(r.furn||[]).filter(x=>x.id!==b.dataset.fdel);if(selFu===b.dataset.fdel)selFu=null}
+  else{undo.pop();return}
+  save();all();
+});
+function closeRoom(r){const n=r.walls.length;if(n<3)return;const g=geo(r),G=g.pts[n];
+  const u=i=>{const h=g.hd[i]*Math.PI/180;return[Math.cos(h),Math.sin(h)]};
+  const order=[selWall,...[...Array(n).keys()].reverse().filter(i=>i!==selWall)];
+  for(const ia of order){const ua=u(ia);
+    for(const ib of order){if(ib===ia)continue;const ub=u(ib),det=ua[0]*ub[1]-ua[1]*ub[0];if(Math.abs(det)<0.5)continue;
+      const da=(-G[0]*ub[1]+G[1]*ub[0])/det,db=(-ua[0]*G[1]+ua[1]*G[0])/det,na=r.walls[ia].l+da,nb=r.walls[ib].l+db;
+      if(na<0.05||nb<0.05)continue;
+      const ch=[];if(Math.abs(da)>=0.0005){ch.push(`${L(ia)}: ${fm(r.walls[ia].l)} → ${fm(na)} m`);r.walls[ia].l=r3(na)}
+      if(Math.abs(db)>=0.0005){ch.push(`${L(ib)}: ${fm(r.walls[ib].l)} → ${fm(nb)} m`);r.walls[ib].l=r3(nb)}
+      toast('Domknięto, kąty bez zmian. '+ch.join(', '));return}}
+  toast('Nie da się domknąć bez zmiany kątów. Popraw wymiary ręcznie.')}
+
 // ---------- płótno: przesuwanie, zoom, zaznaczanie ----------
 let drag=null;
 const toW=e=>{const b=cv.getBoundingClientRect(),W=cv.clientWidth,H=cv.clientHeight;return[V.cx+(e.clientX-b.left-W/2)/V.s,V.cy+(e.clientY-b.top-H/2)/V.s]};
@@ -17,7 +78,12 @@ cv.addEventListener('pointerdown',e=>{
   const base={sx:e.clientX,sy:e.clientY,moved:false,snap:JSON.stringify(P)};
   if(fh){const h=findFu(fh.dataset.fu);if(h){cv.setPointerCapture(e.pointerId);if(P.sel!==h.r.id){P.sel=h.r.id;selWall=0}selFu=h.f.id;all();drag={...base,k:'fu',r:h.r,f:h.f,ox:h.f.x,oy:h.f.y};return}}
   if(oh&&cur()){const r=cur(),j=+oh.dataset.op;cv.setPointerCapture(e.pointerId);selWall=r.open[j].w;all();drag={...base,k:'op',r,j,o0:r.open[j].o};return}
-  if(w&&cur()){const r=cur();cv.setPointerCapture(e.pointerId);selWall=+w.dataset.wall;all();
+  const nxh=e.target.closest('[data-nx]');
+  if(nxh&&cur()){const r=cur(),[i,j]=nxh.dataset.nx.split(':').map(Number),z=(r.walls[i].nx||[])[j];if(z){cv.setPointerCapture(e.pointerId);selWall=i;selSeg=null;all();drag={...base,k:'nx',r,i,z,o0:z.o,d0:z.d};return}}
+  if(w&&cur()){const r=cur();cv.setPointerCapture(e.pointerId);selWall=+w.dataset.wall;
+    {const sg=wallSegs(r,selWall);selSeg=null;if(sg){const W=toW(e);let q=W;if(mode!=='room'){const a=-r.rot*Math.PI/180,dx=W[0]-r.x,dy=W[1]-r.y;q=[dx*Math.cos(a)-dy*Math.sin(a),dx*Math.sin(a)+dy*Math.cos(a)]}
+      const{P:P0,u}=nxGeom(r,geo(r),selWall),t=(q[0]-P0[0])*u[0]+(q[1]-P0[1])*u[1],k=sg.findIndex(x=>t>=x.a-1e-6&&t<=x.b+1e-6);selSeg=k<0?null:k}}
+    all();
     drag={...base,k:'wall',r,i:selWall,orig:JSON.stringify(r.walls),ox:r.x,oy:r.y,vcx:V.cx,vcy:V.cy};cv.style.cursor='grabbing';return}
   cv.setPointerCapture(e.pointerId);
   if(rm&&mode==='flat'&&e.detail>=2){setMode('room');return}
@@ -72,6 +138,8 @@ cv.addEventListener('pointermove',e=>{if(PT.has(e.pointerId))PT.set(e.pointerId,
   const r=drag.r;
   if(drag.k==='room'){r.x=drag.ox+dx;r.y=drag.oy+dy;snapRoom(r)}
   else if(drag.k==='wall'){const l=toLocal(r,dx,dy);wallDrag(drag,l[0],l[1])}
+  else if(drag.k==='nx'){const l=toLocal(r,dx,dy),{u,ni,L:Lw}=nxGeom(r,geo(r),drag.i),z=drag.z,dir=z.t==='in'?ni:[-ni[0],-ni[1]];
+    z.o=Math.round(Math.max(0,Math.min(Lw-z.w,drag.o0+l[0]*u[0]+l[1]*u[1]))*100)/100;z.d=Math.round(Math.max(0.02,drag.d0+l[0]*dir[0]+l[1]*dir[1])*100)/100}
   else if(drag.k==='fu'){const l=toLocal(r,dx,dy);drag.f.x=drag.ox+l[0];drag.f.y=drag.oy+l[1];snapFu(r,drag.f)}
   else if(drag.k==='op'){const o=r.open[drag.j],g=geo(r),Pp=g.pts[o.w],Q=g.pts[o.w+1],L0=r.walls[o.w].l||1,l=toLocal(r,dx,dy);
     const t=(l[0]*(Q[0]-Pp[0])+l[1]*(Q[1]-Pp[1]))/L0;o.o=Math.round(Math.max(0,Math.min(L0-o.wd,drag.o0+t))*100)/100}
@@ -153,9 +221,9 @@ function parse(){const b=bt.buf;
     b.splice(0,2)}}
 function measure(m){m=Math.round(m*1000)/1000;bt.last=m;const v=$('#btVal');v.textContent=fm(m,3)+' m';v.classList.add('flash');setTimeout(()=>v.classList.remove('flash'),600);
   const r=cur();
-  if($('#auto').checked&&r&&r.walls.length){mark();const i=selWall;setLen(r,i,m);selWall=nextWall(r,i);save();all();toast(`Ściana ${L(i)} = ${fm(m,3)} m`);$('#bIns').hidden=true}
+  if($('#auto').checked&&r&&r.walls.length){mark();const msg=laserApply(r,m);save();all();toast(msg);$('#bIns').hidden=true}
   else{$('#bIns').hidden=!r;$('#bIns').textContent=r?`Wstaw do ściany ${L(selWall)}`:'Wstaw ostatni pomiar'}}
-$('#bIns').onclick=()=>{const r=cur();if(!r||bt.last==null)return;mark();setLen(r,selWall,bt.last);selWall=nextWall(r,selWall);save();all();$('#bIns').hidden=true};
+$('#bIns').onclick=()=>{const r=cur();if(!r||bt.last==null)return;mark();toast(laserApply(r,bt.last));save();all();$('#bIns').hidden=true};
 // --- klasyczny Bluetooth (port szeregowy SPP) przez Web Serial ---
 const SPP='00001101-0000-1000-8000-00805f9b34fb';
 const ser={port:null,reader:null,on:false};
@@ -238,13 +306,18 @@ function sySt(){const b=$('#bSync');document.body.classList.toggle('syncon',SY.o
   if(SY.err){b.classList.add('syerr');b.textContent='Sync: błąd';b.title=SY.err;return}
   b.classList.add('syok');b.textContent=SY.t?'Sync ✓ '+SY.t:'Sync ✓';b.title='Ostatnia synchronizacja '+(SY.t||'')}
 function queueSync(){if(!SY.on)return;clearTimeout(SY.q);SY.q=setTimeout(()=>syncNow(false),1500)}
+// diagnoza, gdy przeglądarka nie przyjęła odpowiedzi serwera
+async function syDiag(){if(!navigator.onLine)return'Brak internetu';
+  try{await fetch(SY.url,{mode:'no-cors',cache:'no-store'})}catch(e){return'Serwer nieosiągalny pod tym adresem albo ma nieprawidłowy certyfikat https. Sprawdź adres i certyfikat Let\u2019s Encrypt dla tej subdomeny.'}
+  try{const r=await fetch(SY.url,{cache:'no-store'});const t=await r.text();return /serwer synchronizacji/.test(t)?'Serwer odpowiada na zwykłe otwarcie, ale blokuje wysyłanie danych (zabezpieczenia hostingu). Potrzebny wyjątek u dostawcy.':'Serwer odpowiada, ale to nie jest plik sync.php Planownika (status '+r.status+').'}
+  catch(e){return'Serwer odpowiada, ale nie zezwala aplikacji na połączenie (brak nagłówka CORS – możliwe, że hosting zwraca własną stronę błędu albo przekierowanie).'}}
 async function syncNow(manual){if(!SY.on)return;if(SY.busy){SY.again=true;return}SY.busy=true;sySt();
   try{const body=JSON.stringify({key:SY.key,projects:S.projects.filter(p=>!p.sample),deleted:S.deleted||{}});
     const r=await fetch(SY.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body,cache:'no-store'});
     let d=null;try{d=await r.json()}catch(e){}
     if(!r.ok||!d||!Array.isArray(d.projects))throw new Error(d&&d.error?d.error:'Serwer odpowiedział '+r.status);
     applyRemote(d);SY.err=null;SY.t=new Date().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});if(manual)toast('Zsynchronizowano projekty')}
-  catch(e){SY.err=e.message==='Failed to fetch'?'Brak połączenia z serwerem':e.message;if(manual)toast('Synchronizacja: '+SY.err)}
+  catch(e){SY.err=e.message;if(e instanceof TypeError){SY.err=await syDiag()};if(manual)toast('Synchronizacja: '+SY.err)}
   SY.busy=false;sySt();if(SY.again){SY.again=false;syncNow(false)}}
 function applyRemote(d){let ch=false,cur=false;S.deleted=S.deleted||{};
   for(const[id,t]of Object.entries(d.deleted||{}))if(!(S.deleted[id]>=t)){S.deleted[id]=t}
@@ -256,7 +329,7 @@ function applyRemote(d){let ch=false,cur=false;S.deleted=S.deleted||{};
   if(!P||!S.projects.includes(P)){P=S.projects.find(p=>p.id===S.cur)||S.projects[0]||null;if(!P){P=sample();S.projects.push(P)}}
   if(cur){undo=[];redo=[];clampWall()}
   persist(true);if(drag)return;if(view==='home')home();else{all();if(cur){fit();draw()}}}
-$('#bSyncSet').onclick=()=>{$('.menu').open=false;$('#syU').value=SY.url||'https://simon.vot.pl/planownik-sync/sync.php';$('#syK').value=SY.key;
+$('#bSyncSet').onclick=()=>{$('.menu').open=false;$('#syU').value=SY.url||'https://sync.simon.vot.pl/planownik_sync/sync.php';$('#syK').value=SY.key;
   $('#syInfo').textContent=SY.on?(SY.err?'Ostatni błąd: '+SY.err:(SY.t?'Ostatnia synchronizacja: '+SY.t:'Włączona')):'Wyłączona';$('#dS').showModal()};
 $('#bSync').onclick=()=>syncNow(true);
 $('#syC').onclick=()=>$('#dS').close();

@@ -16,7 +16,10 @@ Synchronizacja: https://sync.simon.vot.pl/planownik_sync/sync.php (klucz tylko w
 ## Docelowo
 
 - [ ] **Wnęka / wypust** w wybranej ścianie.
-- [ ] Meble: ewentualnie szafki górne METOD.
+
+## Odrzucone
+
+- Górne szafki METOD – na planie z góry nachodzą na dolne, więc nic nie wnoszą; miałyby sens dopiero w ewentualnym widoku 3D.
 
 ## Zrobione
 

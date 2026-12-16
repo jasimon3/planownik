@@ -1,16 +1,8 @@
 # Planownik: lista zadań
 
-Wersja stabilna: 5.6, https://planownik.simon.vot.pl
-Wersja testowa: 6.0-test, https://planownik.simon.vot.pl/test/ (osobne dane: przy pierwszym otwarciu kopiuje projekty z wersji stabilnej; osobne ustawienia synchronizacji)
+Wersja główna: 6.1 (16.12.2026), https://planownik.simon.vot.pl (pliki: index.html, app1.js, app2.js)
+Wersja testowa: https://planownik.simon.vot.pl/test/ (osobne dane; obecnie taka sama jak główna, do kolejnych testów)
 Aplikacja Android (APK): pakiet `pl.vot.simon.planownik.twa`, zbudowana w PWABuilder. Klucz podpisu przechowuje właściciel (nie w repozytorium).
-
-## Do sprawdzenia (wersja testowa 6.0)
-
-- [ ] Zamykanie paneli Pokoje / Edycja przeciągnięciem w dół za uchwyt (albo stuknięciem w uchwyt)
-- [ ] Edycja: ściany zaraz pod nazwą, Duplikuj, Usuń; reszta poniżej
-- [ ] Rysowanie: Całe mieszkanie → Rysuj → kilka szkiców → Zamień na pokoje (kąty proste, odstęp = grubość ściany, wyrównanie ścian zewnętrznych)
-- [ ] Meble: dodawanie w Edycji (sekcja Meble), przesuwanie i obrót na planie (pasek: Obróć 90°, Gotowe; Usuń tylko w widoku pokoju), przyklejanie do ścian i innych mebli
-- [ ] Po akceptacji: przenieść do wersji stabilnej
 
 ## W toku
 
@@ -19,7 +11,7 @@ Aplikacja Android (APK): pakiet `pl.vot.simon.planownik.twa`, zbudowana w PWABui
 ## Docelowo
 
 - [ ] **Wnęka / wypust** w wybranej ścianie.
-- [ ] Meble: ewentualnie szafki górne METOD, wymiary i kolory frontów.
+- [ ] Meble: ewentualnie szafki górne METOD.
 
 ## Zrobione
 
@@ -30,4 +22,4 @@ Aplikacja Android (APK): pakiet `pl.vot.simon.planownik.twa`, zbudowana w PWABui
 - [x] Wersja APK (PWABuilder, podpisana) + `.well-known/assetlinks.json`
 - [x] 5.5: zielona kropka dalmierza; nowe przyciąganie pokoi i ścian
 - [x] 5.6: synchronizacja projektów w aplikacji + serwer `sync.php` (plik z kluczem NIE jest w repozytorium)
-- [x] 6.0-test: rysowanie pokoi, meble (łóżka 90/120/130/160, PAX 50/75/100 × 58/35, sofa, narożnik z szezlongiem, fotel, stoliki, stoły z krzesłami, biurko z krzesłem, METOD 20–80, narożna 128×60, blat, zlew, płyta, zmywarka i pralka w zabudowie, pralka, lodówka), zamykanie paneli gestem
+- [x] 6.1: rysowanie pokoi palcem; meble (łóżka 90/120/140/160, PAX 50/75/100 × 58/35, sofa, narożnik z szezlongiem L/P, fotel, stoliki, stoły z krzesłami, biurko z krzesłem, METOD 20–80, narożna 128×60, blat, zlew, płyta, zmywarki 60/45 w zabudowie i wolnostojące, pralka w zabudowie i wolnostojąca, lodówka); pasek mebla na planie (wymiary, obrót, duplikuj obok); zamykanie paneli gestem; zakładka Wymiary; jednorazowe przeniesienie projektów z wersji testowej

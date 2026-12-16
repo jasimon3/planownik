@@ -123,7 +123,7 @@ function gross(p){const rs=inRooms(p),net=rs.reduce((s,r)=>s+geo(r).area,0),t=p.
 const CAT=[
  {g:'Sypialnia',k:'bed90',n:'Łóżko 90×200',w:.9,d:2.05,t:'bed'},
  {g:'Sypialnia',k:'bed120',n:'Łóżko 120×200',w:1.2,d:2.05,t:'bed'},
- {g:'Sypialnia',k:'bed130',n:'Łóżko 130×200',w:1.3,d:2.05,t:'bed'},
+ {g:'Sypialnia',k:'bed140',n:'Łóżko 140×200',w:1.4,d:2.05,t:'bed'},
  {g:'Sypialnia',k:'bed160',n:'Łóżko 160×200',w:1.6,d:2.05,t:'bed'},
  {g:'Szafy PAX',k:'pax50-58',n:'PAX 50, głęb. 58',w:.5,d:.58,t:'pax'},
  {g:'Szafy PAX',k:'pax75-58',n:'PAX 75, głęb. 58',w:.75,d:.58,t:'pax'},
@@ -136,9 +136,9 @@ const CAT=[
  {g:'Salon',k:'arm',n:'Fotel',w:.8,d:.8,t:'arm'},
  {g:'Salon',k:'ctsq',n:'Stolik kawowy kwadratowy',w:.7,d:.7,t:'tsq'},
  {g:'Salon',k:'ctr',n:'Stolik kawowy okrągły',w:.7,d:.7,t:'tround'},
- {g:'Jadalnia',k:'dsq',n:'Stół kwadratowy 80 z 4 krzesłami',w:1.4,d:1.4,t:'dsq',tw:.8},
- {g:'Jadalnia',k:'dround',n:'Stół okrągły Ø100 z 4 krzesłami',w:1.6,d:1.6,t:'dround',tw:1},
- {g:'Biuro',k:'desk',n:'Biurko 120×60 z krzesłem',w:1.2,d:1.05,t:'desk'},
+ {g:'Jadalnia',k:'dsq',n:'Stół kwadratowy z 4 krzesłami',w:1.4,d:1.4,t:'dsq',tw:.8},
+ {g:'Jadalnia',k:'dround',n:'Stół okrągły z 4 krzesłami',w:1.6,d:1.6,t:'dround',tw:1},
+ {g:'Biuro',k:'desk',n:'Biurko z krzesłem',w:1.2,d:1.05,t:'desk'},
  {g:'Kuchnia METOD (dolne)',k:'m20',n:'Szafka METOD 20',w:.2,d:.6,t:'cab'},
  {g:'Kuchnia METOD (dolne)',k:'m30',n:'Szafka METOD 30',w:.3,d:.6,t:'cab'},
  {g:'Kuchnia METOD (dolne)',k:'m40',n:'Szafka METOD 40',w:.4,d:.6,t:'cab'},
@@ -149,10 +149,14 @@ const CAT=[
  {g:'Kuchnia METOD (dolne)',k:'sink',n:'Zlew w szafce 80',w:.8,d:.6,t:'sink'},
  {g:'Kuchnia METOD (dolne)',k:'hob',n:'Płyta grzewcza w szafce 60',w:.6,d:.6,t:'hob'},
  {g:'Kuchnia METOD (dolne)',k:'dw',n:'Zmywarka w zabudowie 60',w:.6,d:.6,t:'dw'},
+ {g:'Kuchnia METOD (dolne)',k:'dw45',n:'Zmywarka w zabudowie 45',w:.45,d:.6,t:'dw'},
  {g:'Kuchnia METOD (dolne)',k:'wmb',n:'Pralka w zabudowie 60',w:.6,d:.6,t:'wmb'},
  {g:'AGD',k:'wm',n:'Pralka wolnostojąca',w:.6,d:.6,t:'wm'},
- {g:'AGD',k:'fridge',n:'Lodówka',w:.6,d:.65,t:'fridge'}];
-const CATG=[...new Set(CAT.map(c=>c.g))];
+ {g:'AGD',k:'dwf',n:'Zmywarka wolnostojąca 60',w:.6,d:.6,t:'dwf'},
+ {g:'AGD',k:'dwf45',n:'Zmywarka wolnostojąca 45',w:.45,d:.6,t:'dwf'},
+ {g:'AGD',k:'fridge',n:'Lodówka',w:.6,d:.65,t:'fridge'},
+ {g:'Sypialnia',k:'bed130',n:'Łóżko 130×200',w:1.3,d:2.05,t:'bed',hide:true}];
+const CATG=[...new Set(CAT.filter(c=>!c.hide).map(c=>c.g))];
 const catOf=f=>CAT.find(c=>c.k===f.k)||{n:'Mebel',t:'box'};
 let selFu=null;
 const rq=a=>((Math.round(a)%360)+360)%360;
@@ -167,7 +171,7 @@ function furnSVG(f,r,local,o){const c=catOf(f),T=tf(r,local),p=T([f.x,f.y]),ang=
    case'bed':{g=Rc(x0,y0,w,d);const pw=w>=1.2?w/2-.09:w-.16;if(w>=1.2){g+=Rc(x0+.06,y0+.08,pw,.34,'fd2',.06)+Rc(.03,y0+.08,pw,.34,'fd2',.06)}else g+=Rc(x0+.08,y0+.08,pw,.34,'fd2',.06);g+=Ln(x0,y0+.55,x1,y0+.55)+Ln(x1-.35,y0+.55,x1,y0+.9);break}
    case'pax':g=Rc(x0,y0,w,d)+Ln(x0,y0,x1,y1)+Ln(x0,y1-.03,x1,y1-.03)+(w>.6?Ln(0,y1-.03,0,y1):'');break;
    case'sofa':g=Rc(x0,y0,w,d,'fb',.06)+Rc(x0,y0,w,.22,'fd2')+Rc(x0,y0,.18,d,'fd2')+Rc(x1-.18,y0,.18,d,'fd2');for(let i=1;i<3;i++)g+=Ln(x0+.18+(w-.36)*i/3,y0+.22,x0+.18+(w-.36)*i/3,y1);break;
-   case'sofaL':{const cw=.9;g=`<path class="fb" d="M${x0} ${y0}H${x1}V${y1}H${x1-cw}V${y0+.9}H${x0}Z"/>`+Rc(x0,y0,w,.22,'fd2')+Rc(x0,y0,.18,.9,'fd2')+Rc(x1-.18,y0,.18,d,'fd2')+Ln(x1-cw,y0+.9,x1-.18,y0+.9)+Ln(x0+.18+(w-cw-.18)/2,y0+.22,x0+.18+(w-cw-.18)/2,y0+.9);break}
+   case'sofaL':{const cw=.9;g=(f.side==='L'?'<g transform="scale(-1 1)">':'<g>')+`<path class="fb" d="M${x0} ${y0}H${x1}V${y1}H${x1-cw}V${y0+.9}H${x0}Z"/>`+Rc(x0,y0,w,.22,'fd2')+Rc(x0,y0,.18,.9,'fd2')+Rc(x1-.18,y0,.18,d,'fd2')+Ln(x1-cw,y0+.9,x1-.18,y0+.9)+Ln(x0+.18+(w-cw-.18)/2,y0+.22,x0+.18+(w-cw-.18)/2,y0+.9)+'</g>';break}
    case'arm':g=Rc(x0,y0,w,d,'fb',.06)+Rc(x0,y0,w,.2,'fd2')+Rc(x0,y0,.15,d,'fd2')+Rc(x1-.15,y0,.15,d,'fd2');break;
    case'tsq':g=Rc(x0,y0,w,d,'fb',.02);break;
    case'tround':g=Ci(0,0,Math.min(w,d)/2);break;
@@ -181,6 +185,7 @@ function furnSVG(f,r,local,o){const c=catOf(f),T=tf(r,local),p=T([f.x,f.y]),ang=
    case'dw':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+Tx('ZM',.14);break;
    case'wmb':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+Ci(0,.02,.2,'fd')+Tx('PR',.12,.02);break;
    case'wm':g=Rc(x0,y0,w,d)+Rc(x0,y0,w,.1,'fd2')+Ci(0,.05,.21,'fd');break;
+   case'dwf':g=Rc(x0,y0,w,d)+Rc(x0,y0,w,.08,'fd2')+Tx('ZM',.13,.03);break;
    case'fridge':g=Rc(x0,y0,w,d)+Ln(x0,y1-.05,x1,y1-.05)+Tx('LOD',.13);break;
    default:g=Rc(x0,y0,w,d)}
   const sel=!o.print&&f.id===selFu;
@@ -199,7 +204,17 @@ function snapFu(r,f){const thr=SNAP/V.s,b=fuBox(f);if(!b.ax){f.x=Math.round(f.x*
 function clampFu(r,f){const g=geo(r),xs=g.pts.map(p=>p[0]),ys=g.pts.map(p=>p[1]),b=fuBox(f),mx=Math.min(...xs),Mx=Math.max(...xs),my=Math.min(...ys),My=Math.max(...ys);
   if(b.x1-b.x0<=Mx-mx){if(b.x0<mx)f.x+=mx-b.x0;else if(b.x1>Mx)f.x-=b.x1-Mx}if(b.y1-b.y0<=My-my){if(b.y0<my)f.y+=my-b.y0;else if(b.y1>My)f.y-=b.y1-My}f.x=r3(f.x);f.y=r3(f.y)}
 function futb(){const t=$('#futb'),h=selFu&&findFu(selFu);t.hidden=!h||view!=='proj';if(t.hidden)return;
-  $('#futbN').textContent=catOf(h.f).n+' · '+Math.round(h.f.w*100)+'×'+Math.round(h.f.d*100)+' cm';$('#futbDel').hidden=mode!=='room'}
+  $('#futbN').textContent=catOf(h.f).n;$('#futbDel').hidden=mode!=='room';
+  for(const[id,k]of[['#futbW','w'],['#futbD','d']]){const i=$(id);if(document.activeElement!==i)i.value=Math.round(h.f[k]*100)}
+  const sl=catOf(h.f).t==='sofaL';$('#futbSide').hidden=!sl;if(sl)$('#futbSide').textContent='Szezlong: '+(h.f.side==='L'?'L':'P')}
+// zmiana głębokości nie odsuwa mebla od ściany (tył zostaje na miejscu)
+function setFuSize(f,k,v){if(k==='d'){const dd=(v-f.d)/2,a=(f.rot||0)*Math.PI/180;f.x=r3(f.x-dd*Math.sin(a));f.y=r3(f.y+dd*Math.cos(a))}f[k]=v}
+// kopia mebla przyklejona bokiem (kolejna szafa lub szafka w rzędzie, tyłem do tej samej ściany)
+function dupFu(r,f){const c={...f,id:uid()},along=[f.w,0],a=(f.rot||0)*Math.PI/180,v=[along[0]*Math.cos(a)-along[1]*Math.sin(a),along[0]*Math.sin(a)+along[1]*Math.cos(a)];
+  const g=geo(r),xs=g.pts.map(p=>p[0]),ys=g.pts.map(p=>p[1]),inside=b=>b.x0>=Math.min(...xs)-1e-6&&b.x1<=Math.max(...xs)+1e-6&&b.y0>=Math.min(...ys)-1e-6&&b.y1<=Math.max(...ys)+1e-6;
+  const free=b=>!(r.furn||[]).some(o=>{const q=fuBox(o);return Math.min(b.x1,q.x1)-Math.max(b.x0,q.x0)>0.01&&Math.min(b.y1,q.y1)-Math.max(b.y0,q.y0)>0.01});
+  let ok=false;for(const sg of[1,-1]){c.x=r3(f.x+v[0]*sg);c.y=r3(f.y+v[1]*sg);const b=fuBox(c);if(inside(b)&&free(b)){ok=true;break}}
+  if(!ok){c.x=r3(f.x+v[0]);c.y=r3(f.y+v[1])}r.furn.push(c);return c}
 function bands(list,wt){if(!(wt>0))return'';return list.filter(({r})=>!isOut(r)).map(({r,local})=>{const g=geo(r),f=tf(r,local);return`<polygon class="wb" stroke-width="${wt}" points="${g.pts.map(f).map(p=>p.join(',')).join(' ')}"/>`}).join('')}
 function listFor(m){return m==='flat'?P.rooms.map(r=>({r})):(cur()?[{r:cur(),local:true}]:[])}
 function bounds(list){let a=[1e9,1e9,-1e9,-1e9];for(const{r,local}of list){const g=geo(r),f=tf(r,local);for(const p of g.pts.map(f)){a[0]=Math.min(a[0],p[0]);a[1]=Math.min(a[1],p[1]);a[2]=Math.max(a[2],p[0]);a[3]=Math.max(a[3],p[1])}}return a[0]>a[2]?null:a}
@@ -257,8 +272,8 @@ function ed(){
   <p class="mut" style="font-size:12px;margin:4px 0 0">Drzwi i okna możesz przesuwać myszką na planie. Lewa i prawa strona: patrząc z wnętrza pokoju na ścianę.</p>`:'<p class="mut" style="margin:4px 0">Brak.</p>'}
   <div class="row" style="margin-top:6px"><button id="bDoor">+ Drzwi</button><button id="bWin">+ Okno</button></div></div>
   <div><h3>Meble <span class="mut">przesuwasz je na planie, obracasz przyciskiem</span></h3>
-  <div class="row" style="margin:6px 0"><select id="fuSel" style="flex:1">${CATG.map(g=>`<optgroup label="${g}">${CAT.filter(c=>c.g===g).map(c=>`<option value="${c.k}">${c.n}</option>`).join('')}</optgroup>`).join('')}</select><button id="bFuAdd">+ Dodaj</button></div>
-  ${(r.furn||[]).length?`<table class="fut"><thead><tr><th>Mebel</th><th>Szer. [cm]</th><th>Gł. [cm]</th><th></th><th></th></tr></thead><tbody>${r.furn.map(f=>`<tr data-fid="${f.id}" class="${f.id===selFu?'on':''}"><td style="font-size:13px">${esc(catOf(f).n)}</td><td><input class="num" data-fk="w" data-fid="${f.id}" value="${Math.round(f.w*100)}" inputmode="numeric"></td><td><input class="num" data-fk="d" data-fid="${f.id}" value="${Math.round(f.d*100)}" inputmode="numeric"></td><td><button class="x" data-frot="${f.id}" title="Obróć o 90°">⟳</button></td><td><button class="x" data-fdel="${f.id}" title="Usuń">×</button></td></tr>`).join('')}</tbody></table>`:'<p class="mut" style="margin:4px 0">Brak mebli.</p>'}</div>
+  <div class="row" style="margin:6px 0"><select id="fuSel" style="flex:1">${CATG.map(g=>`<optgroup label="${g}">${CAT.filter(c=>c.g===g&&!c.hide).map(c=>`<option value="${c.k}">${c.n}</option>`).join('')}</optgroup>`).join('')}</select><button id="bFuAdd">+ Dodaj</button></div>
+  ${(r.furn||[]).length?`<table class="fut"><thead><tr><th>Mebel</th><th>Szer. [cm]</th><th>Gł. [cm]</th><th></th><th></th></tr></thead><tbody>${r.furn.map(f=>`<tr data-fid="${f.id}" class="${f.id===selFu?'on':''}"><td style="font-size:13px">${esc(catOf(f).n)}${catOf(f).t==='sofaL'?` <select data-fside="${f.id}" style="padding:2px 4px;min-height:28px"><option value="R" ${f.side!=='L'?'selected':''}>szezlong P</option><option value="L" ${f.side==='L'?'selected':''}>szezlong L</option></select>`:''}</td><td><input class="num" data-fk="w" data-fid="${f.id}" value="${Math.round(f.w*100)}" inputmode="numeric"></td><td><input class="num" data-fk="d" data-fid="${f.id}" value="${Math.round(f.d*100)}" inputmode="numeric"></td><td><button class="x" data-frot="${f.id}" title="Obróć o 90°">⟳</button></td><td><button class="x" data-fdel="${f.id}" title="Usuń">×</button></td></tr>`).join('')}</tbody></table>`:'<p class="mut" style="margin:4px 0">Brak mebli.</p>'}</div>
   <div><h3>Ułożenie na planie mieszkania</h3><div class="row" style="margin-top:6px"><button id="bRotL">Obróć w lewo</button><button id="bRotR">Obróć w prawo</button></div></div>`;
 }
 function all(){if(view==='home'){futb();return home()}clampWall();side();ed();draw();futb()}
@@ -318,7 +333,8 @@ E.addEventListener('change',e=>{const r=cur();if(!r)return;const t=e.target,v=pn
   if(t.id==='rH'){if(!(v>0))return all();mark();if(Math.abs(v-P.h)<0.0005)delete r.h;else r.h=v}
   else if(t.classList.contains('wl')){if(!(v>0))return all();mark();setLen(r,+t.dataset.i,v)}
   else if(t.classList.contains('wa')){if(!(v>0&&v<360))return all();mark();r.walls[+t.dataset.i].a=v}
-  else if(t.dataset.fk){const f=(r.furn||[]).find(x=>x.id===t.dataset.fid);if(!f||!(v>=5&&v<=1000))return all();mark();f[t.dataset.fk]=v/100}
+  else if(t.dataset.fside){const f=(r.furn||[]).find(x=>x.id===t.dataset.fside);if(!f)return;mark();f.side=t.value}
+  else if(t.dataset.fk){const f=(r.furn||[]).find(x=>x.id===t.dataset.fid);if(!f||!(v>=5&&v<=1000))return all();mark();setFuSize(f,t.dataset.fk,v/100);clampFu(r,f)}
   else if(t.dataset.oj){const o=r.open[+t.dataset.oj],k=t.dataset.k;mark();if(k==='t')o.t=t.value;else if(k==='w')o.w=+t.value;else if(k==='hg')o.hg=t.value;else if(k==='out')o.out=t.value==='1';else{if(!(v>=0))return all();o[k]=v}}
   else return;
   save();all();

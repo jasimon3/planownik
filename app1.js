@@ -38,7 +38,7 @@ try{if(!localStorage.getItem('planownik.testMerged')){const T=normStore(JSON.par
   localStorage.setItem('planownik.testMerged','1')}}catch(e){}
 let P=S.projects.find(p=>p.id===S.cur)||S.projects[0];
 let view=S.projects.length>1?'home':'proj';
-let mode='flat', selWall=0, undo=[], redo=[];
+let mode='flat', selWall=0, selSeg=null, undo=[], redo=[];
 const V={s:80,cx:0,cy:0};
 const cv=$('#cv');
 const Hh=r=>r.h!==undefined?r.h:P.h;
@@ -59,27 +59,66 @@ function geo(r){
   const n=r.walls.length,gap=n?Math.hypot(pts[n][0],pts[n][1]):0;
   let a2=0,cx=0,cy=0;
   for(let i=0;i<=n;i++){const p=pts[i],q=pts[(i+1)%(n+1)],c=p[0]*q[1]-q[0]*p[1];a2+=c;cx+=(p[0]+q[0])*c;cy+=(p[1]+q[1])*c}
-  const area=Math.abs(a2)/2;
+  let area=Math.abs(a2)/2;for(const w of r.walls)for(const z of w.nx||[])area+=(z.t==='in'?-1:1)*z.w*z.d;area=Math.max(0,area);
   const cen=Math.abs(a2)>1e-9?[cx/(3*a2),cy/(3*a2)]:[pts.reduce((s,p)=>s+p[0],0)/pts.length,pts.reduce((s,p)=>s+p[1],0)/pts.length];
   return{pts,hd,gap,area,sgn:a2<0?-1:1,cen};
 }
 function tf(r,local){if(local)return p=>p;const t=r.rot*Math.PI/180,c=Math.cos(t),s=Math.sin(t);return p=>[p[0]*c-p[1]*s+r.x,p[0]*s+p[1]*c+r.y]}
 function wverts(r){const g=geo(r),f=tf(r);return g.pts.slice(0,r.walls.length).map(f)}
-function stats(r){const g=geo(r),per=r.walls.reduce((s,w)=>s+w.l,0)+(g.gap>0.005?g.gap:0),op=r.open.reduce((s,o)=>s+o.wd*o.ht,0);
+function stats(r){const g=geo(r),per=r.walls.reduce((s,w)=>s+w.l+(w.nx||[]).reduce((t,z)=>t+2*z.d,0),0)+(g.gap>0.005?g.gap:0),op=r.open.reduce((s,o)=>s+o.wd*o.ht,0);
   return{area:g.area,per,wallA:Math.max(0,per*Hh(r)-op),vol:g.area*Hh(r),gap:g.gap}}
 const nAng=a=>{a=((a+180)%360+360)%360-180;return a};
+// ---------- wnęki (na zewnątrz, t:'out') i wypusty (do środka, t:'in') zapisane przy ścianie: {o,w,d,t} ----------
+function nxList(r,i){const L=r.walls[i].l;return(r.walls[i].nx||[]).filter(z=>z.w>0.005&&z.o>=-1e-6&&z.o+z.w<=L+1e-6).sort((a,b)=>a.o-b.o)}
+function nxGeom(r,g,i){const P=g.pts[i],Q=g.pts[i+1],L=r.walls[i].l||1,u=[(Q[0]-P[0])/L,(Q[1]-P[1])/L],ni=[-u[1]*g.sgn,u[0]*g.sgn];return{P,Q,L,u,ni}}
+function nxOutline(r){const g=geo(r),n=r.walls.length,out=[];
+  for(let i=0;i<n;i++){const{P,u,ni}=nxGeom(r,g,i);out.push(P);
+    for(const z of nxList(r,i)){const dir=z.t==='in'?ni:[-ni[0],-ni[1]],a=[P[0]+u[0]*z.o,P[1]+u[1]*z.o],b=[P[0]+u[0]*(z.o+z.w),P[1]+u[1]*(z.o+z.w)];
+      out.push(a,[a[0]+dir[0]*z.d,a[1]+dir[1]*z.d],[b[0]+dir[0]*z.d,b[1]+dir[1]*z.d],b)}}
+  if(g.gap>0.005)out.push(g.pts[n]);return out}
+const wvertsX=r=>nxOutline(r).map(tf(r));
+// zamienia wnęki/wypusty ściany i na zwykłe ściany
+function explodeNx(r,i){const zs=nxList(r,i),L=r.walls[i].l;if(!zs.length)return false;let pos=0;for(const z of zs){if(z.o<pos+0.01||z.o+z.w>L-0.01)return false;pos=z.o+z.w}
+  const nw=[],a0=r.walls[i].a,ranges=[];pos=0;
+  for(const z of zs){const ang=z.t==='in'?[90,270,270,90]:[270,90,90,270];ranges.push([pos,z.o,nw.length]);nw.push({l:r3(z.o-pos),a:ang[0]},{l:r3(z.d),a:ang[1]},{l:r3(z.w),a:ang[2]},{l:r3(z.d),a:ang[3]});pos=z.o+z.w}
+  ranges.push([pos,L,nw.length]);nw.push({l:r3(L-pos),a:a0});
+  const add=nw.length-1;
+  for(const op of r.open){if(op.w>i)op.w+=add;else if(op.w===i){const rg=ranges.find(([a,b])=>op.o>=a-1e-6&&op.o+op.wd<=b+1e-6)||ranges[0];op.w=i+rg[2];op.o=r3(op.o-rg[0])}}
+  r.walls.splice(i,1,...nw);delete r.link;return true}
+// ---------- odcinki ściany z oknami/drzwiami do pomiaru dalmierzem: A1, okno, A2 ... ----------
+function wallSegs(r,i){if(!r||i>=r.walls.length)return null;const L0=r.walls[i].l,ops=r.open.filter(o=>o.w===i).sort((a,b)=>a.o-b.o);if(!ops.length)return null;
+  const out=[];let pos=0,g=1;for(const op of ops){out.push({k:'gap',a:pos,b:op.o,n:L(i)+g++});out.push({k:'op',op,a:op.o,b:op.o+op.wd,n:(op.t==='door'?'Drzwi':'Okno')+' na '+L(i)});pos=op.o+op.wd}
+  out.push({k:'gap',a:pos,b:L0,n:L(i)+g,last:true});return out}
+function applySeg(r,i,k,v){const sg=wallSegs(r,i),x=sg&&sg[k];if(!x)return;
+  if(x.last){setLen(r,i,r3(x.a+v));return}
+  const delta=x.k==='op'?v-x.op.wd:v-(x.b-x.a);if(x.k==='op')x.op.wd=r3(v);
+  for(const op of r.open)if(op.w===i&&op!==x.op&&op.o>=x.b-1e-6)op.o=r3(op.o+delta)}
+function advanceSeg(r){const sg=wallSegs(r,selWall);if(sg&&selSeg!=null&&selSeg+1<sg.length){selSeg++;return}selWall=nextWall(r,selWall);selSeg=wallSegs(r,selWall)?0:null}
+function laserApply(r,m){const i=selWall,sg=wallSegs(r,i);if(sg&&selSeg!=null&&sg[selSeg]){const nm=sg[selSeg].n;applySeg(r,i,selSeg,m);advanceSeg(r);return nm+' = '+fm(m,3)+' m'}
+  setLen(r,i,m);selWall=nextWall(r,i);selSeg=wallSegs(r,selWall)?0:null;return'Ściana '+L(i)+' = '+fm(m,3)+' m'}
 
 // ---------- rysowanie SVG ----------
 function roomSVG(r,o,local){
   const g=geo(r),f=tf(r,local),n=r.walls.length,P2=g.pts.map(f),fs=o.fpx/o.px,fsS=fs*0.9;
   const sel=r.id===o.sel, room=o.mode==='room', hl=room||sel, lk=linked(r), pc=i=>lk&&hl&&!o.print?' p'+(i%2):'';
   let s=`<g class="rm${sel&&!room?' sel':''}${isOut(r)?' out':''}" ${room?'':`data-room="${r.id}"`}>`;
-  s+=`<polygon class="fl" points="${P2.map(p=>p.join(',')).join(' ')}"/>`;
+  s+=`<polygon class="fl" points="${nxOutline(r).map(f).map(p=>p.join(',')).join(' ')}"/>`;
   if(!o.thumb)for(const fu of r.furn||[])s+=furnSVG(fu,r,local,o);
   const dash=isOut(r)?` stroke-dasharray="${8/o.px} ${5/o.px}" style="vector-effect:none;stroke-width:${2.5/o.px}"`:'';
-  for(let i=0;i<n;i++){const p=P2[i],q=P2[i+1];
-    s+=`<line${dash} class="w${pc(i)}${hl&&i===o.selWall?' on':''}" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}"/>`;
+  let nh='';
+  for(let i=0;i<n;i++){const p=P2[i],q=P2[i+1],cl=`w${pc(i)}${hl&&i===o.selWall&&(o.selSeg==null||!o.segs)?' on':''}`,zs=nxList(r,i);
+    if(!zs.length)s+=`<line${dash} class="${cl}" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}"/>`;
+    else{const{P,u,ni}=nxGeom(r,g,i);let pos=0;const pt=(t,dd=0,dir=[0,0])=>f([P[0]+u[0]*t+dir[0]*dd,P[1]+u[1]*t+dir[1]*dd]);
+      zs.forEach((z,j)=>{const dir=z.t==='in'?ni:[-ni[0],-ni[1]],a=pt(pos),b=pt(z.o),c=pt(z.o,z.d,dir),d2=pt(z.o+z.w,z.d,dir),e=pt(z.o+z.w);
+        s+=`<polyline${dash} class="${cl}" fill="none" points="${[a,b,c,d2,e].map(x=>x.join(',')).join(' ')}"/>`;pos=z.o+z.w;
+        if(hl&&!o.print){nh+=`<line class="nhit" data-nx="${i}:${(r.walls[i].nx||[]).indexOf(z)}" x1="${c[0]}" y1="${c[1]}" x2="${d2[0]}" y2="${d2[1]}"/>`;
+          if(!o.thumb){const m=[(c[0]+d2[0])/2,(c[1]+d2[1])/2],ang0=Math.atan2(d2[1]-c[1],d2[0]-c[0])*180/Math.PI,an=ang0>90?ang0-180:ang0<=-90?ang0+180:ang0;
+            nh+=`<text class="dim nxd" font-size="${fsS*0.85}" x="${m[0]}" y="${m[1]}" text-anchor="middle" dominant-baseline="middle" transform="rotate(${an} ${m[0]} ${m[1]})">${fm(z.w)}×${fm(z.d)}</text>`}}});
+      const e=pt(pos);s+=`<line${dash} class="${cl}" x1="${e[0]}" y1="${e[1]}" x2="${q[0]}" y2="${q[1]}"/>`}
     if(hl&&!o.print) s+=`<line class="hit" data-wall="${i}" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}"/>`}
+  if(hl&&!o.print&&o.segs&&o.selSeg!=null&&o.selWall<n){const sg=o.segs[o.selSeg];if(sg){const{P,u}=nxGeom(r,g,o.selWall),a=f([P[0]+u[0]*sg.a,P[1]+u[1]*sg.a]),b=f([P[0]+u[0]*sg.b,P[1]+u[1]*sg.b]);
+    s+=`<line class="w on" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`}}
+  s+=nh;
   if(g.gap>0.005){const p=P2[n],q=P2[0];s+=`<line class="gapl" stroke-dasharray="${6/o.px} ${4/o.px}" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}"/>`}
   let oh='';
   r.open.forEach((op,j)=>{if(op.w>=n)return;const p=P2[op.w],q=P2[op.w+1],L0=r.walls[op.w].l||1;
@@ -115,7 +154,7 @@ function gross(p){const rs=inRooms(p),net=rs.reduce((s,r)=>s+geo(r).area,0),t=p.
   for(;;){W=Math.ceil((b[2]-b[0]+2*pad)/res);H=Math.ceil((b[3]-b[1]+2*pad)/res);if(W*H<=6e6)break;res*=1.5}
   const mk=(stroke)=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.setTransform(1/res,0,0,1/res,-(b[0]-pad)/res,-(b[1]-pad)/res);
     x.lineJoin='miter';x.miterLimit=10;x.lineWidth=t;x.fillStyle=x.strokeStyle='#000';
-    for(const{r}of list){const pts=wverts(r);x.beginPath();pts.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.closePath();x.fill();if(stroke)x.stroke()}
+    for(const{r}of list){const pts=wvertsX(r);x.beginPath();pts.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.closePath();x.fill();if(stroke)x.stroke()}
     const d=x.getImageData(0,0,W,H).data,m=new Uint8Array(W*H);for(let i=0;i<m.length;i++)m[i]=d[i*4+3]>127?1:0;return m};
   const M=mk(true),Rm=mk(false),k=Math.round(t/2/res);
   const erode=(m,n,len,stride,step)=>{const o=new Uint8Array(m.length),L=new Int32Array(len);
@@ -160,6 +199,9 @@ const CAT=[
  {g:'AGD',k:'dwf',n:'Zmywarka wolnostojąca 60',w:.6,d:.6,t:'dwf'},
  {g:'AGD',k:'dwf45',n:'Zmywarka wolnostojąca 45',w:.45,d:.6,t:'dwf'},
  {g:'AGD',k:'fridge',n:'Lodówka',w:.6,d:.65,t:'fridge'},
+ {g:'Elementy budowlane',k:'wallp',n:'Ścianka działowa',w:1,d:.12,t:'wallp'},
+ {g:'Elementy budowlane',k:'col',n:'Słup',w:.3,d:.3,t:'col'},
+ {g:'Elementy budowlane',k:'shaft',n:'Pion / szacht instalacyjny',w:.3,d:.3,t:'shaft'},
  {g:'Sypialnia',k:'bed130',n:'Łóżko 130×200',w:1.3,d:2.05,t:'bed',hide:true}];
 const CATG=[...new Set(CAT.filter(c=>!c.hide).map(c=>c.g))];
 const catOf=f=>CAT.find(c=>c.k===f.k)||{n:'Mebel',t:'box'};
@@ -191,6 +233,9 @@ function furnSVG(f,r,local,o){const c=catOf(f),T=tf(r,local),p=T([f.x,f.y]),ang=
    case'wmb':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+Ci(0,.02,.2,'fd')+Tx('PR',.12,.02);break;
    case'wm':g=Rc(x0,y0,w,d)+Rc(x0,y0,w,.1,'fd2')+Ci(0,.05,.21,'fd');break;
    case'dwf':g=Rc(x0,y0,w,d)+Rc(x0,y0,w,.08,'fd2')+Tx('ZM',.13,.03);break;
+   case'wallp':g=Rc(x0,y0,w,d,'fwall');break;
+   case'col':g=Rc(x0,y0,w,d,'fwall');break;
+   case'shaft':g=Rc(x0,y0,w,d)+Ln(x0,y0,x1,y1)+Ln(x1,y0,x0,y1);break;
    case'fridge':g=Rc(x0,y0,w,d)+Ln(x0,y1-.05,x1,y1-.05)+Tx('LOD',.13);break;
    default:g=Rc(x0,y0,w,d)}
   const sel=!o.print&&f.id===selFu;
@@ -220,7 +265,7 @@ function dupFu(r,f){const c={...f,id:uid()},along=[f.w,0],a=(f.rot||0)*Math.PI/1
   const free=b=>!(r.furn||[]).some(o=>{const q=fuBox(o);return Math.min(b.x1,q.x1)-Math.max(b.x0,q.x0)>0.01&&Math.min(b.y1,q.y1)-Math.max(b.y0,q.y0)>0.01});
   let ok=false;for(const sg of[1,-1]){c.x=r3(f.x+v[0]*sg);c.y=r3(f.y+v[1]*sg);const b=fuBox(c);if(inside(b)&&free(b)){ok=true;break}}
   if(!ok){c.x=r3(f.x+v[0]);c.y=r3(f.y+v[1])}r.furn.push(c);return c}
-function bands(list,wt){if(!(wt>0))return'';return list.filter(({r})=>!isOut(r)).map(({r,local})=>{const g=geo(r),f=tf(r,local);return`<polygon class="wb" stroke-width="${wt}" points="${g.pts.map(f).map(p=>p.join(',')).join(' ')}"/>`}).join('')}
+function bands(list,wt){if(!(wt>0))return'';return list.filter(({r})=>!isOut(r)).map(({r,local})=>{const g=geo(r),f=tf(r,local);return`<polygon class="wb" stroke-width="${wt}" points="${nxOutline(r).map(f).map(p=>p.join(',')).join(' ')}"/>`}).join('')}
 function listFor(m){return m==='flat'?P.rooms.map(r=>({r})):(cur()?[{r:cur(),local:true}]:[])}
 function bounds(list){let a=[1e9,1e9,-1e9,-1e9];for(const{r,local}of list){const g=geo(r),f=tf(r,local);for(const p of g.pts.map(f)){a[0]=Math.min(a[0],p[0]);a[1]=Math.min(a[1],p[1]);a[2]=Math.max(a[2],p[0]);a[3]=Math.max(a[3],p[1])}}return a[0]>a[2]?null:a}
 function occl(){const sh=document.querySelector('#side.open,#ed.open');if(!sh||!MOB.matches)return 0;const a=cv.getBoundingClientRect(),c=sh.getBoundingClientRect();return Math.max(0,Math.min(a.bottom,c.bottom)-Math.max(a.top,c.top))}
@@ -234,7 +279,7 @@ function draw(){
   let st=V.s<12?5:V.s<40?1:0.5,gr='';
   for(let x=Math.floor(vb[0]/st)*st;x<vb[0]+vb[2];x+=st)gr+=`<line class="gl" x1="${x}" y1="${vb[1]}" x2="${x}" y2="${vb[1]+vb[3]}"/>`;
   for(let y=Math.floor(vb[1]/st)*st;y<vb[1]+vb[3];y+=st)gr+=`<line class="gl" x1="${vb[0]}" y1="${y}" x2="${vb[0]+vb[2]}" y2="${y}"/>`;
-  const o={px:V.s,fpx:13,mode,sel:P.sel,selWall};
+  const o={px:V.s,fpx:13,mode,sel:P.sel,selWall,selSeg,segs:cur()?wallSegs(cur(),selWall):null};
   const ls=listFor(mode);cv.innerHTML=gr+bands(ls,P.wt)+ls.map(({r,local})=>roomSVG(r,o,local)).join('')+(SK.on?skSVG():'');
 }
 
@@ -261,13 +306,20 @@ function ed(){
   <div><h3>Ściany <span class="mut">kąt = kąt wewnętrzny między ścianą a następną</span></h3>
   ${isRect(r)?`<div class="row" style="margin:6px 0"><span style="font-size:13px;flex:1">${linked(r)?'Przeciwległe ściany połączone: A = C, B = D':'Ściany rozłączone, każdą wpisujesz osobno'}</span><button id="bLink" class="link">${linked(r)?'Rozłącz':'Połącz A = C, B = D'}</button></div>`:''}
   <table><thead><tr><th>Ściana</th><th>Długość [m]</th><th>Kąt [°]</th><th></th></tr></thead><tbody>
-  ${r.walls.map((w,i)=>`<tr class="${i===selWall?'on':''}" data-i="${i}"><td><span class="lt${linked(r)?' p'+(i%2):''}">${L(i)}</span></td><td><input class="num wl" data-i="${i}" value="${fm(w.l,3)}" inputmode="decimal" aria-label="Długość ściany ${L(i)}"></td><td><input class="num wa" data-i="${i}" value="${fm(w.a,1)}" inputmode="decimal" aria-label="Kąt po ścianie ${L(i)}"></td><td><button class="x" data-dw="${i}" title="Usuń ścianę" ${n<=3?'disabled':''}>×</button></td></tr>`).join('')}
+  ${r.walls.map((w,i)=>`<tr class="${i===selWall?'on':''}" data-i="${i}"><td><span class="lt${linked(r)?' p'+(i%2):''}">${L(i)}</span></td><td><input class="num wl" data-i="${i}" value="${fm(w.l,3)}" inputmode="decimal" aria-label="Długość ściany ${L(i)}"></td><td><input class="num wa" data-i="${i}" value="${fm(w.a,1)}" inputmode="decimal" aria-label="Kąt po ścianie ${L(i)}"></td><td><button class="x" data-dw="${i}" title="Usuń ścianę" ${n<=3?'disabled':''}>×</button></td></tr>${(wallSegs(r,i)||[]).map((x,k)=>`<tr class="seg${i===selWall&&selSeg===k?' on':''}" data-si="${i}" data-sk="${k}"><td></td><td colspan="2"><div class="sgr"><span>${x.n}</span><input class="num sgv" data-sw="${i}" data-sk="${k}" value="${fm(x.b-x.a,3)}" inputmode="decimal" aria-label="${x.n}"></div></td><td></td></tr>`).join('')}`).join('')}
   </tbody></table>
-  <div class="row" style="margin-top:6px"><button id="bWall">+ Ściana</button><button data-tpl="rect">Prostokąt</button><button data-tpl="L">Kształt L</button></div></div>
+  <div class="row" style="margin-top:6px"><button data-tpl="rect">Prostokąt</button><button data-tpl="L">Kształt L</button></div></div>
   <label class="fld">Rodzaj <select id="rKind"><option value="room" ${!isOut(r)?'selected':''}>Pomieszczenie</option><option value="out" ${isOut(r)?'selected':''}>Balkon, taras lub ogród</option></select></label>
   <div class="stats">${(isOut(r)?[['Powierzchnia',fm(st.area)+' m²'],['Obwód',fm(st.per)+' m']]:[['Podłoga',fm(st.area)+' m²'],['Obwód',fm(st.per)+' m'],['Ściany netto',fm(st.wallA)+' m²'],['Kubatura',fm(st.vol)+' m³']]).map(([a,b])=>`<div><small>${a}</small><b>${b}</b></div>`).join('')}</div>
   ${st.gap>0.005?`<div class="warn"><span>Obrys nie domyka się o <b>${fm(st.gap*100,1)} cm</b> (czerwona przerywana linia). Sprawdź pomiary lub kąty.</span><button id="bClose">Domknij, zachowując kąty</button><span class="mut" style="font-size:12px">Zmieni długość zaznaczonej ściany (jeśli biegnie w kierunku przerwy) albo ostatniej ściany w tym kierunku.</span></div>`:''}
   <div class="row"${isOut(r)?' hidden':''}><label class="fld">Wysokość pomieszczenia <input id="rH" class="num" value="${fm(Hh(r))}" inputmode="decimal"> m</label>${r.h!==undefined?`<button id="bHr" class="link">Jak w projekcie (${fm(P.h)} m)</button>`:'<span class="mut" style="font-size:13px">z ustawień projektu</span>'}</div>
+  <div><h3>Wnęki i wypusty <span class="mut">wnęka powiększa pokój, wypust (np. komin) wchodzi do środka</span></h3>
+  <div class="row" style="margin:6px 0"><button id="bNxOut">+ Wnęka na ścianie ${L(selWall)}</button><button id="bNxIn">+ Wypust na ścianie ${L(selWall)}</button></div>
+  ${(()=>{const rows=[];r.walls.forEach((w,i)=>(w.nx||[]).forEach((z,j)=>rows.push(`<tr><td><select data-nw="${i}" data-nj="${j}" data-nk="wall">${r.walls.map((_,q)=>`<option value="${q}" ${q===i?'selected':''}>${L(q)}</option>`).join('')}</select></td>
+    <td><select data-nw="${i}" data-nj="${j}" data-nk="t"><option value="out" ${z.t!=='in'?'selected':''}>Wnęka</option><option value="in" ${z.t==='in'?'selected':''}>Wypust</option></select></td>
+    <td><input data-nw="${i}" data-nj="${j}" data-nk="o" value="${fm(z.o)}" inputmode="decimal"></td><td><input data-nw="${i}" data-nj="${j}" data-nk="w" value="${fm(z.w)}" inputmode="decimal"></td><td><input data-nw="${i}" data-nj="${j}" data-nk="d" value="${fm(z.d)}" inputmode="decimal"></td>
+    <td><button class="x" data-nxdel="${i}:${j}" title="Usuń">×</button></td></tr><tr class="sub"><td></td><td colspan="5"><button class="link" data-nxex="${i}">Zamień ścianę ${L(i)} na zwykłe ściany</button></td></tr>`)));
+    return rows.length?`<table class="op"><thead><tr><th>Ściana</th><th>Typ</th><th>Od [m]</th><th>Szer.</th><th>Gł.</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table><p class="mut" style="font-size:12px;margin:4px 0 0">Na planie przeciągnij dno wnęki lub czoło wypustu: wzdłuż ściany przesuwasz, w poprzek zmieniasz głębokość.</p>`:'<p class="mut" style="margin:4px 0">Brak.</p>'})()}</div>
   <div><h3>Drzwi i okna <span class="mut">odległość liczona od początku ściany</span></h3>
   ${r.open.length?`<table class="op"><thead><tr><th>Ściana</th><th>Typ</th><th>Od [m]</th><th>Szer.</th><th>Wys.</th><th></th></tr></thead><tbody>
   ${r.open.map((o,j)=>`<tr><td><select data-oj="${j}" data-k="w">${r.walls.map((_,i)=>`<option value="${i}" ${i===o.w?'selected':''}>${L(i)}</option>`).join('')}</select></td>
@@ -329,56 +381,3 @@ function addRoom(out){mark();const b=bounds(listFor('flat'));const r={id:uid(),n
   P.rooms.push(r);P.sel=r.id;selWall=0;save();all();setMode('room');if(MOB.matches)sheet('ed');setTimeout(()=>{const i=document.querySelector('.wl');i&&i.select()},MOB.matches?250:0)};
 $('#bUndo').onclick=()=>{if(!undo.length)return toast('Nic do cofnięcia');redo.push(JSON.stringify(P));restore(undo.pop())};
 $('#bRedo').onclick=()=>{if(!redo.length)return;undo.push(JSON.stringify(P));restore(redo.pop())};
-
-// ---------- edytor ----------
-const E=$('#ed');
-E.addEventListener('change',e=>{const r=cur();if(!r)return;const t=e.target,v=pn(t.value);
-  if(t.id==='rKind'){mark();if(t.value==='out')r.kind='out';else delete r.kind;save();all();return}
-  if(t.id==='rName'){mark();r.name=t.value.trim()||'Pokój';save();side();draw();return}
-  if(t.id==='rH'){if(!(v>0))return all();mark();if(Math.abs(v-P.h)<0.0005)delete r.h;else r.h=v}
-  else if(t.classList.contains('wl')){if(!(v>0))return all();mark();setLen(r,+t.dataset.i,v)}
-  else if(t.classList.contains('wa')){if(!(v>0&&v<360))return all();mark();r.walls[+t.dataset.i].a=v}
-  else if(t.dataset.fside){const f=(r.furn||[]).find(x=>x.id===t.dataset.fside);if(!f)return;mark();f.side=t.value}
-  else if(t.dataset.fk){const f=(r.furn||[]).find(x=>x.id===t.dataset.fid);if(!f||!(v>=5&&v<=1000))return all();mark();setFuSize(f,t.dataset.fk,v/100);clampFu(r,f)}
-  else if(t.dataset.oj){const o=r.open[+t.dataset.oj],k=t.dataset.k;mark();if(k==='t')o.t=t.value;else if(k==='w')o.w=+t.value;else if(k==='hg')o.hg=t.value;else if(k==='out')o.out=t.value==='1';else{if(!(v>=0))return all();o[k]=v}}
-  else return;
-  save();all();
-});
-E.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||!t.classList.contains('wl'))return;e.preventDefault();
-  const i=+t.dataset.i;t.dispatchEvent(new Event('change',{bubbles:true}));const r=cur();if(!r)return;selWall=nextWall(r,i);all();
-  const n=E.querySelector(`.wl[data-i="${selWall}"]`);n&&n.select()});
-E.addEventListener('focusin',e=>{const t=e.target;if(!t.dataset||t.dataset.i===undefined)return;const i=+t.dataset.i;if(i===selWall)return;pickWall(i,false)});
-function pickWall(i,focus){selWall=i;E.querySelectorAll('tr[data-i]').forEach(tr=>tr.classList.toggle('on',+tr.dataset.i===i));draw();if(focus){const n=E.querySelector(`.wl[data-i="${i}"]`);n&&n.select()}}
-E.addEventListener('click',e=>{const r=cur();if(!r)return;const tr=e.target.closest('tr[data-i]');if(tr&&!e.target.closest('button,input,select')){pickWall(+tr.dataset.i,true);return}
-  const ftr=e.target.closest('tr[data-fid]');if(ftr&&!e.target.closest('button,input,select')){selFu=ftr.dataset.fid;all();return}
-  const b=e.target.closest('button');if(!b)return;const id=b.id;
-  if(id==='bDel'){if(!confirm(`Usunąć „${r.name}”?`))return;mark();P.rooms=P.rooms.filter(x=>x!==r);P.sel=P.rooms[0]?.id||null;selWall=0;save();if(mode==='room'&&!cur())mode='flat';all();fit();draw();return}
-  mark();
-  if(id==='bDup'){const c=JSON.parse(JSON.stringify(r));c.id=uid();c.name=r.name+' (kopia)';const b2=bounds(listFor('flat'));c.x=b2[2]+0.5;c.y=b2[1];P.rooms.push(c);P.sel=c.id}
-  else if(id==='bWall'){r.walls.splice(selWall+1,0,{l:1,a:90});r.open.forEach(o=>{if(o.w>selWall)o.w++});selWall++}
-  else if(b.dataset.dw!==undefined){const i=+b.dataset.dw;r.walls.splice(i,1);r.open=r.open.filter(o=>o.w!==i);r.open.forEach(o=>{if(o.w>i)o.w--})}
-  else if(id==='bHr'){delete r.h}
-  else if(id==='bLink'){if(linked(r))r.link=false;else{r.link=true;r.walls[2].l=r.walls[0].l;r.walls[3].l=r.walls[1].l}}
-  else if(b.dataset.tpl==='rect'){const a=r.walls[0]?.l||4,c=r.walls[1]?.l||3;r.walls=rect(a,c);r.link=true;r.open=r.open.filter(o=>o.w<4);selWall=0}
-  else if(b.dataset.tpl==='L'){const a=r.walls[0]?.l||5,c=r.walls[1]?.l||4;r.walls=[{l:a,a:90},{l:c/2,a:90},{l:a/2,a:270},{l:c/2,a:90},{l:a/2,a:90},{l:c,a:90}];r.open=r.open.filter(o=>o.w<6);selWall=0}
-  else if(id==='bDoor'||id==='bWin'){const w=r.walls[selWall]||r.walls[0],wd=id==='bDoor'?0.9:1.2;r.open.push({w:selWall,t:id==='bDoor'?'door':'win',o:Math.round(Math.max(0,(w.l-wd)/2)*100)/100,wd,ht:id==='bDoor'?2.0:1.5,hg:'L',out:false})}
-  else if(b.dataset.do!==undefined){r.open.splice(+b.dataset.do,1)}
-  else if(id==='bRotL'||id==='bRotR'){r.rot=((r.rot+(id==='bRotR'?90:-90))%360+360)%360;if(mode==='room')setMode('flat',false)}
-  else if(id==='bClose'){closeRoom(r)}
-  else if(id==='bFuAdd'){const c=CAT.find(x=>x.k===$('#fuSel').value);if(!c){undo.pop();return}const g=geo(r);r.furn=r.furn||[];const f={id:uid(),k:c.k,x:Math.round(g.cen[0]*100)/100,y:Math.round(g.cen[1]*100)/100,rot:0,w:c.w,d:c.d};r.furn.push(f);selFu=f.id;toast('Dodano: '+c.n+'. Przeciągnij na miejsce.')}
-  else if(b.dataset.frot){const f=(r.furn||[]).find(x=>x.id===b.dataset.frot);if(f){f.rot=rq((f.rot||0)+90);snapFu(r,f)}}
-  else if(b.dataset.fdel){r.furn=(r.furn||[]).filter(x=>x.id!==b.dataset.fdel);if(selFu===b.dataset.fdel)selFu=null}
-  else{undo.pop();return}
-  save();all();
-});
-function closeRoom(r){const n=r.walls.length;if(n<3)return;const g=geo(r),G=g.pts[n];
-  const u=i=>{const h=g.hd[i]*Math.PI/180;return[Math.cos(h),Math.sin(h)]};
-  const order=[selWall,...[...Array(n).keys()].reverse().filter(i=>i!==selWall)];
-  for(const ia of order){const ua=u(ia);
-    for(const ib of order){if(ib===ia)continue;const ub=u(ib),det=ua[0]*ub[1]-ua[1]*ub[0];if(Math.abs(det)<0.5)continue;
-      const da=(-G[0]*ub[1]+G[1]*ub[0])/det,db=(-ua[0]*G[1]+ua[1]*G[0])/det,na=r.walls[ia].l+da,nb=r.walls[ib].l+db;
-      if(na<0.05||nb<0.05)continue;
-      const ch=[];if(Math.abs(da)>=0.0005){ch.push(`${L(ia)}: ${fm(r.walls[ia].l)} → ${fm(na)} m`);r.walls[ia].l=r3(na)}
-      if(Math.abs(db)>=0.0005){ch.push(`${L(ib)}: ${fm(r.walls[ib].l)} → ${fm(nb)} m`);r.walls[ib].l=r3(nb)}
-      toast('Domknięto, kąty bez zmian. '+ch.join(', '));return}}
-  toast('Nie da się domknąć bez zmiany kątów. Popraw wymiary ręcznie.')}

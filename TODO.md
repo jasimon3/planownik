@@ -4,9 +4,16 @@ Wersja główna: 6.1 (16.12.2026), https://planownik.simon.vot.pl (pliki: index.
 Wersja testowa: https://planownik.simon.vot.pl/test/ (osobne dane; obecnie taka sama jak główna, do kolejnych testów)
 Aplikacja Android (APK): pakiet `pl.vot.simon.planownik.twa`, zbudowana w PWABuilder. Klucz podpisu przechowuje właściciel (nie w repozytorium).
 
+## Hosting (cyber_Folks) – notatki
+
+- Katalog domowy każdej subdomeny: `~/domains/simon.vot.pl/public_html/nazwa_subdomeny/`
+- `planownik.simon.vot.pl` = rekord CNAME na `jasimon3.github.io.` (aplikacja na GitHub Pages) – nie zakładać takiej subdomeny w cyber_Folks.
+- Serwery synchronizacji aplikacji: subdomena `sync.simon.vot.pl`, każda aplikacja we własnym folderze z własnym kluczem, np. `~/domains/simon.vot.pl/public_html/sync/planownik/sync.php` → https://sync.simon.vot.pl/planownik/sync.php
+- https://simon.vot.pl (domena główna) zwraca 404 dla wszystkich plików, http działa.
+
 ## W toku
 
-- [ ] **Uruchomić synchronizację na hostingu.** `sync.php` jest wgrany (public_html/planownik-sync/), ale https://simon.vot.pl zwraca 404 dla wszystkich plików (http działa). Do zrobienia: zgłoszenie do cyber_Folks (https ma korzystać z public_html) albo subdomena sync.simon.vot.pl z certyfikatem Let's Encrypt.
+- [ ] **Uruchomić synchronizację na hostingu.** Subdomena sync.simon.vot.pl + certyfikat Let's Encrypt, `sync.php` w `public_html/sync/planownik/`, test https://sync.simon.vot.pl/planownik/sync.php, potem w aplikacji: Plik → Synchronizacja (ten adres + klucz) najpierw na komputerze, potem na telefonie.
 
 ## Docelowo
 

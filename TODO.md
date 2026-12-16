@@ -1,7 +1,7 @@
 # Planownik: lista zadań
 
 Wersja główna: 6.1 (16.12.2026), https://planownik.simon.vot.pl (pliki: index.html, app1.js, app2.js)
-Wersja testowa: https://planownik.simon.vot.pl/test/ (osobne dane; do kolejnych testów)
+Wersja testowa: 6.2-test, https://planownik.simon.vot.pl/test/ (osobne dane, klucz `planownik.v2-test2`)
 Aplikacja Android (APK): pakiet `pl.vot.simon.planownik.twa`, zbudowana w PWABuilder. Klucz podpisu przechowuje właściciel (nie w repozytorium).
 Synchronizacja: https://sync.simon.vot.pl/planownik_sync/sync.php (klucz tylko w pliku na serwerze i w aplikacjach)
 
@@ -13,9 +13,13 @@ Synchronizacja: https://sync.simon.vot.pl/planownik_sync/sync.php (klucz tylko w
 - Nowa subdomena potrzebuje własnego certyfikatu Let's Encrypt (certyfikat simon.vot.pl jej nie obejmuje).
 - https://simon.vot.pl (domena główna) zwraca 404 dla wszystkich plików, http działa.
 
-## Docelowo
+## W testach (6.2-test)
 
-- [ ] **Wnęka / wypust** w wybranej ścianie.
+- [ ] Wnęki i wypusty przypisane do ściany (od / szerokość / głębokość), przeciąganie na planie, „Zamień na zwykłe ściany”
+- [ ] Usunięty przycisk „+ Ściana”
+- [ ] Elementy budowlane w katalogu: ścianka działowa (grubość = ściany działowe), słup, pion / szacht
+- [ ] Pomiar ściany z oknem / drzwiami odcinkami (A1 → okno → A2), dalmierz przechodzi sam dalej
+- [ ] Po akceptacji: przenieść do wersji głównej (6.2)
 
 ## Odrzucone
 

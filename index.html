@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Planownik mieszkania, wersja 6.1 (2026-12-16): zakładka Wymiary, nowe meble, duplikowanie i wymiary mebla na planie; rysowanie palcem, meble, zamykanie paneli gestem; na bazie 5.6: synchronizacja projektów przez sync.php na hostingu; zielona kropka dalmierza, nowe przyciąganie pokoi (osobno w poziomie i pionie, z grubością ściany), mocniejsze przy dotyku; diagnostyka dalmierza na telefonie; stonowane kolory na telefonie w stylu MeasureOn; dalmierz na telefonie (przycisk na planie, filtr portów Bluetooth); jasne kolory na telefonie, motyw ciemny; układ na telefon, instalacja z Chrome (PWA); wcześniej: balkon/ogród, pionowe opisy; wiele projektów, wysokość projektu, grubość ścian działowych, powierzchnia po obrysie
+  Planownik mieszkania, wersja 6.2 (2026-12-17): wnęki i wypusty, ścianki działowe, pomiar ściany z oknem odcinkami; (wcześniej 6.1: zakładka Wymiary, meble na planie); rysowanie palcem, meble, zamykanie paneli gestem; na bazie 5.6: synchronizacja projektów przez sync.php na hostingu; zielona kropka dalmierza, nowe przyciąganie pokoi (osobno w poziomie i pionie, z grubością ściany), mocniejsze przy dotyku; diagnostyka dalmierza na telefonie; stonowane kolory na telefonie w stylu MeasureOn; dalmierz na telefonie (przycisk na planie, filtr portów Bluetooth); jasne kolory na telefonie, motyw ciemny; układ na telefon, instalacja z Chrome (PWA); wcześniej: balkon/ogród, pionowe opisy; wiele projektów, wysokość projektu, grubość ścian działowych, powierzchnia po obrysie
   Plan rozwoju (zapisane na prośbę użytkownika):
   - wypust / wnęka w wybranej ścianie (dalsza wersja)
   - podstawowe meble: szafy IKEA PAX, meble kuchenne IKEA METOD, stół z krzesłami itp. (dużo później)
@@ -207,6 +207,9 @@ aside{background:var(--panel);overflow:auto;padding:14px}
 .dim.p0{fill:var(--p0)}.dim.p1{fill:var(--p1)}
 .dim.on{fill:var(--acc)}
 .dim,.nm,.ar{pointer-events:none}
+.nxd{pointer-events:none}.nhit{stroke:transparent;stroke-width:22;vector-effect:non-scaling-stroke;cursor:move}
+.nxd{fill:var(--mut);font-weight:500}
+.fwall{fill:var(--wall);stroke:var(--wall);stroke-width:1;vector-effect:non-scaling-stroke}.pr .fwall{fill:#333;stroke:#333}
 .fb{fill:var(--fu);stroke:var(--fuL);stroke-width:1.3;vector-effect:non-scaling-stroke}
 .fd{fill:none;stroke:var(--fuL);stroke-width:1;vector-effect:non-scaling-stroke}
 .fd2{fill:var(--fu2);stroke:var(--fuL);stroke-width:1;vector-effect:non-scaling-stroke}
@@ -267,7 +270,8 @@ tr.on td:first-child{color:var(--acc);font-weight:700}
 tr[data-i] td:first-child{cursor:pointer}
 tr.sub td{padding-top:0}tr.sub select{width:auto}
 .link{font-size:13px;padding:4px 10px;min-height:30px}
-.fut input{width:64px;padding:5px 4px}.fut td{padding:2px 3px}
+.fut input{width:64px;padding:5px 4px}
+tr.seg td{padding-top:0;padding-bottom:2px}.sgr{display:flex;gap:8px;align-items:center;justify-content:flex-end;font-size:13px;color:var(--mut)}.sgr input{width:110px;padding:4px 6px}tr.seg.on .sgr span{color:var(--acc);font-weight:700}.fut td{padding:2px 3px}
 .x{min-height:30px;padding:2px 9px;border-color:transparent;background:transparent;color:var(--mut)}
 .op{table-layout:fixed}.op select,.op input{width:100%;padding:5px 3px}.op th:nth-child(1){width:52px}.op th:nth-child(2){width:78px}.op th:nth-child(6){width:30px}
 input[type=checkbox],input[type=radio]{min-height:0;width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:var(--acc)}

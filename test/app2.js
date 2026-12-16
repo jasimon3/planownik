@@ -173,7 +173,7 @@ async function serConnect(){
     catch(e){const dt=Date.now()-t0;btLog('Wybór portu'+(o.filters?' (filtr Bluetooth)':' (bez filtra)')+': '+e.name+' '+e.message+' po '+dt+' ms');
       if(e.name==='NotFoundError'&&dt<1200){quick=true;continue}
       if(e.name!=='NotFoundError')toast('Błąd: '+e.message);else toast('Nie wybrano dalmierza');return}}
-  if(!port){toast(quick?'Telefon nie pokazał listy urządzeń. Szczegóły w Pokoje → Dalmierz → Diagnostyka.':'Nie wybrano dalmierza');if(MOB.matches){sheet('side');const d=document.querySelector('.laser details');if(d)d.open=true}return}
+  if(!port){toast(quick?'Telefon nie pokazał listy urządzeń. Szczegóły w Wymiary → Dalmierz → Diagnostyka.':'Nie wybrano dalmierza');if(MOB.matches){sheet('side');const d=document.querySelector('.laser details');if(d)d.open=true}return}
   const info=port.getInfo?port.getInfo():{};btLog('Wybrano port '+JSON.stringify(info));
   try{btSet(null,'Łączenie…');toast('Łączenie z dalmierzem…');await port.open({baudRate:9600})}catch(e){btLog('Otwieranie portu: '+e.name+' '+e.message);btSet(null,'Nie udało się otworzyć portu: '+e.message+'. Włącz Bluetooth w dalmierzu, zamknij MeasureOn i Floor Plan Creator na telefonie i spróbuj ponownie.');return}
   ser.port=port;ser.on=true;bt.buf=[];btSet('PLR (port szeregowy)');toast('Połączono z dalmierzem. Zmierz ścianę.');
@@ -332,6 +332,9 @@ $('#drOk').onclick=()=>{if(!SK.strokes.length)return;mark();const made=[];let nr
 $('#futbRot').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();h.f.rot=rq((h.f.rot||0)+90);snapFu(h.r,h.f);save();all()};
 $('#futbDel').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();h.r.furn=h.r.furn.filter(x=>x!==h.f);selFu=null;save();all()};
 $('#futbOk').onclick=()=>{selFu=null;all()};
+$('#futbDup').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();const c=dupFu(h.r,h.f);selFu=c.id;save();all()};
+$('#futbSide').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();h.f.side=h.f.side==='L'?'R':'L';save();all()};
+for(const[id,k]of[['#futbW','w'],['#futbD','d']])$(id).onchange=e=>{const h=selFu&&findFu(selFu),v=pn(e.target.value);if(!h||!(v>=5&&v<=1000))return futb();mark();setFuSize(h.f,k,v/100);clampFu(h.r,h.f);save();all()};
 // ---------- telefon: zamykanie paneli przeciągnięciem w dół ----------
 document.querySelectorAll('.grab').forEach(gb=>{const sh=gb.parentElement;let y0=null,dy=0;
   gb.addEventListener('pointerdown',e=>{y0=e.clientY;dy=0;gb.setPointerCapture(e.pointerId);sh.classList.add('drag')});

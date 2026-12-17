@@ -167,6 +167,7 @@ aside{background:var(--panel);overflow:auto;padding:14px}
     <h3 style="font-size:15px">Ustawienia projektu</h3>
     <label class="fld">Wysokość pomieszczeń <input id="pH" class="num" inputmode="decimal"> m</label>
     <label class="fld">Ściany działowe <input id="pT" class="num" inputmode="decimal"> cm</label>
+    <label class="fld" title="Od ramy okna do wewnętrznej krawędzi ściany. Każde okno może mieć własną wartość.">Wnęki okienne <input id="pWn" class="num" inputmode="decimal"> cm</label>
   </div>
   <h2>Pomieszczenia</h2>
   <div id="rlist" class="rl"></div>
@@ -238,7 +239,8 @@ body.drawing #cv{cursor:crosshair}#bDraw.on{background:var(--ui);color:#fff;bord
 #futb{position:absolute;left:50%;transform:translateX(-50%);bottom:70px;z-index:20;display:flex;gap:6px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 8px;box-shadow:0 6px 18px #0002;max-width:calc(100% - 16px)}
 #futb{flex-direction:column;align-items:stretch;width:max-content}
 #futbN{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#futb .row{gap:6px;flex-wrap:wrap}#futb label{display:flex;gap:4px;align-items:center;font-size:13px}#futb input{width:70px;padding:5px 6px;min-height:34px;text-align:right}
+#futb .row{gap:6px;flex-wrap:wrap}#futb label{display:flex;gap:4px;align-items:center;font-size:13px}
+#optb{position:absolute;left:50%;transform:translateX(-50%);bottom:70px;z-index:20;display:flex;flex-direction:column;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 8px;box-shadow:0 6px 18px #0002;max-width:calc(100% - 16px);width:max-content}#optb[hidden]{display:none}#optbN{font-size:13px;font-weight:600}#optb .row{gap:6px;flex-wrap:wrap;align-items:center}#optb label{display:flex;gap:4px;align-items:center;font-size:13px}#optb input{width:64px;padding:5px 6px;min-height:34px;text-align:right}#optb select,#optb button{min-height:36px;padding:5px 8px}#futb input{width:70px;padding:5px 6px;min-height:34px;text-align:right}
 #futb button{min-height:36px;padding:5px 10px}
 .nm{fill:var(--ink);font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700}
 .ar{fill:var(--mut);font-family:"Red Hat Text",system-ui,sans-serif}
@@ -257,6 +259,11 @@ body.drawing #cv{cursor:crosshair}#bDraw.on{background:var(--ui);color:#fff;bord
     <div class="row"><label>Szer. <input id="futbW" inputmode="numeric"></label><label>Gł. <input id="futbD" inputmode="numeric"></label><span class="mut" style="font-size:12px">cm</span></div>
     <div class="row" id="futbLw" hidden><label style="flex:1;display:flex;gap:6px;align-items:center">Opis <input id="futbL" maxlength="40" placeholder="np. Pianino" style="flex:1"></label></div>
     <div class="row"><button id="futbRot">Obróć 90°</button><button id="futbDup">Duplikuj obok</button><button id="futbSide" hidden>Szezlong: P</button><button id="futbNb" hidden>Komory: 1</button><button id="futbDel" class="danger">Usuń</button><button id="futbOk">Gotowe</button></div></div>
+  <div id="optb" hidden><span id="optbN"></span>
+    <div class="row"><label>Od rogu <input data-ok="o" inputmode="decimal"></label><label>Szer. <input data-ok="wd" inputmode="decimal"></label><label>Wys. <input data-ok="ht" inputmode="decimal"></label><span class="mut" style="font-size:12px">cm</span></div>
+    <div class="row" id="optbW"><select data-ok="sk"><option value="1">1 skrzydło</option><option value="2">2 skrzydła</option><option value="3">3 skrzydła</option></select><select data-ok="hs"><option value="L">Zawias z lewej</option><option value="R">Zawias z prawej</option></select><label>Wnęka <input data-ok="nd" inputmode="decimal"></label></div>
+    <div class="row" id="optbD"><select data-ok="hg"><option value="L">Zawias z lewej</option><option value="R">Zawias z prawej</option></select><select data-ok="out"><option value="0">Do środka</option><option value="1">Na zewnątrz</option></select></div>
+    <div class="row"><button id="optbDel" class="danger">Usuń</button><button id="optbOk">Gotowe</button></div></div>
   <div id="drawbar" hidden><span id="drawTxt">Narysuj obrys pokoju jednym pociągnięciem. Możesz narysować kilka pokoi obok siebie.</span><div class="row"><button id="drUndo">Cofnij szkic</button><button id="drCancel">Anuluj</button><button id="drOk" class="btnp">Zamień na pokoje</button></div></div>
 </section>
 

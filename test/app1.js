@@ -287,11 +287,11 @@ function furnSVG(f,r,local,o){const c=catOf(f),T=tf(r,local),p=T([f.x,f.y]),ang=
       +`<path class="fb" d="M${-bw/2} ${by0}L${bw/2} ${by0}L${bw/2} ${y1-r0}A${r0} ${bl-r0>0?r0*1.15:r0} 0 0 1 ${-bw/2} ${y1-r0}Z"/>`
       +`<path class="fd" d="M${-bw/2+.05} ${by0+.07}L${bw/2-.05} ${by0+.07}L${bw/2-.05} ${y1-r0}A${r0-.05} ${(r0-.05)*1.15} 0 0 1 ${-bw/2+.05} ${y1-r0}Z"/>`;break}
    case'bidet':g=`<path class="fb" d="M${x0} ${y0}L${x1} ${y0}L${x1} ${y1-w/2}A${w/2} ${w/2} 0 0 1 ${x0} ${y1-w/2}Z"/><path class="fd" d="M${x0+.06} ${y0+.07}L${x1-.06} ${y0+.07}L${x1-.06} ${y1-w/2}A${w/2-.06} ${w/2-.06} 0 0 1 ${x0+.06} ${y1-w/2}Z"/>`+Ci(0,y0+.035,.012,'fd')+Ci(0,y1-w/2,.012,'fd');break;
-   case'shower':g=Rc(x0,y0,w,d,'fb',.03)+Rc(x0+.04,y0+.04,w-.08,d-.08,'fd',.02)+Ci(x0+.13,0,.035,'fd')+Ci(x0+.13,0,.015,'fd');break;
+   case'shower':g=Rc(x0,y0,w,d,'fb',.03)+Rc(x0+.04,y0+.04,w-.08,d-.08,'fd',.02)+Ci(x0+.13,0,.035,'fd')+Ci(x0+.13,0,.015,'fd')+Ci(0,y0+.06,.025,'fd')+Ln(0,y0+.06,0,y0+.26)+Ci(0,y0+.26,.1,'fd');break;
    case'bath':g=Rc(x0,y0,w,d,'fb',.04)+Rc(x0+.06,y0+.06,w-.12,d-.12,'fd',.08)+Ln(x0+.1,-.06,x0+.1,.06)+Ln(x0+.1,0,x0+.16,0)+Ci(x0+.28,0,.02,'fd');break;
    case'bathc':{const i=.07;g=`<path class="fb" d="M${x0} ${y0}L${x1} ${y0}L${x1} ${y1}A${w} ${d} 0 0 1 ${x0} ${y0}Z"/><path class="fd" d="M${x0+i*1.8} ${y0+i}L${x1-i} ${y0+i}L${x1-i} ${y1-i*1.8}A${w-i*1.5} ${d-i*1.5} 0 0 1 ${x0+i*1.8} ${y0+i}Z"/>`+Ln(x1-.08,y0+.12,x1-.08,y0+.2)+`<ellipse class="fd" cx="${x1-.2}" cy="${y0+d*.45}" rx=".04" ry=".02"/>`;break}
    case'chair':g=`<g transform="scale(${w/.44} ${d/.44})">${chair(0,0,180)}</g>`;break;
-   case'showerq':g=`<path class="fb" d="M${x0} ${y0}L${x1} ${y0}L${x1} ${y1}A${w} ${d} 0 0 1 ${x0} ${y0}Z"/><path class="fd" d="M${x0+.07} ${y0+.04}L${x1-.04} ${y0+.04}L${x1-.04} ${y1-.07}A${w-.08} ${d-.08} 0 0 1 ${x0+.07} ${y0+.04}Z"/>`+Ci(x1-.13,0,.035,'fd')+Ci(x1-.13,0,.015,'fd');break;
+   case'showerq':g=`<path class="fb" d="M${x0} ${y0}L${x1} ${y0}L${x1} ${y1}A${w} ${d} 0 0 1 ${x0} ${y0}Z"/><path class="fd" d="M${x0+.07} ${y0+.04}L${x1-.04} ${y0+.04}L${x1-.04} ${y1-.07}A${w-.08} ${d-.08} 0 0 1 ${x0+.07} ${y0+.04}Z"/>`+Ci(x1-.13,0,.035,'fd')+Ci(x1-.13,0,.015,'fd')+Ci(x1-.3,y0+.06,.025,'fd')+Ln(x1-.3,y0+.06,x1-.3,y0+.26)+Ci(x1-.3,y0+.26,.1,'fd');break;
    case'tv':{const sw=Math.min(w*.35,.4),sd=Math.max(.06,d*.55);g=Rc(-sw/2,-sd/2,sw,sd,'fb',.02)+Rc(x0,y0+.02,w,.05,'fwall',.01);break}
    case'custom':g=Rc(x0,y0,w,d)+Tx(esc(f.lab||'Mebel'),Math.max(.05,Math.min(.14,w/Math.max(4,(f.lab||'Mebel').length)*1.6,d*.35)));break;
    case'rtv':{const tw=Math.min(w*.8,1.4),sz=Math.min(.13,d*.32,w*.18);g=Rc(x0,y0,w,d)+Rc(-tw/2,y0+.04,tw,.05,'fwall',.01)+Ln(-.12,y0+.09,-.12,y0+.13)+Ln(.12,y0+.09,.12,y0+.13)+Tx('RTV',sz,(y1+y0+.13)/2);break}
@@ -302,7 +302,8 @@ function furnSVG(f,r,local,o){const c=catOf(f),T=tf(r,local),p=T([f.x,f.y]),ang=
      break}
    case'chest':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+(w>1?Ln(0,y1-.03,0,y1):'')+Tx(Math.round(w*100),Math.min(.14,w*.3));break;
    case'cab':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+(w>=.3?Tx(Math.round(w*100),Math.min(.14,w*.45)):'');break;
-   case'cabcor':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+`<path class="fd" d="M${x0+.6} ${y0}V${y1}M${x0} ${y0}L${x0+.6} ${y1}"/>`+Tx('128',.14,0);break;
+   case'cabcor':{g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+`<path class="fd" d="M${x0+.6} ${y0}V${y1}M${x0} ${y0}L${x0+.6} ${y1}"/>`;
+     if(f.cs){const bx=x0+.68,bw=w-.76;g+=Rc(bx,y0+.12,bw,d-.2,'fd2',.06)+Ci(bx+bw/2,y0+.12+(d-.2)/2,.03,'fd')+Ci(bx+bw/2,y0+.06,.025,'fd')}else g+=Tx('128',.14,0);break}
    case'top':g=Rc(x0,y0,w,d,'ftop');break;
    case'sink':{g=Rc(x0,y0,w,d);const n=f.nb===2?2:1,iw=(w-.16-(n-1)*.04)/n;for(let i=0;i<n;i++){const bx=x0+.08+i*(iw+.04);g+=Rc(bx,y0+.12,iw,d-.2,'fd2',.06)+Ci(bx+iw/2,y0+.12+(d-.2)/2,.03,'fd')}g+=Ci(0,y0+.06,.025,'fd');break}
    case'hob':{g=Rc(x0,y0,w,d);const ox=w/4,oy=d/4;g+=Ci(-ox,-oy,.09,'fd')+Ci(ox,-oy,.07,'fd')+Ci(-ox,oy,.07,'fd')+Ci(ox,oy,.09,'fd');break}
@@ -397,7 +398,7 @@ function clampFu(r,f){const g=geo(r),xs=g.pts.map(p=>p[0]),ys=g.pts.map(p=>p[1])
 function futb(){const t=$('#futb'),h=selFu&&findFu(selFu);t.hidden=!h||view!=='proj';if(t.hidden)return;
   $('#futbN').textContent=fuName(h.f);$('#futbDel').hidden=mode!=='room';
   for(const[id,k]of[['#futbW','w'],['#futbD','d']]){const i=$(id);if(document.activeElement!==i)i.value=Math.round(h.f[k]*100)}
-  const ct=catOf(h.f).t,nbOk=ct==='sink'||ct==='vanity';$('#futbNb').hidden=!nbOk;if(nbOk)$('#futbNb').textContent=(ct==='sink'?'Komory: ':'Umywalki: ')+(h.f.nb===2?2:1);
+  const ct=catOf(h.f).t,nbOk=ct==='sink'||ct==='vanity'||ct==='cabcor';$('#futbNb').hidden=!nbOk;if(nbOk)$('#futbNb').textContent=ct==='cabcor'?'Zlew: '+(h.f.cs?'tak':'nie'):(ct==='sink'?'Komory: ':'Umywalki: ')+(h.f.nb===2?2:1);
   $('#futbLw').hidden=ct!=='custom';if(ct==='custom'&&document.activeElement!==$('#futbL'))$('#futbL').value=h.f.lab||'';
   const sl=catOf(h.f).t==='sofaL';$('#futbSide').hidden=!sl;if(sl)$('#futbSide').textContent='Szezlong: '+(h.f.side==='L'?'L':'P')}
 // zmiana głębokości nie odsuwa mebla od ściany (tył zostaje na miejscu)

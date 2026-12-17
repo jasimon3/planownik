@@ -42,7 +42,7 @@ E.addEventListener('click',e=>{const r=cur();if(!r)return;const tr=e.target.clos
   else if(id==='bNxOut'||id==='bNxIn'){const w=r.walls[selWall];if(!w){undo.pop();return}const ww=r3(Math.min(1,w.l*0.5));(w.nx=w.nx||[]).push({o:r3((w.l-ww)/2),w:ww,d:0.3,t:id==='bNxIn'?'in':'out'});toast((id==='bNxIn'?'Dodano wypust':'Dodano wnękę')+' na ścianie '+L(selWall))}
   else if(b.dataset.nxdel){const[i,j]=b.dataset.nxdel.split(':').map(Number);(r.walls[i].nx||[]).splice(j,1)}
   else if(b.dataset.nxex){if(!explodeNx(r,+b.dataset.nxex)){undo.pop();return toast('Wnęka nie może zaczynać się w narożniku ani nachodzić na inną')}selSeg=null;toast('Ściana podzielona na zwykłe ściany')}
-  else if(id==='bFuAdd'){const c=CAT.find(x=>x.k===$('#fuSel').value);if(!c){undo.pop();return}const g=geo(r);r.furn=r.furn||[];const f={id:uid(),k:c.k,x:Math.round(g.cen[0]*100)/100,y:Math.round(g.cen[1]*100)/100,rot:0,w:c.w,d:c.k==='wallp'?(P.wt||0.12):c.d};r.furn.push(f);selFu=f.id;toast('Dodano: '+c.n+'. Przeciągnij na miejsce.')}
+  else if(id==='bFuPick'){undo.pop();openFuPick();return}
   else if(b.dataset.frot){const f=(r.furn||[]).find(x=>x.id===b.dataset.frot);if(f){f.rot=rq((f.rot||0)+90);snapFu(r,f)}}
   else if(b.dataset.fdel){r.furn=(r.furn||[]).filter(x=>x.id!==b.dataset.fdel);if(selFu===b.dataset.fdel)selFu=null}
   else{undo.pop();return}

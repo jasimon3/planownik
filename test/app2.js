@@ -30,12 +30,15 @@ function data3D(){const rooms=[],ops=[],only=mode==='room'&&cur()?cur():null;
     rooms.push({name:r.name,out:isOut(r),floor:poly.map(T),edges,furn})}
   const fi=only?0:-1;
   return{H:P.h||2.6,t:P.wt||.12,rooms,ops,focus:fi}}
-// widok 3D z biblioteką Three.js (okrojoną) w częściach v3d/partN.js: sklejamy je i uruchamiamy jako jeden moduł; service worker trzyma je w pamięci
+// widok 3D: biblioteka Three.js (okrojona) w częściach v3d/partN.js -> sklejona i uruchomiona jako moduł -> globalThis.__THREE;
+// potem mój kod 3D (v3d.js). Bez części (np. niewgrane) biblioteka zapasowo z internetu. Service worker trzyma wszystko w pamięci.
 let mod3D=null;
-function load3D(base){return mod3D||(mod3D=(async()=>{const ix=await(await fetch(base+'v3d/index.json')).json();
-  const parts=await Promise.all(Array.from({length:ix.n},(_,i)=>fetch(base+'v3d/part'+i+'.js').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()})));
-  const url=URL.createObjectURL(new Blob(parts,{type:'text/javascript'}));try{return await import(url)}finally{URL.revokeObjectURL(url)}})()
-  .catch(e=>{console.warn('3D z części niedostępne, wczytuję z internetu',e);return import(base+'v3d.js?v=5')}).catch(e=>{mod3D=null;throw e}))}
+function load3D(base){return mod3D||(mod3D=(async()=>{
+  if(!globalThis.__THREE){try{const ix=await(await fetch(base+'v3d/index.json')).json();
+      const parts=await Promise.all(Array.from({length:ix.n},(_,i)=>fetch(base+'v3d/part'+i+'.js').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()})));
+      const url=URL.createObjectURL(new Blob(parts,{type:'text/javascript'}));try{globalThis.__THREE=await import(url)}finally{URL.revokeObjectURL(url)}}
+    catch(e){console.warn('Biblioteka 3D z części niedostępna, wczytuję z internetu',e);globalThis.__THREE=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js')}}
+  return import(base+'v3d.js')})().catch(e=>{mod3D=null;throw e}))}
 $('#b3d').onclick=async()=>{document.querySelectorAll('details.menu').forEach(d=>d.open=false);if(!P||!P.rooms.length)return toast('Brak pokoi do pokazania');toast('Wczytywanie widoku 3D…');
   try{const base=location.protocol==='file:'?'https://planownik.simon.vot.pl/':location.pathname.includes('/test/')?'../':'./';const m=await load3D(base);m.open3D(data3D())}
   catch(e){console.error(e);toast('Nie udało się wczytać widoku 3D. Sprawdź połączenie z internetem.')}};

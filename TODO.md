@@ -1,6 +1,6 @@
 # Planownik: lista zadań
 
-Wersja główna: 6.3 (17.12.2026), https://planownik.simon.vot.pl (pliki: index.html, app1.js, app2.js)
+Wersja główna: 6.4 (17.12.2026), https://planownik.simon.vot.pl (pliki: index.html, app1.js, app2.js)
 Wersja testowa: https://planownik.simon.vot.pl/test/ (osobne dane, klucz `planownik.v2-test2`; obecnie = 6.3). Na prośbę właściciela drobne zmiany mogą iść od razu do głównej.
 Aplikacja Android (APK): pakiet `pl.vot.simon.planownik.twa`, zbudowana w PWABuilder. Klucz podpisu przechowuje właściciel (nie w repozytorium).
 Synchronizacja: https://sync.simon.vot.pl/planownik_sync/sync.php (klucz tylko w pliku na serwerze i w aplikacjach)
@@ -37,6 +37,8 @@ Synchronizacja: https://sync.simon.vot.pl/planownik_sync/sync.php (klucz tylko w
 - [x] 6.2: link przywracania synchronizacji (#sync=…), okno synchronizacji po utracie danych przeglądarki
 - [x] 6.3: wybór wielu mebli naraz (pola wyboru, liczba sztuk, wyszukiwarka); komody HEMNES 8 szuflad, LILLBERGET 3 i 6 szuflad; stoły bez przyciągania; krzesła o stałym rozmiarze (dłuższy stół = więcej krzeseł), biurko z krzesłem stałej wielkości
 
+- [x] 6.4: komody w Salonie, szafka RTV, regał (książki z góry), szafka nocna, biurko z laptopem i lampką; łazienka (szafka z umywalką 120×40, umywalka, WC ze stelażem, bidet, kabina 80×80, wanny); okna 1–3 skrzydłowe z linią otwarcia i wnęką okienną; pomiar dalmierzem do zaznaczonego pola; odległości mebla do ścian; strefy otwierania mebli; lista mebli bez wyszukiwarki; sw v9 (zawsze najnowsze pliki)
+
 ## Pomysły do rozważenia
 
 - Odległość do ścian przy przeciąganiu mebla; wpisywanie odległości od ściany
@@ -44,3 +46,5 @@ Synchronizacja: https://sync.simon.vot.pl/planownik_sync/sync.php (klucz tylko w
 - Strefa otwierania drzwi szaf / szuflad / zmywarki
 - Własny mebel (dowolny prostokąt z nazwą), ostatnio używane meble
 - Krótki samouczek przy pierwszym uruchomieniu
+- Drzwi bezpośrednio na ścianie wnęki (teraz: „Zamień na zwykłe ściany” i drzwi na nowej ścianie)
+- Ponowne złączenie rozbitych ścian w wnękę (teraz tylko Cofnij)

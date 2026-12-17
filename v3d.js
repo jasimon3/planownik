@@ -215,15 +215,29 @@ export function open3D(D) {
           let x = -w / 2 + w * c / cols + t + .01; const e = -w / 2 + w * (c + 1) / cols - t - .01, y = i * h / nb + t, lim = h / nb - t - .02;
           while (x < e - .03) { const ww = Math.min(bw[k % 10], e - x), hh = Math.min(bh[k % 10], lim); B(x + ww / 2, y + hh / 2, .01, ww - .003, hh, d * .72, mBook); x += ww; k++; if (k % 8 === 0) x += .09; } }
         break; }
-      case 'pax': { // korpus + drzwi BERGSBO (kwadratowe pola), uchwyty przy styku drzwi
-        B(0, h / 2, -.01, w, h, d - .02); const n = w > .76 ? 2 : 1, dw = w / n, m = .055, sw = .03;
-        for (let i = 0; i < n; i++) { const cx = -w / 2 + dw * (i + .5), y0 = .03, y1 = h - .02, dh = y1 - y0;
-          B(cx, (y0 + y1) / 2, d / 2 - .01, dw - .004, dh, .02, mFurn);   // drzwi
-          // BERGSBO: kilka kwadratowych pól jedno nad drugim (przy drzwiach 50×229 – 5 pól), każde obramowane listwą
-          const z = d / 2 + .006, iw = dw - 2 * m, gap = .05, k = Math.max(1, Math.round((dh - 2 * m + gap) / (iw + gap))), ph = (dh - 2 * m - gap * (k - 1)) / k;
-          for (let j = 0; j < k; j++) { const a = y0 + m + j * (ph + gap), b = a + ph, mid = (a + b) / 2;
-            B(cx, b - sw / 2, z, iw, sw, .012); B(cx, a + sw / 2, z, iw, sw, .012); B(cx - iw / 2 + sw / 2, mid, z, sw, ph, .012); B(cx + iw / 2 - sw / 2, mid, z, sw, ph, .012); }
-          const hx = n === 2 ? (i ? cx - dw / 2 + .035 : cx + dw / 2 - .035) : cx + dw / 2 - .035; B(hx, 1.05, d / 2 + .02, .015, .14, .02, mSeam); }
+      case 'pax': { // korpus + drzwi BERGSBO: płyta z wgłębionymi kwadratowymi polami; szerokie pasy – pionowe po bokach,
+        // poziome wspólne dla sąsiednich pól (dół jednego pola = góra następnego); uchwyty przy styku drzwi
+        if (!f.doors) {   // bez drzwi: otwarty korpus (boki, góra, dół, tył) i 5 równo rozmieszczonych półek
+          const t = .018, y0 = .06, y1 = h - t;
+          B(-w / 2 + t / 2, h / 2, 0, t, h, d); B(w / 2 - t / 2, h / 2, 0, t, h, d); B(0, h - t / 2, 0, w, t, d); B(0, y0 - t / 2, 0, w - 2 * t, t, d); B(0, y0 / 2 - t / 2, d / 2 - .03, w - 2 * t, y0 - t, .02);
+          B(0, h / 2, -d / 2 + .005, w - 2 * t, h - .02, .01);
+          for (let i = 1; i <= 5; i++) B(0, y0 + (y1 - y0) * i / 6, .005, w - 2 * t, t, d - .03);
+          break; }
+        // uchwyt: cienka czarna rurka; długość i wysokość jak wgłębienie środkowego pola BERGSBO na drzwiach 50
+        const H0 = .03, H1 = h - .02, rows = Math.max(1, Math.round((H1 - H0 - .065) / (.5 - .004 - .13 + .065))), phs = (H1 - H0 - (rows + 1) * .065) / rows,
+          tubeL = phs, tubeY = H0 + .065 + Math.floor(rows / 2) * (phs + .065) + phs / 2;
+        const tube = (hx, zf) => { const q = P(hx, zf + .032); cylAt(q[0], tubeY, q[1], .006, tubeL, mDark); B(hx, tubeY + tubeL / 2 - .04, zf + .02, .008, .008, .028, mDark); B(hx, tubeY - tubeL / 2 + .04, zf + .02, .008, .008, .028, mDark); };
+        if (Math.abs(w - .75) < .03) {   // PAX 75: gładkie drzwi 50 + 25, uchwyty przy styku skrzydeł
+          B(0, h / 2, -.01, w, h, d - .02); const xm = -w / 2 + .5, zf = d / 2;
+          B((-w / 2 + xm) / 2, (H0 + H1) / 2, zf - .01, .5 - .004, H1 - H0, .02, mFurn); B((xm + w / 2) / 2, (H0 + H1) / 2, zf - .01, w - .5 - .004, H1 - H0, .02, mFurn);
+          tube(xm - .033, zf); tube(xm + .033, zf); break; }
+        B(0, h / 2, -.01, w, h, d - .02); const n = w > .76 ? 2 : 1, dw = w / n, st = .065, rh = .065, rec = .008;
+        for (let i = 0; i < n; i++) { const cx = -w / 2 + dw * (i + .5), y0 = .03, y1 = h - .02, dh = y1 - y0, zf = d / 2;
+          const iw = dw - .004 - 2 * st, k = Math.max(1, Math.round((dh - rh) / (iw + rh))), ph = (dh - (k + 1) * rh) / k;
+          B(cx, (y0 + y1) / 2, zf - .012 - rec / 2, dw - .004, dh, .02 - rec, mFurn);   // płyta drzwi (poziom wgłębionych pól)
+          B(cx - dw / 2 + .002 + st / 2, (y0 + y1) / 2, zf - .004, st, dh, .016, mFurn); B(cx + dw / 2 - .002 - st / 2, (y0 + y1) / 2, zf - .004, st, dh, .016, mFurn);   // pasy boczne
+          for (let j = 0; j <= k; j++) { const yc = y0 + rh / 2 + j * (ph + rh); B(cx, yc, zf - .004, iw, rh, .016, mFurn); }   // pasy poziome
+          tube(n === 2 ? (i ? cx - dw / 2 + .033 : cx + dw / 2 - .033) : cx + dw / 2 - .033, zf); }   // uchwyt przy styku drzwi
         break; }
       case 'chest': {
         // fronty szuflad wystające z korpusu; (x0, x1, y0, y1) w układzie mebla

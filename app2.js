@@ -52,7 +52,7 @@ function data3D(){const rooms=[],ops=[],only=mode==='room'&&cur()?cur():null;
       const A=T(a),B=T(b),c=Math.cos(r.rot*Math.PI/180),sn=Math.sin(r.rot*Math.PI/180);
       edges.push({a:A,b:B,n:[nx*c-ny*sn,nx*sn+ny*c],ops:eo});
       for(const o of eo){const P1=[A[0]+(B[0]-A[0])*o.s0/len,A[1]+(B[1]-A[1])*o.s0/len],P2=[A[0]+(B[0]-A[0])*o.s1/len,A[1]+(B[1]-A[1])*o.s1/len];ops.push({p0:P1,p1:P2,lo:o.t==='win'?o.sl:0,hi:o.sl+o.ht})}}
-    const furn=(r.furn||[]).map(f=>{const c=catOf(f),h=isTV(f)&&tvHost(r,f);return{t:c.t,k:f.k,w:f.w,d:f.d,c:T([f.x,f.y]),rot:(r.rot||0)+(f.rot||0),host:h?catOf(h).t:null,hostK:h?h.k:null,nb:f.nb,cs:!!f.cs,doors:!!f.doors,side:f.side,col:(c.t==='shower'||c.t==='showerq')?colPos(c.t,f.w,f.d,colWall(f)):null}});
+    const furn=(r.furn||[]).map(f=>{const c=catOf(f),h=isTV(f)&&tvHost(r,f);return{t:c.t,k:f.k,w:f.w,d:f.d,c:T([f.x,f.y]),rot:(r.rot||0)+(f.rot||0),host:h?catOf(h).t:null,hostK:h?h.k:null,nb:f.nb,cs:!!f.cs,doors:!!f.doors,inr:f.inr|0,side:f.side,col:(c.t==='shower'||c.t==='showerq')?colPos(c.t,f.w,f.d,colWall(f)):null}});
     rooms.push({name:r.name,out:isOut(r),floor:poly.map(T),edges,furn})}
   const fi=only?0:-1;
   return{H:P.h||2.6,t:P.wt||.12,rooms,ops,focus:fi}}
@@ -503,6 +503,7 @@ $('#futbRot').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();cons
 $('#futbDel').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();h.r.furn=h.r.furn.filter(x=>x!==h.f);selFu=null;save();all()};
 $('#futbOk').onclick=()=>{selFu=null;all()};
 $('#futbDup').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();const c=dupFu(h.r,h.f);selFu=c.id;save();all()};
+$('#futbIn').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();h.f.inr=((h.f.inr|0)+1)%PAXIN.length;save();all();toast('Wnętrze szafy: '+PAXIN[h.f.inr]+(h.f.doors?' (widać po wyłączeniu drzwi)':''))};
 $('#futbNb').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();const tt=catOf(h.f).t;if(tt==='pax')h.f.doors=!h.f.doors;else if(tt==='shower'||tt==='showerq'){const o=tt==='showerq'?['B','R']:['B','L','R'];h.f.cw=o[(o.indexOf(colWall(h.f))+1)%o.length]}else if(tt==='cabcor'||tt==='cabc88')h.f.cs=!h.f.cs;else h.f.nb=h.f.nb===2?1:2;save();all()};
 $('#futbL').onchange=e=>{const h=selFu&&findFu(selFu);if(!h)return;mark();h.f.lab=e.target.value.trim().slice(0,40);save();all()};
 $('#futbSide').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();const t=catOf(h.f).t;if(t==='cabcor'||t==='cabc88')h.f.side=h.f.side==='R'?'L':'R';else h.f.side=h.f.side==='L'?'R':'L';save();all()};

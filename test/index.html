@@ -114,6 +114,12 @@ body.home .inproj{display:none!important}
   <p class="lead">Każdy projekt to osobne mieszkanie lub dom. Kliknij plan, żeby go otworzyć.</p>
   <div class="pgrid" id="plist"></div>
 </section>
+<dialog id="dFu" class="dfu">
+  <h3 style="margin-bottom:8px">Dodaj meble</h3>
+  <input id="fuQ" type="search" placeholder="Szukaj, np. PAX, łóżko, komoda" autocomplete="off" style="width:100%;margin-bottom:8px">
+  <div id="fuList"></div>
+  <div class="row" style="justify-content:flex-end;margin-top:12px"><button id="fuCancel">Anuluj</button><button id="fuOk" class="btnp" disabled>Dodaj zaznaczone</button></div>
+</dialog>
 <dialog id="dS">
   <h3 style="margin-bottom:8px">Synchronizacja projektów</h3>
   <p style="font-size:14px;margin:0 0 10px">Projekty synchronizują się przez plik <b>sync.php</b> na Twoim serwerze. Wpisz ten sam adres i klucz na telefonie i na komputerze.</p>
@@ -285,6 +291,7 @@ input[type=checkbox],input[type=radio]{min-height:0;width:18px;height:18px;margi
 <style>
 #print{display:none}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);padding:18px;width:min(420px,92vw)}
+dialog.dfu{width:min(460px,94vw);max-height:88vh;display:none;flex-direction:column}dialog.dfu[open]{display:flex}#fuList{overflow:auto;flex:1;min-height:120px}#fuList h4{margin:10px 0 2px;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}#fuList label{display:flex;align-items:center;gap:10px;padding:7px 2px;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer}#fuList label input[type=checkbox]{width:20px;height:20px;flex:none}#fuList label span{flex:1}#fuList .qty{width:52px;padding:4px;text-align:center}#fuList label:not(.ck) .qty{visibility:hidden}
 dialog::backdrop{background:#0b1f4b88}
 dialog label{display:flex;gap:8px;padding:6px 0}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--band);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}

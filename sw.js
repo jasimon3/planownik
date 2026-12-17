@@ -1,8 +1,8 @@
 // Planownik: praca bez internetu.
 // Wszystko najpierw z sieci (zawsze najnowsza wersja), bez sieci z pamięci.
-const CACHE = 'planownik-v11';
+const CACHE = 'planownik-v12';
 const SHELL = ['/', '/index.html', '/app1.js', '/app2.js', '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/icon-180.png',
-  '/v3d/index.json'];
+  '/v3d/index.json', '/v3d.js'];
 
 self.addEventListener('install', e => {
   // widok 3D: liczba części z v3d/index.json, żeby działał bez internetu od pierwszego uruchomienia

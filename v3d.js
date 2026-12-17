@@ -1,6 +1,6 @@
 // Planownik: widok 3D (wersja testowa). Wczytywany tylko po wybraniu „Widok 3D (test)” z menu Plik.
-// Biblioteka Three.js z CDN; po pierwszym wczytaniu service worker trzyma ją w pamięci, więc działa też bez sieci.
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
+// Biblioteka Three.js (okrojona, w częściach v3d/partN.js) jest wczytywana wcześniej przez aplikację i podana w globalThis.__THREE.
+const THREE = globalThis.__THREE;
 
 // typowe wysokości mebli [m]
 const HT = {pax:2.36, bed:.45, sofa:.42, sofaL:.42, arm:.42, cab:.88, sink:.88, cabcor:.88, fridge:1.85, dw:.85, dwf:.85, wm:.85, wmb:.85,
@@ -14,7 +14,7 @@ export function open3D(D) {
   box.style.cssText = 'position:fixed;inset:0;z-index:1000;background:#eef0f3;touch-action:none;user-select:none';
   box.innerHTML = `<div style="position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;z-index:2;font:14px system-ui,sans-serif">
     <b style="background:#fff;padding:6px 10px;border-radius:8px;border:1px solid #ccd">Widok 3D</b>
-    <button data-a="cut" style="padding:8px 12px;border-radius:8px;border:1px solid #bbc;background:#fff">${D.focus >= 0 ? 'Pełne ściany' : 'Obniż ściany'}</button>
+    <button data-a="cut" style="padding:8px 12px;border-radius:8px;border:1px solid #bbc;background:#fff">${D.focus >= 0 ? 'Ściany: obniżone' : 'Ściany: pełne'}</button>
     <button data-a="top" style="padding:8px 12px;border-radius:8px;border:1px solid #bbc;background:#fff">Z góry</button>
     <button data-a="reset" style="padding:8px 12px;border-radius:8px;border:1px solid #bbc;background:#fff">Widok ogólny</button>
     <span style="flex:1"></span>
@@ -35,11 +35,14 @@ export function open3D(D) {
   // ---------- materiały: jednolite, jasne, z ciemnymi krawędziami ----------
   const clip = new THREE.Plane(new THREE.Vector3(0, -1, 0), 99);
   const M = (c, o = {}) => new THREE.MeshStandardMaterial({color: c, roughness: .9, metalness: 0, clippingPlanes: [clip], ...o});
-  const mWall = M(0xf7f7f5), mFloor = M(0xe4e5e6, {side: THREE.DoubleSide}), mOut = M(0xc9ccc9, {side: THREE.DoubleSide}),
-    mFurn = M(0xffffff), mDark = M(0x4a4f57), mFrame = M(0xffffff),
-    mSeam = M(0xc9cdd3), mSoft = M(0xf3f4f6), mBook = M(0xe6e8eb),
-    mGlass = M(0xbcd6e6, {transparent: true, opacity: .35, depthWrite: false, side: THREE.DoubleSide});
-  const mEdge = new THREE.LineBasicMaterial({color: 0x6b7280, clippingPlanes: [clip]});
+  // obniżanie ścian (clip) dotyczy tylko ścian, okien i drzwi; meble zostają w całości
+  const Mf = (c, o = {}) => new THREE.MeshStandardMaterial({color: c, roughness: .9, metalness: 0, ...o});
+  const mWall = M(0xf7f7f5), mFloor = M(0xe4e5e6, {side: THREE.DoubleSide}), mOut = M(0xc9ccc9, {side: THREE.DoubleSide}), mFrame = M(0xffffff),
+    mFurn = Mf(0xffffff), mDark = Mf(0x4a4f57), mSeam = Mf(0xc9cdd3), mSoft = Mf(0xf3f4f6), mBook = Mf(0xe6e8eb),
+    mGlass = M(0xbcd6e6, {transparent: true, opacity: .35, depthWrite: false, side: THREE.DoubleSide}),
+    mGlassF = Mf(0xbcd6e6, {transparent: true, opacity: .35, depthWrite: false, side: THREE.DoubleSide});
+  const mEdge = new THREE.LineBasicMaterial({color: 0x6b7280, clippingPlanes: [clip]}), mEdgeF = new THREE.LineBasicMaterial({color: 0x6b7280});
+  const edgeOf = mat => mat.clippingPlanes && mat.clippingPlanes.length ? mEdge : mEdgeF;
   const grp = new THREE.Group(); scene.add(grp);
 
   // prostopadłościan: środek (x, y, z), wymiary (sx, sy, sz), obrót wokół osi pionowej
@@ -47,20 +50,20 @@ export function open3D(D) {
     if (sx <= 0 || sy <= 0 || sz <= 0) return null;
     const g = new THREE.BoxGeometry(sx, sy, sz), m = new THREE.Mesh(g, mat);
     m.position.set(x, y, z); m.rotation.y = rotY; m.castShadow = true; m.receiveShadow = true;
-    if (edges) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), mEdge));
+    if (edges) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), edgeOf(mat)));
     grp.add(m); return m;
   }
   function cylAt(x, y, z, r, h, mat = mFurn) {
     const g = new THREE.CylinderGeometry(r, r, h, 40), m = new THREE.Mesh(g, mat);
     m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
-    m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), mEdge)); grp.add(m); return m;
+    m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), edgeOf(mat))); grp.add(m); return m;
   }
 
   function extr(shape, h, y0, mat, px, pz, rotY) {
     const g = new THREE.ExtrudeGeometry(shape, {depth: h, bevelEnabled: false, curveSegments: 32});
     g.rotateX(Math.PI / 2); g.translate(0, y0 + h, 0);
-    const m = new THREE.Mesh(g, mat); m.position.set(px, 0, pz); m.rotation.y = rotY; m.castShadow = mat !== mGlass; m.receiveShadow = true;
-    if (mat !== mGlass) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), mEdge));
+    const m = new THREE.Mesh(g, mat); m.position.set(px, 0, pz); m.rotation.y = rotY; m.castShadow = mat !== mGlass && mat !== mGlassF; m.receiveShadow = true;
+    if (mat !== mGlass && mat !== mGlassF) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), edgeOf(mat)));
     grp.add(m); return m;
   }
   // punkt w obrysie pokoju (do rozpoznania ścian zewnętrznych)
@@ -119,7 +122,7 @@ export function open3D(D) {
           boxAt(ax + ux * mid + nx * dep, hgt - F / 2, az + uz * mid + nz * dep, w, F, t, rotY, mFrame);
           const hs = o.hg === 'R' ? o.s1 - F : o.s0 + F, lw = w - 2 * F, sgn = o.out ? 1 : -1, faceD = o.out ? t : 0;
           const hx = ax + ux * hs + nx * faceD, hz = az + uz * hs + nz * faceD;
-          boxAt(hx + nx * sgn * lw / 2, (hgt - F) / 2, hz + nz * sgn * lw / 2, .04, hgt - F, lw, rotY, mFurn);
+          boxAt(hx + nx * sgn * lw / 2, (hgt - F) / 2, hz + nz * sgn * lw / 2, .04, hgt - F, lw, rotY, mFrame);
           continue;
         }
         // okno / drzwi balkonowe: rama na głębokości wnęki, szyby, słupki między skrzydłami
@@ -182,12 +185,12 @@ export function open3D(D) {
       case 'wc': B(0, .55, -d / 2 + .1, w, 1.1, .2); B(0, .4 - .1, .1, w * .7, .3, d - .3); break;
       case 'bathc': case 'showerq': { // wanna / kabina narożna: dwa proste boki przy ścianach, front po łuku
         const x0 = -w / 2, x1 = w / 2, y0 = -d / 2, y1 = d / 2, q = shp(sh => { sh.moveTo(x0, y0); sh.lineTo(x1, y0); sh.lineTo(x1, y1); sh.absellipse(x1, y0, w, d, Math.PI / 2, Math.PI, false); }), p = P(0, 0);
-        if (f.t === 'bathc') extr(q, .56, 0, mFurn, p[0], p[1], rotY); else { extr(q, .06, 0, mFurn, p[0], p[1], rotY); extr(q, 1.9, .06, mGlass, p[0], p[1], rotY); }
+        if (f.t === 'bathc') extr(q, .56, 0, mFurn, p[0], p[1], rotY); else { extr(q, .06, 0, mFurn, p[0], p[1], rotY); extr(q, 1.9, .06, mGlassF, p[0], p[1], rotY); }
         break; }
       case 'bath': B(0, .28, 0, w, .56, d); break;
       case 'shower': {
         B(0, .03, 0, w, .06, d);
-        const g = new THREE.Mesh(new THREE.BoxGeometry(w - .02, 1.9, d - .02), mGlass), p = P(0, 0);
+        const g = new THREE.Mesh(new THREE.BoxGeometry(w - .02, 1.9, d - .02), mGlassF), p = P(0, 0);
         g.position.set(p[0], 1.01, p[1]); g.rotation.y = rotY; grp.add(g); break; }
       case 'vanity': B(0, .62, 0, w, .5, d); break;
       case 'basin': B(0, .8, 0, w, .12, d); break;
@@ -263,7 +266,7 @@ export function open3D(D) {
   box.addEventListener('click', e => {
     const a = e.target.dataset && e.target.dataset.a; if (!a) return;
     if (a === 'close') { close(); return; }
-    if (a === 'cut') { cut = !cut; clip.constant = cut ? 1.1 : 99; e.target.textContent = cut ? 'Pełne ściany' : 'Obniż ściany'; draw(); }
+    if (a === 'cut') { cut = !cut; clip.constant = cut ? 1.1 : 99; e.target.textContent = cut ? 'Ściany: obniżone' : 'Ściany: pełne'; draw(); }
     if (a === 'top') { th = 0; ph = .05; rad = fR * 1.4; tgt.copy(fc); tgt.y = 0; place(); draw(); }
     if (a === 'reset') reset();
   });

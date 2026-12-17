@@ -13,13 +13,13 @@ export function open3D(D) {
   const box = document.createElement('div');
   box.style.cssText = 'position:fixed;inset:0;z-index:1000;background:#eef0f3;touch-action:none;user-select:none';
   box.innerHTML = `<div style="position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;z-index:2;font:14px system-ui,sans-serif">
-    <b style="background:#fff;padding:6px 10px;border-radius:8px;border:1px solid #ccd">Widok 3D</b>
-    <button data-a="cut" style="padding:8px 12px;border-radius:8px;border:1px solid #bbc;background:#fff">${D.focus >= 0 ? 'Ściany: obniżone' : 'Ściany: pełne'}</button>
-    <button data-a="top" style="padding:8px 12px;border-radius:8px;border:1px solid #bbc;background:#fff">Z góry</button>
-    <button data-a="reset" style="padding:8px 12px;border-radius:8px;border:1px solid #bbc;background:#fff">Widok ogólny</button>
+    <b style="background:#fff;color:#1f2937;padding:6px 10px;border-radius:8px;border:1px solid #9aa3b0">Widok 3D</b>
+    <button data-a="cut" style="padding:8px 12px;border-radius:8px;border:1px solid #9aa3b0;background:#fff;color:#1f2937;font:600 14px system-ui,sans-serif">${D.focus >= 0 ? 'Ściany: obniżone' : 'Ściany: pełne'}</button>
+    <button data-a="top" style="padding:8px 12px;border-radius:8px;border:1px solid #9aa3b0;background:#fff;color:#1f2937;font:600 14px system-ui,sans-serif">Z góry</button>
+    <button data-a="reset" style="padding:8px 12px;border-radius:8px;border:1px solid #9aa3b0;background:#fff;color:#1f2937;font:600 14px system-ui,sans-serif">Widok ogólny</button>
     <span style="flex:1"></span>
-    <button data-a="close" style="padding:8px 14px;border-radius:8px;border:1px solid #007bc0;background:#007bc0;color:#fff">Zamknij</button></div>
-    <div style="position:absolute;bottom:10px;left:10px;right:10px;text-align:center;font:12px system-ui,sans-serif;color:#667">Jeden palec: przesuwanie · dwa palce: obrót po okręgu, rozsuwanie = przybliżenie, razem w górę/dół = pochylenie · mysz: lewy obrót, prawy przesuwanie, kółko przybliżenie</div>`;
+    <button data-a="close" style="padding:8px 14px;border-radius:8px;border:1px solid #007bc0;background:#007bc0;color:#fff;font:600 14px system-ui,sans-serif">Zamknij</button></div>
+    <div style="position:absolute;bottom:10px;left:10px;right:10px;text-align:center;font:12px system-ui,sans-serif;color:#4b5563">1 palec: przesuwanie · 2 palce: obrót, przybliżenie, pochylenie</div>`;
   document.body.appendChild(box);
   const renderer = new THREE.WebGLRenderer({antialias: true});
   renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
@@ -232,7 +232,9 @@ export function open3D(D) {
   if (D.focus >= 0 && D.rooms[D.focus]) { const fl = D.rooms[D.focus].floor, xs = fl.map(p => p[0]), zs = fl.map(p => p[1]);
     fc = new THREE.Vector3((Math.min(...xs) + Math.max(...xs)) / 2, 0, (Math.min(...zs) + Math.max(...zs)) / 2); fR = Math.max(2.5, Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)); cut = true; clip.constant = 1.1; }
   const tgt = fc.clone(); tgt.y = 0;
-  let th = -Math.PI / 4, ph = .95, rad = fR * 1.35;
+  // na wąskim ekranie (telefon w pionie) kamera odsuwa się dalej, żeby cały pokój mieścił się w kadrze
+  const fit = () => { const a = cam.aspect || 1; return a < 1 ? 1 / Math.pow(a, .85) : 1; };
+  let th = -Math.PI / 4, ph = .95, rad = fR * 1.35, moved = false;
   const place = () => { ph = Math.max(.05, Math.min(1.53, ph)); rad = Math.max(.8, Math.min(R0 * 5, rad));
     cam.position.set(tgt.x + rad * Math.sin(ph) * Math.sin(th), tgt.y + rad * Math.cos(ph), tgt.z + rad * Math.sin(ph) * Math.cos(th)); cam.lookAt(tgt); };
   // przesunięcie: palec w prawo przesuwa plan w prawo, w dół przybliża dalszą część
@@ -245,7 +247,7 @@ export function open3D(D) {
   const up = e => { pts.delete(e.pointerId); last = null; };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('pointermove', e => {
-    if (!pts.has(e.pointerId)) return; const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (!pts.has(e.pointerId)) return; moved = true; const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
     if (pts.size === 1) {
       const dx = e.clientX - prev[0], dy = e.clientY - prev[1];
       // dotyk: jeden palec przesuwa widok; mysz: lewy przycisk obraca, prawy (lub Shift) przesuwa
@@ -259,21 +261,21 @@ export function open3D(D) {
     }
     place(); draw();
   });
-  cv.addEventListener('wheel', e => { e.preventDefault(); rad *= Math.exp(e.deltaY * .0012); place(); draw(); }, {passive: false});
+  cv.addEventListener('wheel', e => { e.preventDefault(); moved = true; rad *= Math.exp(e.deltaY * .0012); place(); draw(); }, {passive: false});
 
   // ---------- przyciski ----------
-  const reset = () => { tgt.copy(fc); tgt.y = 0; th = -Math.PI / 4; ph = .95; rad = fR * 1.35; place(); draw(); };
+  const reset = () => { tgt.copy(fc); tgt.y = 0; th = -Math.PI / 4; ph = .95; rad = fR * 1.35 * fit(); place(); draw(); };
   box.addEventListener('click', e => {
     const a = e.target.dataset && e.target.dataset.a; if (!a) return;
     if (a === 'close') { close(); return; }
     if (a === 'cut') { cut = !cut; clip.constant = cut ? 1.1 : 99; e.target.textContent = cut ? 'Ściany: obniżone' : 'Ściany: pełne'; draw(); }
-    if (a === 'top') { th = 0; ph = .05; rad = fR * 1.4; tgt.copy(fc); tgt.y = 0; place(); draw(); }
+    if (a === 'top') { th = 0; ph = .05; rad = fR * 1.4 * fit(); tgt.copy(fc); tgt.y = 0; place(); draw(); }
     if (a === 'reset') reset();
   });
   const onKey = e => { if (e.key === 'Escape') close(); };
   addEventListener('keydown', onKey);
 
-  function resize() { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); draw(); }
+  function resize() { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (!moved) { rad = fR * 1.35 * fit(); place(); } draw(); }
   let raf = 0;
   function draw() { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; renderer.render(scene, cam); }); }
   const ro = new ResizeObserver(resize); ro.observe(box);

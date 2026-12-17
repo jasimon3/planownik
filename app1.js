@@ -261,6 +261,7 @@ function furnSVG(f,r,local,o){const c=catOf(f),T=tf(r,local),p=T([f.x,f.y]),ang=
   const flip=(((ang%360)+360)%360)>90&&(((ang%360)+360)%360)<=270,Tx=(t,sz,yy=0)=>`<text class="ftx" x="0" y="${yy}" font-size="${sz}" text-anchor="middle" dominant-baseline="middle"${flip?` transform="rotate(180 0 ${yy})"`:''}>${t}</text>`;
   const ochair=(cx,cy,a)=>{let l='';for(let i=0;i<5;i++){const t=(i*72+36)*Math.PI/180;l+=Ln(0,0,.3*Math.sin(t),-.3*Math.cos(t))}
     return`<g transform="translate(${cx} ${cy}) rotate(${a})">${l}${Rc(-.24,-.2,.48,.44,'fb',.12)}${Rc(-.23,-.27,.46,.09,'fb',.045)}</g>`};
+  const colSVG=f=>{const[px,py,nx,ny]=colPos(c.t,w,d,colWall(f));return Ci(px,py,.025,'fd')+Ln(px,py,px+nx*.2,py+ny*.2)+Ci(px+nx*.2,py+ny*.2,.1,'fd')};
   const chair=(cx,cy,a)=>`<g transform="translate(${cx} ${cy}) rotate(${a})">${Rc(-.22,-.22,.44,.44,'fb',.05)}${Ln(-.2,-.17,.2,-.17)}</g>`;
   let g='';
   switch(c.t){
@@ -288,11 +289,11 @@ function furnSVG(f,r,local,o){const c=catOf(f),T=tf(r,local),p=T([f.x,f.y]),ang=
       +`<path class="fb" d="M${-bw/2} ${by0}L${bw/2} ${by0}L${bw/2} ${y1-r0}A${r0} ${bl-r0>0?r0*1.15:r0} 0 0 1 ${-bw/2} ${y1-r0}Z"/>`
       +`<path class="fd" d="M${-bw/2+.05} ${by0+.07}L${bw/2-.05} ${by0+.07}L${bw/2-.05} ${y1-r0}A${r0-.05} ${(r0-.05)*1.15} 0 0 1 ${-bw/2+.05} ${y1-r0}Z"/>`;break}
    case'bidet':g=`<path class="fb" d="M${x0} ${y0}L${x1} ${y0}L${x1} ${y1-w/2}A${w/2} ${w/2} 0 0 1 ${x0} ${y1-w/2}Z"/><path class="fd" d="M${x0+.06} ${y0+.07}L${x1-.06} ${y0+.07}L${x1-.06} ${y1-w/2}A${w/2-.06} ${w/2-.06} 0 0 1 ${x0+.06} ${y1-w/2}Z"/>`+Ci(0,y0+.035,.012,'fd')+Ci(0,y1-w/2,.012,'fd');break;
-   case'shower':g=Rc(x0,y0,w,d,'fb',.03)+Rc(x0+.04,y0+.04,w-.08,d-.08,'fd',.02)+Ci(x0+.13,0,.035,'fd')+Ci(x0+.13,0,.015,'fd')+Ci(0,y0+.06,.025,'fd')+Ln(0,y0+.06,0,y0+.26)+Ci(0,y0+.26,.1,'fd');break;
+   case'shower':g=Rc(x0,y0,w,d,'fb',.03)+Rc(x0+.04,y0+.04,w-.08,d-.08,'fd',.02)+(()=>{const cw=colWall(f),dx=cw==='L'?x1-.13:x0+.13;return Ci(dx,0,.035,'fd')+Ci(dx,0,.015,'fd')})()+colSVG(f);break;
    case'bath':g=Rc(x0,y0,w,d,'fb',.04)+Rc(x0+.06,y0+.06,w-.12,d-.12,'fd',.08)+Ln(x0+.1,-.06,x0+.1,.06)+Ln(x0+.1,0,x0+.16,0)+Ci(x0+.28,0,.02,'fd');break;
    case'bathc':{const i=.07;g=`<path class="fb" d="M${x0} ${y0}L${x1} ${y0}L${x1} ${y1}A${w} ${d} 0 0 1 ${x0} ${y0}Z"/><path class="fd" d="M${x0+i*1.8} ${y0+i}L${x1-i} ${y0+i}L${x1-i} ${y1-i*1.8}A${w-i*1.5} ${d-i*1.5} 0 0 1 ${x0+i*1.8} ${y0+i}Z"/>`+Ln(x1-.08,y0+.12,x1-.08,y0+.2)+`<ellipse class="fd" cx="${x1-.2}" cy="${y0+d*.45}" rx=".04" ry=".02"/>`;break}
    case'chair':g=`<g transform="scale(${w/.44} ${d/.44})">${chair(0,0,180)}</g>`;break;
-   case'showerq':g=`<path class="fb" d="M${x0} ${y0}L${x1} ${y0}L${x1} ${y1}A${w} ${d} 0 0 1 ${x0} ${y0}Z"/><path class="fd" d="M${x0+.07} ${y0+.04}L${x1-.04} ${y0+.04}L${x1-.04} ${y1-.07}A${w-.08} ${d-.08} 0 0 1 ${x0+.07} ${y0+.04}Z"/>`+Ci(x1-.13,0,.035,'fd')+Ci(x1-.13,0,.015,'fd')+Ci(x1-.3,y0+.06,.025,'fd')+Ln(x1-.3,y0+.06,x1-.3,y0+.26)+Ci(x1-.3,y0+.26,.1,'fd');break;
+   case'showerq':g=`<path class="fb" d="M${x0} ${y0}L${x1} ${y0}L${x1} ${y1}A${w} ${d} 0 0 1 ${x0} ${y0}Z"/><path class="fd" d="M${x0+.07} ${y0+.04}L${x1-.04} ${y0+.04}L${x1-.04} ${y1-.07}A${w-.08} ${d-.08} 0 0 1 ${x0+.07} ${y0+.04}Z"/>`+Ci(x1-.13,0,.035,'fd')+Ci(x1-.13,0,.015,'fd')+colSVG(f);break;
    case'tv':{const sw=Math.min(w*.35,.4),sd=Math.max(.06,d*.55);g=Rc(-sw/2,-sd/2,sw,sd,'fb',.02)+Rc(x0,y0+.02,w,.05,'fwall',.01);break}
    case'custom':g=Rc(x0,y0,w,d)+Tx(esc(f.lab||'Mebel'),Math.max(.05,Math.min(.14,w/Math.max(4,(f.lab||'Mebel').length)*1.6,d*.35)));break;
    case'rtv':{const tw=Math.min(w*.8,1.4),sz=Math.min(.13,d*.32,w*.18);g=Rc(x0,y0,w,d)+Rc(-tw/2,y0+.04,tw,.05,'fwall',.01)+Ln(-.12,y0+.09,-.12,y0+.13)+Ln(.12,y0+.09,.12,y0+.13)+Tx('RTV',sz,(y1+y0+.13)/2);break}
@@ -387,6 +388,11 @@ function chairBad(r,f,cx,cy,ad,sz){const a=(f.rot||0)*Math.PI/180,c=Math.cos(a),
   const inside=q=>{let k=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[xi,yi]=poly[i],[xj,yj]=poly[j];if((yi>q[1])!==(yj>q[1])&&q[0]<(xj-xi)*(q[1]-yi)/(yj-yi)+xi)k=!k}return k};
   if(pts.some(q=>!inside(q)))return true;const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]),X0=Math.min(...xs),X1=Math.max(...xs),Y0=Math.min(...ys),Y1=Math.max(...ys);
   return(r.furn||[]).some(o=>{if(o===f||isTV(o))return false;const q=fuBox(o);return q.x0<X1&&q.x1>X0&&q.y0<Y1&&q.y1>Y0})}
+// kolumna prysznicowa: ściana kabiny (B = tył, L = lewa, R = prawa); domyślnie krótsza ściana
+const COLW={B:'tył',L:'lewa',R:'prawa'};
+function colWall(f){const t=catOf(f).t;if(t==='showerq')return f.cw==='R'?'R':'B';return f.cw||(f.w>f.d+1e-6?'L':'B')}
+function colPos(t,w,d,cw){if(t==='showerq')return cw==='R'?[w/2-.06,-d/2+.3,-1,0]:[w/2-.3,-d/2+.06,0,1];
+  return cw==='L'?[-w/2+.06,0,1,0]:cw==='R'?[w/2-.06,0,-1,0]:[0,-d/2+.06,0,1]}
 function findFu(id){for(const r of P.rooms)for(const f of r.furn||[])if(f.id===id)return{r,f};return null}
 const NOSNAP=new Set(['tsq','tround','dsq','dround']);
 function snapFu(r,f){if(isTV(f)){const h=tvHost(r,f);if(h){f.x=h.x;f.y=h.y;f.rot=h.rot||0;const i=r.furn.indexOf(f);if(i>=0&&i<r.furn.length-1){r.furn.splice(i,1);r.furn.push(f)}return}}
@@ -405,7 +411,7 @@ function clampFu(r,f){const g=geo(r),xs=g.pts.map(p=>p[0]),ys=g.pts.map(p=>p[1])
 function futb(){const t=$('#futb'),h=selFu&&findFu(selFu);t.hidden=!h||view!=='proj';if(t.hidden)return;
   $('#futbN').textContent=fuName(h.f);$('#futbDel').hidden=mode!=='room';
   for(const[id,k]of[['#futbW','w'],['#futbD','d']]){const i=$(id);if(document.activeElement!==i)i.value=Math.round(h.f[k]*100)}
-  const ct=catOf(h.f).t,crn=ct==='cabcor'||ct==='cabc88',nbOk=ct==='sink'||ct==='vanity'||crn;$('#futbNb').hidden=!nbOk;if(nbOk)$('#futbNb').textContent=crn?'Zlew: '+(h.f.cs?'tak':'nie'):(ct==='sink'?'Komory: ':'Umywalki: ')+(h.f.nb===2?2:1);
+  const ct=catOf(h.f).t,crn=ct==='cabcor'||ct==='cabc88',shw=ct==='shower'||ct==='showerq',nbOk=ct==='sink'||ct==='vanity'||crn||shw;$('#futbNb').hidden=!nbOk;if(nbOk)$('#futbNb').textContent=shw?'Kolumna: '+COLW[colWall(h.f)]:crn?'Zlew: '+(h.f.cs?'tak':'nie'):(ct==='sink'?'Komory: ':'Umywalki: ')+(h.f.nb===2?2:1);
   $('#futbLw').hidden=ct!=='custom';if(ct==='custom'&&document.activeElement!==$('#futbL'))$('#futbL').value=h.f.lab||'';
   const sl=catOf(h.f).t==='sofaL';$('#futbSide').hidden=!sl&&!crn;if(sl)$('#futbSide').textContent='Szezlong: '+(h.f.side==='L'?'L':'P');if(crn)$('#futbSide').textContent='Narożnik: '+(h.f.side==='R'?'P':'L')}
 // zmiana głębokości nie odsuwa mebla od ściany (tył zostaje na miejscu)

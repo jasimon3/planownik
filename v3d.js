@@ -37,6 +37,7 @@ export function open3D(D) {
   const M = (c, o = {}) => new THREE.MeshStandardMaterial({color: c, roughness: .9, metalness: 0, clippingPlanes: [clip], ...o});
   const mWall = M(0xf7f7f5), mFloor = M(0xe4e5e6, {side: THREE.DoubleSide}), mOut = M(0xc9ccc9, {side: THREE.DoubleSide}),
     mFurn = M(0xffffff), mDark = M(0x4a4f57), mFrame = M(0xffffff),
+    mSeam = M(0xc9cdd3), mSoft = M(0xf3f4f6), mBook = M(0xe6e8eb),
     mGlass = M(0xbcd6e6, {transparent: true, opacity: .35, depthWrite: false, side: THREE.DoubleSide});
   const mEdge = new THREE.LineBasicMaterial({color: 0x6b7280, clippingPlanes: [clip]});
   const grp = new THREE.Group(); scene.add(grp);
@@ -153,11 +154,20 @@ export function open3D(D) {
     const officeAt = (lx, lz, ad) => { const ar = ad * Math.PI / 180, cr = rotY - ar, p = P(lx, lz), bk = P(lx + .22 * Math.sin(ar), lz - .22 * Math.cos(ar));
       for (let i = 0; i < 5; i++) { const t = (i * 72 + 36) * Math.PI / 180, q = P(lx + .15 * Math.sin(t), lz - .15 * Math.cos(t)); boxAt(q[0], .04, q[1], .05, .04, .3, rotY - t); }
       cylAt(p[0], .25, p[1], .03, .42); boxAt(p[0], .48, p[1], .48, .08, .46, cr); boxAt(bk[0], .82, bk[1], .46, .55, .06, cr); };
+    const FZ = d / 2 + .003;   // przód mebla
+    const seamV = (lx, y0, y1) => B(lx, (y0 + y1) / 2, FZ, .008, y1 - y0, .006, mSeam);
+    const seamH = (lx0, lx1, y) => B((lx0 + lx1) / 2, y, FZ, lx1 - lx0, .008, .006, mSeam);
+    const handle = (lx, y, vert) => B(lx, y, FZ + .012, vert ? .015 : .12, vert ? .14 : .015, .02, mSeam);
+    const drawers = (y0, y1, n, cols = 1) => { for (let c = 1; c < cols; c++) seamV(-w / 2 + w * c / cols, y0, y1);
+      for (let i = 1; i < n; i++) seamH(-w / 2 + .01, w / 2 - .01, y0 + (y1 - y0) * i / n);
+      for (let c = 0; c < cols; c++) for (let i = 0; i < n; i++) handle(-w / 2 + w * (c + .5) / cols, y0 + (y1 - y0) * (i + .5) / n + (y1 - y0) / n * .25, false); };
     const shp = (fn) => { const sh = new THREE.Shape(); fn(sh); return sh; };
     const base = f.t === 'tv' && f.host ? (HT[f.host] || .8) : 0;
     switch (f.t) {
-      case 'bed': B(0, .2, .04, w, .4, d - .08); B(0, .5, -d / 2 + .04, w, 1.0, .08); break;
-      case 'sofa': case 'arm': B(0, .21, 0, w, .42, d); B(0, .4, -d / 2 + .1, w, .8, .2); B(-w / 2 + .09, .3, .1, .18, .6, d - .2); B(w / 2 - .09, .3, .1, .18, .6, d - .2); break;
+      case 'bed': { B(0, .14, .04, w, .28, d - .08); B(0, .34, .05, w - .04, .12, d - .14, mSoft);   // rama, materac
+        const np = w > 1.1 ? 2 : 1, pw = (w - .12) / np - .04; for (let i = 0; i < np; i++) B(-w / 2 + .08 + pw / 2 + i * (pw + .04), .44, -d / 2 + .3, pw, .1, .34, mSoft);   // poduszki
+        B(0, .42, d / 2 - (d - .62) / 2 - .02, w - .02, .06, d - .62, mSoft); B(0, .5, -d / 2 + .04, w, 1.0, .08); break; }   // kołdra, zagłówek
+      case 'sofa': case 'arm': B(0, .21, 0, w, .42, d); B(0, .4, -d / 2 + .1, w, .8, .2); { const n = Math.max(1, Math.round((w - .36) / .65)), cw = (w - .36) / n; for (let i = 0; i < n; i++) B(-w / 2 + .18 + cw * (i + .5), .46, .06, cw - .02, .08, d - .3, mSoft); } B(-w / 2 + .09, .3, .1, .18, .6, d - .2); B(w / 2 - .09, .3, .1, .18, .6, d - .2); break;
       case 'sofaL': { const cw = .9, sx = f.side === 'L' ? -1 : 1;   // szezlong po prawej (P) albo lewej (L), jak na planie
         B(0, .21, -d / 2 + .45, w, .42, .9); B(sx * (w / 2 - cw / 2), .21, .45, cw, .42, d - .9);
         B(0, .4, -d / 2 + .1, w, .8, .2); B(-sx * (w / 2 - .09), .3, -d / 2 + .5, .18, .6, .8); B(sx * (w / 2 - .09), .3, .1, .18, .6, d - .2); break; }
@@ -182,7 +192,23 @@ export function open3D(D) {
       case 'vanity': B(0, .62, 0, w, .5, d); break;
       case 'basin': B(0, .8, 0, w, .12, d); break;
       case 'wallp': case 'col': case 'shaft': B(0, H / 2, 0, w, H, d, mWall); break;
-      case 'shelf': B(0, h / 2, 0, w, h, d); break;
+      case 'shelf': { // regał: boki, tył, półki co ok. 36 cm i książki o różnej wysokości i grubości
+        const t = .018, nb = Math.max(3, Math.round(h / .36)), cols = Math.max(1, Math.round(w / .8));
+        B(-w / 2 + t / 2, h / 2, 0, t, h, d); B(w / 2 - t / 2, h / 2, 0, t, h, d); B(0, h / 2, -d / 2 + .005, w, h, .01);
+        for (let c = 1; c < cols; c++) B(-w / 2 + w * c / cols, h / 2, 0, t, h, d);
+        for (let i = 0; i <= nb; i++) B(0, Math.min(h - t / 2, i * h / nb + t / 2), 0, w - 2 * t, t, d - .01);
+        const bw = [.03, .022, .035, .026, .04, .02, .03, .028, .024, .036], bh = [.24, .21, .27, .19, .25, .22, .28, .2, .23, .26]; let k = 0;
+        for (let i = 0; i < nb; i++) for (let c = 0; c < cols; c++) { if ((i + c) % 3 === 2) continue;   // co trzecia półka pusta
+          let x = -w / 2 + w * c / cols + t + .01; const e = -w / 2 + w * (c + 1) / cols - t - .01, y = i * h / nb + t, lim = h / nb - t - .02;
+          while (x < e - .03) { const ww = Math.min(bw[k % 10], e - x), hh = Math.min(bh[k % 10], lim); B(x + ww / 2, y + hh / 2, .01, ww - .003, hh, d * .72, mBook); x += ww; k++; if (k % 8 === 0) x += .09; } }
+        break; }
+      case 'pax': { B(0, h / 2, 0, w, h, d); const n = w > .76 ? 2 : 1; for (let i = 1; i < n; i++) seamV(0, .01, h - .01);
+        for (let i = 0; i < n; i++) handle(n === 2 ? (i ? .04 : -.04) : w / 2 - .06, 1.05, true); break; }
+      case 'chest': B(0, h / 2, 0, w, h, d); drawers(.08, h - .03, w > 1 ? 4 : 3, w > 1 ? 2 : 1); break;
+      case 'night': B(0, h / 2, 0, w, h, d); drawers(.25, h - .03, 1); break;
+      case 'rtv': B(0, h / 2, 0, w, h, d); drawers(.06, h - .03, 1, Math.max(2, Math.round(w / .6))); break;
+      case 'cab': case 'sink': case 'cabcor': B(0, h / 2, 0, w, h, d); B(0, h + .015, 0, w, .03, d + .01, mSoft); seamH(-w / 2 + .01, w / 2 - .01, h - .17); handle(0, h - .1, false); if (w > .45) seamV(0, .1, h - .19); break;
+      case 'fridge': B(0, h / 2, 0, w, h, d); seamH(-w / 2 + .01, w / 2 - .01, 1.1); handle(w / 2 - .06, 1.3, true); handle(w / 2 - .06, .9, true); break;
       default: B(0, base + h / 2, 0, w, h, d);
     }
   }

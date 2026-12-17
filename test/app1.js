@@ -175,6 +175,9 @@ const CAT=[
  {g:'Szafy PAX',k:'pax50-35',n:'PAX 50, głęb. 35',w:.5,d:.35,t:'pax'},
  {g:'Szafy PAX',k:'pax75-35',n:'PAX 75, głęb. 35',w:.75,d:.35,t:'pax'},
  {g:'Szafy PAX',k:'pax100-35',n:'PAX 100, głęb. 35',w:1,d:.35,t:'pax'},
+ {g:'Sypialnia',k:'hemnes8',n:'Komoda HEMNES 8 szuflad 160×50',w:1.6,d:.5,t:'chest'},
+ {g:'Sypialnia',k:'lillb3',n:'Komoda LILLBERGET 3 szuflady 70×43',w:.7,d:.43,t:'chest'},
+ {g:'Sypialnia',k:'lillb6',n:'Komoda LILLBERGET 6 szuflad 140×43',w:1.4,d:.43,t:'chest'},
  {g:'Salon',k:'sofa',n:'Sofa',w:2.1,d:.9,t:'sofa'},
  {g:'Salon',k:'sofaL',n:'Narożnik z szezlongiem',w:2.6,d:1.6,t:'sofaL'},
  {g:'Salon',k:'arm',n:'Fotel',w:.8,d:.8,t:'arm'},
@@ -203,6 +206,26 @@ const CAT=[
  {g:'Elementy budowlane',k:'col',n:'Słup',w:.3,d:.3,t:'col'},
  {g:'Elementy budowlane',k:'shaft',n:'Pion / szacht instalacyjny',w:.3,d:.3,t:'shaft'},
  {g:'Sypialnia',k:'bed130',n:'Łóżko 130×200',w:1.3,d:2.05,t:'bed',hide:true}];
+// ---------- wybór wielu mebli naraz (pola wyboru + liczba sztuk) ----------
+let FUSEL={};
+function fuPickRender(){const q=($('#fuQ').value||'').trim().toLowerCase(),L0=$('#fuList'),keep=FUSEL;
+  const fit=c=>!c.hide&&(!q||(c.n+' '+c.g).toLowerCase().includes(q));
+  L0.innerHTML=CATG.filter(g=>CAT.some(c=>c.g===g&&fit(c))).map(g=>`<h4>${g}</h4>`+CAT.filter(c=>c.g===g&&fit(c)).map(c=>`<label data-k="${c.k}" class="${keep[c.k]?'ck':''}"><input type="checkbox" ${keep[c.k]?'checked':''}><span>${c.n}</span><input class="qty" type="number" min="1" max="20" value="${keep[c.k]||1}" inputmode="numeric" aria-label="Liczba sztuk"></label>`).join('')).join('')||'<p class="mut">Nic nie znaleziono.</p>';
+  fuPickCount()}
+const fuQty=v=>Math.max(1,Math.min(20,Math.round(+v)||1));
+function fuPickCount(){const n=Object.values(FUSEL).reduce((s,v)=>s+fuQty(v),0);$('#fuOk').disabled=!n;$('#fuOk').textContent=n?`Dodaj zaznaczone (${n})`:'Dodaj zaznaczone'}
+function openFuPick(){if(!cur())return;FUSEL={};$('#fuQ').value='';$('#fuList').innerHTML='';fuPickRender();$('#dFu').showModal()}
+$('#fuQ').addEventListener('input',fuPickRender);
+$('#fuList').addEventListener('change',e=>{const l=e.target.closest('label');if(!l)return;if(e.target.type==='checkbox'){l.classList.toggle('ck',e.target.checked);if(e.target.checked)FUSEL[l.dataset.k]=fuQty(l.querySelector('.qty').value);else delete FUSEL[l.dataset.k]}else if(l.classList.contains('ck'))FUSEL[l.dataset.k]=fuQty(e.target.value);fuPickCount()});
+$('#fuList').addEventListener('input',e=>{const l=e.target.closest('label');if(e.target.classList.contains('qty')&&l&&l.classList.contains('ck')){FUSEL[l.dataset.k]=fuQty(e.target.value);fuPickCount()}});
+$('#fuList').addEventListener('click',e=>{if(e.target.classList.contains('qty'))e.preventDefault()});
+$('#fuCancel').onclick=()=>$('#dFu').close();
+$('#fuOk').onclick=()=>{const r=cur();if(!r)return;const items=[];CAT.forEach(c=>{if(FUSEL[c.k])for(let i=0;i<fuQty(FUSEL[c.k]);i++)items.push(c)});
+  if(!items.length)return;mark();const g=geo(r),xs=g.pts.map(p=>p[0]),ys=g.pts.map(p=>p[1]),X0=Math.min(...xs)+.05,X1=Math.max(...xs)-.05,Y0=Math.min(...ys)+.05;
+  let x=X0,y=Y0,rowD=0;r.furn=r.furn||[];let last=null;
+  for(const c of items){const w=c.w,d=c.k==='wallp'?(P.wt||0.12):c.d;if(x+w>X1&&x>X0){x=X0;y+=rowD+.05;rowD=0}
+    const f={id:uid(),k:c.k,x:Math.round((x+w/2)*100)/100,y:Math.round((y+d/2)*100)/100,rot:0,w,d};clampFu(r,f);r.furn.push(f);last=f;x+=w+(c.t==='cab'||c.t==='pax'||c.t==='chest'?0:.05);rowD=Math.max(rowD,d)}
+  selFu=last.id;$('#dFu').close();save();all();toast(items.length===1?'Dodano: '+items[0].n+'. Przeciągnij na miejsce.':'Dodano '+items.length+' mebli. Przeciągnij je na miejsce.')};
 const CATG=[...new Set(CAT.filter(c=>!c.hide).map(c=>c.g))];
 const catOf=f=>CAT.find(c=>c.k===f.k)||{n:'Mebel',t:'box'};
 let selFu=null;
@@ -224,6 +247,7 @@ function furnSVG(f,r,local,o){const c=catOf(f),T=tf(r,local),p=T([f.x,f.y]),ang=
    case'tround':g=Ci(0,0,Math.min(w,d)/2);break;
    case'dsq':case'dround':{const tw=c.tw||.8,hh=tw/2+.07;g=chair(0,-hh,0)+chair(hh,0,90)+chair(0,hh,180)+chair(-hh,0,270)+(c.t==='dsq'?Rc(-tw/2,-tw/2,tw,tw,'fb',.02):Ci(0,0,tw/2));g=`<g transform="scale(${w/(tw+.6)} ${d/(tw+.6)})">${g}</g>`+Rc(x0,y0,w,d,'fghost');break}
    case'desk':g=chair(0,y0+.75,180)+Rc(x0,y0,w,.6,'fb',.02);break;
+   case'chest':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+(w>1?Ln(0,y1-.03,0,y1):'')+Tx(Math.round(w*100),Math.min(.14,w*.3));break;
    case'cab':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+(w>=.3?Tx(Math.round(w*100),Math.min(.14,w*.45)):'');break;
    case'cabcor':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+`<path class="fd" d="M${x0+.6} ${y0}V${y1}M${x0} ${y0}L${x0+.6} ${y1}"/>`+Tx('128',.14,0);break;
    case'top':g=Rc(x0,y0,w,d,'ftop');break;
@@ -241,7 +265,8 @@ function furnSVG(f,r,local,o){const c=catOf(f),T=tf(r,local),p=T([f.x,f.y]),ang=
   const sel=!o.print&&f.id===selFu;
   return`<g class="fu${sel?' fsel':''}" transform="translate(${p[0]} ${p[1]}) rotate(${ang})">${g}${o.print?'':`<rect class="fhit" data-fu="${f.id}" data-fr="${r.id}" x="${x0}" y="${y0}" width="${w}" height="${d}"/>`}</g>`}
 function findFu(id){for(const r of P.rooms)for(const f of r.furn||[])if(f.id===id)return{r,f};return null}
-function snapFu(r,f){const thr=SNAP/V.s,b=fuBox(f);if(!b.ax){f.x=Math.round(f.x*100)/100;f.y=Math.round(f.y*100)/100;clampFu(r,f);return}
+const NOSNAP=new Set(['tsq','tround','dsq','dround']);
+function snapFu(r,f){const thr=SNAP/V.s,b=fuBox(f);if(!b.ax||NOSNAP.has(catOf(f).t)){f.x=Math.round(f.x*100)/100;f.y=Math.round(f.y*100)/100;clampFu(r,f);return}
   const g=geo(r),n=r.walls.length,bx={v:null,e:thr},by={v:null,e:thr},tryX=(dlt)=>{if(Math.abs(dlt)<bx.e){bx.e=Math.abs(dlt);bx.v=dlt}},tryY=(dlt)=>{if(Math.abs(dlt)<by.e){by.e=Math.abs(dlt);by.v=dlt}};
   const ov=(a0,a1,b0,b1)=>Math.min(a1,b1)-Math.max(a0,b0)>-thr;
   for(let i=0;i<n;i++){const p=g.pts[i],q=g.pts[i+1];
@@ -329,7 +354,7 @@ function ed(){
   <p class="mut" style="font-size:12px;margin:4px 0 0">Drzwi i okna możesz przesuwać myszką na planie. Lewa i prawa strona: patrząc z wnętrza pokoju na ścianę.</p>`:'<p class="mut" style="margin:4px 0">Brak.</p>'}
   <div class="row" style="margin-top:6px"><button id="bDoor">+ Drzwi</button><button id="bWin">+ Okno</button></div></div>
   <div><h3>Meble <span class="mut">przesuwasz je na planie, obracasz przyciskiem</span></h3>
-  <div class="row" style="margin:6px 0"><select id="fuSel" style="flex:1">${CATG.map(g=>`<optgroup label="${g}">${CAT.filter(c=>c.g===g&&!c.hide).map(c=>`<option value="${c.k}">${c.n}</option>`).join('')}</optgroup>`).join('')}</select><button id="bFuAdd">+ Dodaj</button></div>
+  <div class="row" style="margin:6px 0"><button id="bFuPick" class="btnp" style="flex:1">+ Dodaj meble…</button></div>
   ${(r.furn||[]).length?`<table class="fut"><thead><tr><th>Mebel</th><th>Szer. [cm]</th><th>Gł. [cm]</th><th></th><th></th></tr></thead><tbody>${r.furn.map(f=>`<tr data-fid="${f.id}" class="${f.id===selFu?'on':''}"><td style="font-size:13px">${esc(catOf(f).n)}${catOf(f).t==='sofaL'?` <select data-fside="${f.id}" style="padding:2px 4px;min-height:28px"><option value="R" ${f.side!=='L'?'selected':''}>szezlong P</option><option value="L" ${f.side==='L'?'selected':''}>szezlong L</option></select>`:''}</td><td><input class="num" data-fk="w" data-fid="${f.id}" value="${Math.round(f.w*100)}" inputmode="numeric"></td><td><input class="num" data-fk="d" data-fid="${f.id}" value="${Math.round(f.d*100)}" inputmode="numeric"></td><td><button class="x" data-frot="${f.id}" title="Obróć o 90°">⟳</button></td><td><button class="x" data-fdel="${f.id}" title="Usuń">×</button></td></tr>`).join('')}</tbody></table>`:'<p class="mut" style="margin:4px 0">Brak mebli.</p>'}</div>
   <div><h3>Ułożenie na planie mieszkania</h3><div class="row" style="margin-top:6px"><button id="bRotL">Obróć w lewo</button><button id="bRotR">Obróć w prawo</button></div></div>`;
 }

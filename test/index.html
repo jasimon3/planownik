@@ -121,6 +121,8 @@ body.home .inproj{display:none!important}
     <label style="display:grid;gap:4px;font-size:14px">Adres serwera<input id="syU" placeholder="https://sync.simon.vot.pl/planownik_sync/sync.php" autocomplete="off" spellcheck="false"></label>
     <label style="display:grid;gap:4px;font-size:14px">Klucz<input id="syK" placeholder="xxxxx-xxxxx-xxxxx-xxxxx" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
     <p id="syInfo" class="mut" style="font-size:13px;margin:0"></p>
+    <div style="border-top:1px solid var(--line);padding-top:8px;font-size:13px"><b>Link przywracania</b> – zapisz go w notatkach lub menedżerze haseł. Po wyczyszczeniu danych Chrome otwórz go, a synchronizacja i projekty wrócą same.
+      <div class="row" style="margin-top:6px"><button id="syLink">Kopiuj link przywracania</button></div><input id="syLinkV" readonly hidden style="width:100%;margin-top:6px;font-size:12px"></div>
   </div>
   <div class="row" style="justify-content:flex-end;margin-top:14px"><button id="syOff">Wyłącz</button><button id="syC">Zamknij</button><button id="syGo" class="btnp">Zapisz i synchronizuj</button></div>
 </dialog>

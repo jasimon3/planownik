@@ -221,6 +221,7 @@ const CAT=[
  {g:'Łazienka',k:'shower',n:'Kabina prysznicowa 80×80',w:.8,d:.8,t:'shower'},
  {g:'Łazienka',k:'bath',n:'Wanna 170×75',w:1.7,d:.75,t:'bath'},
  {g:'Łazienka',k:'bathc',n:'Wanna narożna 140×140',w:1.4,d:1.4,t:'bathc'},
+ {g:'Kuchnia',k:'cart',n:'Wózek kuchenny 67×37 (3 szuflady + półki)',w:.67,d:.37,t:'cart'},
  {g:'AGD',k:'wm',n:'Pralka wolnostojąca',w:.6,d:.6,t:'wm'},
  {g:'AGD',k:'dwf',n:'Zmywarka wolnostojąca 60',w:.6,d:.6,t:'dwf'},
  {g:'AGD',k:'dwf45',n:'Zmywarka wolnostojąca 45',w:.45,d:.6,t:'dwf'},
@@ -297,6 +298,9 @@ function furnSVG(f,r,local,o){const c=catOf(f),T=tf(r,local),p=T([f.x,f.y]),ang=
    case'showerq':g=`<path class="fb" d="M${x0} ${y0}L${x1} ${y0}L${x1} ${y1}A${w} ${d} 0 0 1 ${x0} ${y0}Z"/><path class="fd" d="M${x0+.07} ${y0+.04}L${x1-.04} ${y0+.04}L${x1-.04} ${y1-.07}A${w-.08} ${d-.08} 0 0 1 ${x0+.07} ${y0+.04}Z"/>`+Ci(x1-.13,0,.035,'fd')+Ci(x1-.13,0,.015,'fd')+colSVG(f);break;
    case'tv':{const sw=Math.min(w*.35,.4),sd=Math.max(.06,d*.55);g=Rc(-sw/2,-sd/2,sw,sd,'fb',.02)+Rc(x0,y0+.02,w,.05,'fwall',.01);break}
    case'custom':g=Rc(x0,y0,w,d)+Tx(esc(f.lab||'Mebel'),Math.max(.05,Math.min(.14,w/Math.max(4,(f.lab||'Mebel').length)*1.6,d*.35)));break;
+   case'cart':{// wózek: z lewej 3 szuflady, z prawej półki z listewek, kółka w narożnikach (widok z góry = blat)
+     const dx=x0+w*.57;g=Rc(x0,y0,w,d,'fb',.01)+Ln(dx,y0,dx,y1)+Ln(x0+.08,y1-.025,dx-.08,y1-.025)+Ln(dx+.03,y0+d*.33,x1-.03,y0+d*.33)+Ln(dx+.03,y0+d*.66,x1-.03,y0+d*.66)
+       +Ci(x0+.03,y0+.03,.02,'fd')+Ci(x1-.03,y0+.03,.02,'fd')+Ci(x0+.03,y1-.03,.02,'fd')+Ci(x1-.03,y1-.03,.02,'fd');break}
    case'rtv':{const tw=Math.min(w*.8,1.4),sz=Math.min(.13,d*.32,w*.18);g=Rc(x0,y0,w,d)+Rc(-tw/2,y0+.04,tw,.05,'fwall',.01)+Ln(-.12,y0+.09,-.12,y0+.13)+Ln(.12,y0+.09,.12,y0+.13)+Tx('RTV',sz,(y1+y0+.13)/2);break}
    case'shelf':{// regał widziany z góry: rama, słupki co ok. 80 cm, grzbiety książek o różnej grubości
      g=Rc(x0,y0,w,d)+Ln(x0,y1-.012,x1,y1-.012)+Ln(x0,y1-.028,x1,y1-.028);const n=Math.max(1,Math.round(w/.8)),bk=[.03,.022,.035,.026,.04,.02,.03,.028,.024,.036,.018,.032];let k=0;
@@ -338,7 +342,7 @@ function fuZone(t,w,d){
   if(t==='cab'||t==='sink'||t==='cabcor')return{z:.55};
   if(t==='dw'||t==='dwf')return{z:Math.max(.5,d)};
   if(t==='wm'||t==='wmb')return{z:.55};
-  if(t==='chest'||t==='night'||t==='rtv'||t==='vanity')return{z:Math.max(.35,Math.min(.55,d*.9))};
+  if(t==='chest'||t==='night'||t==='rtv'||t==='vanity'||t==='cart')return{z:Math.max(.35,Math.min(.55,d*.9))};
   return null}
 function zoneBad(r,f,zn){const a=(f.rot||0)*Math.PI/180,c=Math.cos(a),sn=Math.sin(a),T=(x,y)=>[f.x+x*c-y*sn,f.y+x*sn+y*c],y1=f.d/2,z=zn.z,
     pts=[T(-f.w/2,y1+z),T(f.w/2,y1+z),T(-f.w/2,y1+.01),T(f.w/2,y1+.01),T(0,y1+z)],poly=nxOutline(r);

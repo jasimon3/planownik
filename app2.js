@@ -319,7 +319,7 @@ async function syncNow(manual){if(!SY.on)return;if(SY.busy){SY.again=true;return
     applyRemote(d);SY.err=null;SY.t=new Date().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});if(manual)toast('Zsynchronizowano projekty')}
   catch(e){SY.err=e.message;if(e instanceof TypeError){SY.err=await syDiag()};if(manual)toast('Synchronizacja: '+SY.err)}
   SY.busy=false;sySt();if(SY.again){SY.again=false;syncNow(false)}}
-function applyRemote(d){let ch=false,cur=false;S.deleted=S.deleted||{};
+function applyRemote(d){(d.projects||[]).forEach(migFu);let ch=false,cur=false;S.deleted=S.deleted||{};
   for(const[id,t]of Object.entries(d.deleted||{}))if(!(S.deleted[id]>=t)){S.deleted[id]=t}
   for(const rp of d.projects){normProj(rp);const i=S.projects.findIndex(x=>x.id===rp.id);
     if(i<0){S.projects.push(rp);ch=true}else if((rp.ts||0)>(S.projects[i].ts||0)){if(S.projects[i]===P){P=rp;cur=true}S.projects[i]=rp;ch=true}}

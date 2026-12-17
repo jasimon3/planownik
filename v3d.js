@@ -19,7 +19,7 @@ export function open3D(D) {
     <button data-a="reset" style="padding:8px 12px;border-radius:8px;border:1px solid #bbc;background:#fff">Widok ogólny</button>
     <span style="flex:1"></span>
     <button data-a="close" style="padding:8px 14px;border-radius:8px;border:1px solid #007bc0;background:#007bc0;color:#fff">Zamknij</button></div>
-    <div style="position:absolute;bottom:10px;left:10px;right:10px;text-align:center;font:12px system-ui,sans-serif;color:#667">Jeden palec: obracanie · dwa palce: przybliżanie i przesuwanie · mysz: lewy obrót, prawy przesuwanie, kółko przybliżenie</div>`;
+    <div style="position:absolute;bottom:10px;left:10px;right:10px;text-align:center;font:12px system-ui,sans-serif;color:#667">Jeden palec: przesuwanie · dwa palce: obrót po okręgu, rozsuwanie = przybliżenie, razem w górę/dół = pochylenie · mysz: lewy obrót, prawy przesuwanie, kółko przybliżenie</div>`;
   document.body.appendChild(box);
   const renderer = new THREE.WebGLRenderer({antialias: true});
   renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
@@ -170,21 +170,24 @@ export function open3D(D) {
   // przesunięcie: palec w prawo przesuwa plan w prawo, w dół przybliża dalszą część
   const pan = (dx, dy) => { const k = rad / renderer.domElement.clientHeight * 1.2;
     tgt.x += (-Math.cos(th) * dx - Math.sin(th) * dy) * k; tgt.z += (Math.sin(th) * dx - Math.cos(th) * dy) * k; };
-  const pts = new Map(); let last = null, btn = 0;
+  const pts = new Map(); let last = null, btn = 0, ptype = 'mouse';
   const cv = renderer.domElement;
   cv.addEventListener('contextmenu', e => e.preventDefault());
-  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); btn = e.button; last = null; });
+  cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId); } catch (_) {} pts.set(e.pointerId, [e.clientX, e.clientY]); btn = e.button; ptype = e.pointerType; last = null; });
   const up = e => { pts.delete(e.pointerId); last = null; };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('pointermove', e => {
     if (!pts.has(e.pointerId)) return; const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
     if (pts.size === 1) {
       const dx = e.clientX - prev[0], dy = e.clientY - prev[1];
-      if (btn === 2 || e.shiftKey) pan(dx, dy); else { th -= dx * .006; ph -= dy * .006; }
+      // dotyk: jeden palec przesuwa widok; mysz: lewy przycisk obraca, prawy (lub Shift) przesuwa
+      if (ptype === 'touch' || btn === 2 || e.shiftKey) pan(dx, dy); else { th -= dx * .006; ph -= dy * .006; }
     } else if (pts.size === 2) {
-      const [p, q] = [...pts.values()], dist = Math.hypot(p[0] - q[0], p[1] - q[1]), mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-      if (last) { rad *= last.dist / dist; pan(mid[0] - last.mid[0], mid[1] - last.mid[1]); }
-      last = {dist, mid};
+      // dwa palce: rozsuwanie = przybliżanie, obrót palców po okręgu = obrót widoku, oba palce w górę/dół = pochylenie
+      const [p, q] = [...pts.values()], dist = Math.hypot(p[0] - q[0], p[1] - q[1]), mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], ang = Math.atan2(q[1] - p[1], q[0] - p[0]);
+      if (last) { let da = ang - last.ang; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
+        rad *= last.dist / dist; th += da; ph -= (mid[1] - last.mid[1]) * .006; }
+      last = {dist, mid, ang};
     }
     place(); draw();
   });

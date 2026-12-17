@@ -129,9 +129,9 @@ function roomSVG(r,o,local){
     const ux=(q[0]-p[0])/L0,uy=(q[1]-p[1])/L0,a=[p[0]+ux*op.o,p[1]+uy*op.o],b=[p[0]+ux*(op.o+op.wd),p[1]+uy*(op.o+op.wd)];
     const nx=-uy*g.sgn,ny=ux*g.sgn; // do środka
     s+=`<line class="og" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;
-    if(op.t==='win'){let A=a,B=b;if(op.nd>0){const k=-Math.min(op.nd,.6);A=[a[0]+nx*k,a[1]+ny*k];B=[b[0]+nx*k,b[1]+ny*k];
+    if(op.t==='win'){let A=a,B=b;const nd=ndOf(op);if(nd>0){const k=-Math.min(nd,.6);A=[a[0]+nx*k,a[1]+ny*k];B=[b[0]+nx*k,b[1]+ny*k];
         s+=`<polygon class="fl" points="${a.join(',')} ${b.join(',')} ${B.join(',')} ${A.join(',')}"/><line class="w" x1="${a[0]}" y1="${a[1]}" x2="${A[0]}" y2="${A[1]}"/><line class="w" x1="${b[0]}" y1="${b[1]}" x2="${B[0]}" y2="${B[1]}"/>`}
-      s+=winSym(A,ux,uy,nx,ny,op.wd,op.sk||1);if(!o.thumb)s+=winSwing(A,ux,uy,nx,ny,op.wd,op.sk||1)}
+      s+=winSym(A,ux,uy,nx,ny,op.wd,op.sk||1);if(!o.thumb)s+=winSwing(A,ux,uy,nx,ny,op.wd,op.sk||1,op.hs)}
     else{const rgt=g.sgn>0?b:a,lft=g.sgn>0?a:b,H=op.hg==='R'?rgt:lft,Ee=op.hg==='R'?lft:rgt,k=op.out?-1:1,
       lf=[H[0]+nx*op.wd*k,H[1]+ny*op.wd*k],lx=lf[0]-H[0],ly=lf[1]-H[1],ex=Ee[0]-H[0],ey=Ee[1]-H[1],cr=lx*ey-ly*ex;
       const dp=`M${H[0]} ${H[1]}L${lf[0]} ${lf[1]}A${op.wd} ${op.wd} 0 0 ${cr>0?1:0} ${Ee[0]} ${Ee[1]}`;
@@ -354,15 +354,16 @@ function winSym(A,ux,uy,nx,ny,L,sk){const P=(t,q)=>[A[0]+ux*t+nx*q,A[1]+uy*t+ny*
   for(let i=1;i<sk;i++){const t=L*i/sk;s+=poly('wm2',[P(t-m/2,-F),P(t+m/2,-F),P(t+m/2,F),P(t-m/2,F)])}
   return s}
 // linie otwarcia skrzydeł okna (do środka pokoju): 1 skrzydło z lewej, 2 skrzydła na zewnętrznych krawędziach, 3: lewe, środkowe, prawe
-function winSwing(A,ux,uy,nx,ny,L,sk){sk=Math.max(1,Math.min(3,sk|0));const P=t=>[A[0]+ux*t,A[1]+uy*t];let s='';
+function winSwing(A,ux,uy,nx,ny,L,sk,hs){sk=Math.max(1,Math.min(3,sk|0));const P=t=>[A[0]+ux*t,A[1]+uy*t];let s='';
   const arc=(h,e)=>{const H=P(h),Ee=P(e),r=Math.abs(e-h),lf=[H[0]+nx*r,H[1]+ny*r],lx=lf[0]-H[0],ly=lf[1]-H[1],ex=Ee[0]-H[0],ey=Ee[1]-H[1],cr=lx*ey-ly*ex;
     return`<path class="wsw" d="M${H[0]} ${H[1]}L${lf[0]} ${lf[1]}A${r} ${r} 0 0 ${cr>0?1:0} ${Ee[0]} ${Ee[1]}"/>`};
-  const w=L/sk;if(sk===1)s+=arc(0,L);else if(sk===2)s+=arc(0,w)+arc(L,w);else s+=arc(0,w)+arc(w,2*w)+arc(L,2*w);return s}
+  const w=L/sk;if(sk===1)s+=hs==='R'?arc(L,0):arc(0,L);else if(sk===2)s+=arc(0,w)+arc(L,w);else s+=arc(0,w)+arc(w,2*w)+arc(L,2*w);return s}
 const fuName=f=>catOf(f).t==='custom'&&f.lab?f.lab:catOf(f).n;
 const isTV=f=>catOf(f).t==='tv';
 // telewizor położony na meblu: środek na środku mebla, ten sam obrót, rysowany nad nim
 function tvHost(r,f){return(r.furn||[]).find(o=>o!==f&&!isTV(o)&&(()=>{const b=fuBox(o);return f.x>b.x0&&f.x<b.x1&&f.y>b.y0&&f.y<b.y1})())}
 function tvsOn(r,h){return(r.furn||[]).filter(o=>isTV(o)&&Math.abs(o.x-h.x)<.01&&Math.abs(o.y-h.y)<.01)}
+const wnG=()=>P&&P.wnd!=null?P.wnd:.2,ndOf=op=>op.nd!=null?op.nd:wnG();
 function findFu(id){for(const r of P.rooms)for(const f of r.furn||[])if(f.id===id)return{r,f};return null}
 const NOSNAP=new Set(['tsq','tround','dsq','dround']);
 function snapFu(r,f){if(isTV(f)){const h=tvHost(r,f);if(h){f.x=h.x;f.y=h.y;f.rot=h.rot||0;const i=r.furn.indexOf(f);if(i>=0&&i<r.furn.length-1){r.furn.splice(i,1);r.furn.push(f)}return}}
@@ -413,7 +414,7 @@ function draw(){
 // ---------- panele ----------
 function side(){
   $('#pname').value=P.name;
-  if(document.activeElement!==$('#pH'))$('#pH').value=fm(P.h);if(document.activeElement!==$('#pT'))$('#pT').value=fm(P.wt*100,1).replace(/,0$/,'');
+  if(document.activeElement!==$('#pH'))$('#pH').value=fm(P.h);if(document.activeElement!==$('#pT'))$('#pT').value=fm(P.wt*100,1).replace(/,0$/,'');if(document.activeElement!==$('#pWn'))$('#pWn').value=fm(wnG()*100,1).replace(/,0$/,'');
   $('#rlist').innerHTML=P.rooms.map(r=>`<button data-id="${r.id}" class="${r.id===P.sel?'on':''}"><span>${esc(r.name)}${isOut(r)?' <small>(na zewnątrz)</small>':''}</span><small>${fm(geo(r).area)} m²</small></button>`).join('')||'<span class="mut">Brak pomieszczeń.</span>';
   const t=inRooms(P).reduce((s,r)=>s+geo(r).area,0),ot=P.rooms.filter(isOut).reduce((s,r)=>s+geo(r).area,0);
   $('#totA').textContent=fm(t)+' m²';
@@ -452,7 +453,7 @@ function ed(){
   ${r.open.map((o,j)=>`<tr><td><select data-oj="${j}" data-k="w">${r.walls.map((_,i)=>`<option value="${i}" ${i===o.w?'selected':''}>${L(i)}</option>`).join('')}</select></td>
   <td><select data-oj="${j}" data-k="t"><option value="door" ${o.t==='door'?'selected':''}>Drzwi</option><option value="win" ${o.t==='win'?'selected':''}>Okno</option></select></td>
   <td><input data-oj="${j}" data-k="o" value="${fm(o.o)}" inputmode="decimal"></td><td><input data-oj="${j}" data-k="wd" value="${fm(o.wd)}" inputmode="decimal"></td><td><input data-oj="${j}" data-k="ht" value="${fm(o.ht)}" inputmode="decimal"></td>
-  <td><button class="x" data-do="${j}" title="Usuń">×</button></td></tr>${o.t==='door'?`<tr class="sub"><td></td><td colspan="5"><div class="row"><select data-oj="${j}" data-k="hg" aria-label="Zawias"><option value="L" ${o.hg!=='R'?'selected':''}>Zawias z lewej</option><option value="R" ${o.hg==='R'?'selected':''}>Zawias z prawej</option></select><select data-oj="${j}" data-k="out" aria-label="Kierunek"><option value="0" ${!o.out?'selected':''}>Do środka</option><option value="1" ${o.out?'selected':''}>Na zewnątrz</option></select></div></td></tr>`:`<tr class="sub"><td></td><td colspan="5"><div class="row" style="align-items:center;gap:8px;font-size:13px"><select data-oj="${j}" data-k="sk" aria-label="Skrzydła"><option value="1" ${(o.sk||1)==1?'selected':''}>1 skrzydło</option><option value="2" ${o.sk==2?'selected':''}>2 skrzydła</option><option value="3" ${o.sk==3?'selected':''}>3 skrzydła</option></select><span class="mut">Wnęka, głęb. [m]</span><input data-oj="${j}" data-k="nd" value="${fm(o.nd||0)}" inputmode="decimal" style="width:80px"><span class="mut">0 = brak</span></div></td></tr>`}`).join('')}</tbody></table>
+  <td><button class="x" data-do="${j}" title="Usuń">×</button></td></tr>${o.t==='door'?`<tr class="sub"><td></td><td colspan="5"><div class="row"><select data-oj="${j}" data-k="hg" aria-label="Zawias"><option value="L" ${o.hg!=='R'?'selected':''}>Zawias z lewej</option><option value="R" ${o.hg==='R'?'selected':''}>Zawias z prawej</option></select><select data-oj="${j}" data-k="out" aria-label="Kierunek"><option value="0" ${!o.out?'selected':''}>Do środka</option><option value="1" ${o.out?'selected':''}>Na zewnątrz</option></select></div></td></tr>`:`<tr class="sub"><td></td><td colspan="5"><div class="row" style="align-items:center;gap:8px;font-size:13px"><select data-oj="${j}" data-k="sk" aria-label="Skrzydła"><option value="1" ${(o.sk||1)==1?'selected':''}>1 skrzydło</option><option value="2" ${o.sk==2?'selected':''}>2 skrzydła</option><option value="3" ${o.sk==3?'selected':''}>3 skrzydła</option></select><span class="mut">Wnęka, głęb. [m]</span><input data-oj="${j}" data-k="nd" value="${o.nd!=null?fm(o.nd):''}" placeholder="${fm(wnG())}" inputmode="decimal" style="width:80px"><span class="mut">puste = globalna</span>${(o.sk||1)==1?`<select data-oj="${j}" data-k="hs" aria-label="Strona otwierania"><option value="L" ${o.hs!=='R'?'selected':''}>Zawias z lewej</option><option value="R" ${o.hs==='R'?'selected':''}>Zawias z prawej</option></select>`:''}</div></td></tr>`}`).join('')}</tbody></table>
   <p class="mut" style="font-size:12px;margin:4px 0 0">Drzwi i okna możesz przesuwać myszką na planie. Lewa i prawa strona: patrząc z wnętrza pokoju na ścianę.</p>`:'<p class="mut" style="margin:4px 0">Brak.</p>'}
   <div class="row" style="margin-top:6px"><button id="bDoor">+ Drzwi</button><button id="bWin">+ Okno</button></div></div>
   <div><h3>Meble <span class="mut">przesuwasz je na planie, obracasz przyciskiem</span></h3>
@@ -460,29 +461,18 @@ function ed(){
   ${(r.furn||[]).length?`<table class="fut"><thead><tr><th>Mebel</th><th>Szer. [cm]</th><th>Gł. [cm]</th><th></th><th></th></tr></thead><tbody>${r.furn.map(f=>`<tr data-fid="${f.id}" class="${f.id===selFu?'on':''}"><td style="font-size:13px">${esc(fuName(f))}${catOf(f).t==='sofaL'?` <select data-fside="${f.id}" style="padding:2px 4px;min-height:28px"><option value="R" ${f.side!=='L'?'selected':''}>szezlong P</option><option value="L" ${f.side==='L'?'selected':''}>szezlong L</option></select>`:''}</td><td><input class="num" data-fk="w" data-fid="${f.id}" value="${Math.round(f.w*100)}" inputmode="numeric"></td><td><input class="num" data-fk="d" data-fid="${f.id}" value="${Math.round(f.d*100)}" inputmode="numeric"></td><td><button class="x" data-frot="${f.id}" title="Obróć o 90°">⟳</button></td><td><button class="x" data-fdel="${f.id}" title="Usuń">×</button></td></tr>`).join('')}</tbody></table>`:'<p class="mut" style="margin:4px 0">Brak mebli.</p>'}</div>
   <div><h3>Ułożenie na planie mieszkania</h3><div class="row" style="margin-top:6px"><button id="bRotL">Obróć w lewo</button><button id="bRotR">Obróć w prawo</button></div></div>`;
 }
-function all(){if(view==='home'){futb();return home()}clampWall();side();ed();draw();futb()}
-// ---------- strona główna: lista projektów ----------
-function thumb(p){const list=p.rooms.map(r=>({r}));if(!list.length)return'<svg></svg>';const b=bounds(list),bw=b[2]-b[0],bh=b[3]-b[1],pad=Math.max(bw,bh)*0.08+0.3,vb=[b[0]-pad,b[1]-pad,bw+2*pad,bh+2*pad];
-  const keep=P;P=p;const out=`<svg viewBox="${vb.join(' ')}" preserveAspectRatio="xMidYMid meet">${bands(list,p.wt)}${list.map(({r})=>roomSVG(r,{px:300/vb[2],fpx:10,mode:'flat',sel:null,selWall:-1,print:true,thumb:true},false)).join('')}</svg>`;P=keep;return out}
-function home(){const pl=[...S.projects].sort((a,b)=>(b.ts||0)-(a.ts||0));
-  $('#plist').innerHTML=pl.map(p=>{const a=p.rooms.reduce((s,r)=>s+geo(r).area,0),d=p.ts?new Date(p.ts).toLocaleString('pl-PL',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
-    return`<div class="pc${p.id===P?.id?' cur':''}"><a class="th" data-open="${p.id}" title="Otwórz">${thumb(p)}</a><div class="bd"><h3>${esc(p.name)}</h3>
-    <div class="mt">${p.rooms.length} ${plural(p.rooms.length)} · ${fm(a)} m² · wys. ${fm(p.h)} m</div>${d?`<div class="mt">Zmieniono ${d}</div>`:''}${p.sample?'<div class="mt">Przykład</div>':''}</div>
-    <div class="bt2"><button class="open" data-open="${p.id}">Otwórz</button><button data-dup="${p.id}">Duplikuj</button><button data-delp="${p.id}" class="danger">Usuń</button></div></div>`}).join('')+
-    `<button class="pc new" id="pNew">+ Nowy projekt</button>`}
-function plural(n){return n===1?'pomieszczenie':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'pomieszczenia':'pomieszczeń'}
-function go(v,id){if(id){const p=S.projects.find(x=>x.id===id);if(p&&p!==P){P=p;undo=[];redo=[];selWall=0;mode='flat'}}
-  view=v;if(P){S.cur=P.id}persist(true);if(typeof sheet==='function')sheet('');document.body.classList.toggle('home',v==='home');$('#home').hidden=v!=='home';document.querySelector('main').hidden=v==='home';
-  if(v==='home')home();else{all();requestAnimationFrame(()=>{fit();draw()})}}
-$('#home').addEventListener('click',e=>{const t=e.target.closest('[data-open],[data-dup],[data-delp],#pNew');if(!t)return;
-  if(t.id==='pNew')return newProj();
-  if(t.dataset.open)return go('proj',t.dataset.open);
-  if(t.dataset.dup){const p=S.projects.find(x=>x.id===t.dataset.dup),c=JSON.parse(JSON.stringify(p));c.id=uid();c.name=p.name+' (kopia)';c.sample=false;c.ts=Date.now();S.projects.push(c);S.ts=Date.now();persist();home();return}
-  if(t.dataset.delp){const p=S.projects.find(x=>x.id===t.dataset.delp);if(!confirm(`Usunąć projekt „${p.name}” razem z całym planem? Tego nie da się cofnąć.`))return;
-    S.projects=S.projects.filter(x=>x!==p);if(!p.sample){S.deleted=S.deleted||{};S.deleted[p.id]=Date.now()}if(!S.projects.length){const n=sample();S.projects.push(n)}if(P===p){P=S.projects[0];undo=[];redo=[]}S.ts=Date.now();persist();home()}});
-function newProj(){$('#npN').value='Nowe mieszkanie';$('#npH').value=fm(P?.h||2.6);$('#npT').value=fm((P?.wt??0.12)*100,1).replace(/,0$/,'');$('#dNP').showModal();setTimeout(()=>$('#npN').select(),0)}
-$('#npC').onclick=()=>$('#dNP').close();
-$('#npGo').onclick=()=>{const h=pn($('#npH').value),t=pn($('#npT').value);const p={id:uid(),name:$('#npN').value.trim()||'Nowe mieszkanie',h:h>0?h:2.6,wt:t>=0?t/100:0.12,rooms:[],sel:null,ts:Date.now()};
-  S.projects.push(p);S.ts=Date.now();$('#dNP').close();go('proj',p.id);toast('Utworzono projekt. Dodaj pierwsze pomieszczenie.')};
-$('#bHome').onclick=()=>go('home');
-function setMode(m,doFit=true){mode=m;side();if(doFit)fit();draw()}
+let selOp=null,selOpR=null;
+function optb(){const t=$('#optb'),r=cur(),o=r&&selOp!=null&&selOpR===P.sel&&r.open[selOp];t.hidden=!o||view!=='proj'||!!selFu;if(t.hidden)return;
+  const win=o.t==='win';$('#optbN').textContent=(win?'Okno':'Drzwi')+' na ścianie '+L(o.w);$('#optbW').hidden=!win;$('#optbD').hidden=win;
+  const cm=v=>String(Math.round(v*1000)/10).replace('.',',');
+  t.querySelectorAll('[data-ok]').forEach(i=>{if(document.activeElement===i)return;const k=i.dataset.ok;
+    if(k==='o'||k==='wd'||k==='ht')i.value=cm(o[k]||0);else if(k==='nd'){i.value=o.nd!=null?cm(o.nd):'';i.placeholder=cm(wnG())}
+    else if(k==='sk')i.value=String(o.sk||1);else if(k==='hs')i.value=o.hs==='R'?'R':'L';else if(k==='hg')i.value=o.hg==='R'?'R':'L';else if(k==='out')i.value=o.out?'1':'0'});
+  t.querySelector('[data-ok="hs"]').hidden=(o.sk||1)!==1}
+$('#optb').addEventListener('change',e=>{const i=e.target,k=i.dataset.ok,r=cur(),o=r&&selOp!=null&&r.open[selOp];if(!k||!o)return;mark();
+  if(k==='sk')o.sk=+i.value;else if(k==='hs')o.hs=i.value;else if(k==='hg')o.hg=i.value;else if(k==='out')o.out=i.value==='1';
+  else if(k==='nd'&&i.value.trim()==='')delete o.nd;else{const v=pn(i.value);if(!(v>=0)){undo.pop();return all()}o[k]=Math.round(v*10)/1000}
+  save();all()});
+$('#optbDel').onclick=()=>{const r=cur();if(!r||selOp==null)return;mark();r.open.splice(selOp,1);selOp=null;save();all()};
+$('#optbOk').onclick=()=>{selOp=null;all()};
+function all(){if(view==='home'){futb();optb();return home()}clampWall();side();ed();draw();futb();optb()}

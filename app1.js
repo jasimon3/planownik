@@ -179,14 +179,16 @@ const CAT=[
  {g:'Szafy PAX',k:'pax50-35',n:'PAX 50, głęb. 35',w:.5,d:.35,t:'pax'},
  {g:'Szafy PAX',k:'pax75-35',n:'PAX 75, głęb. 35',w:.75,d:.35,t:'pax'},
  {g:'Szafy PAX',k:'pax100-35',n:'PAX 100, głęb. 35',w:1,d:.35,t:'pax'},
- {g:'Sypialnia',k:'hemnes8',n:'Komoda HEMNES 8 szuflad 160×50',w:1.6,d:.5,t:'chest'},
- {g:'Sypialnia',k:'lillb3',n:'Komoda LILLBERGET 3 szuflady 70×43',w:.7,d:.43,t:'chest'},
- {g:'Sypialnia',k:'lillb6',n:'Komoda LILLBERGET 6 szuflad 140×43',w:1.4,d:.43,t:'chest'},
  {g:'Salon',k:'sofa',n:'Sofa',w:2.1,d:.9,t:'sofa'},
  {g:'Salon',k:'sofaL',n:'Narożnik z szezlongiem',w:2.6,d:1.6,t:'sofaL'},
  {g:'Salon',k:'arm',n:'Fotel',w:.8,d:.8,t:'arm'},
  {g:'Salon',k:'ctsq',n:'Stolik kawowy kwadratowy',w:.7,d:.7,t:'tsq'},
  {g:'Salon',k:'ctr',n:'Stolik kawowy okrągły',w:.7,d:.7,t:'tround'},
+ {g:'Salon',k:'hemnes8',n:'Komoda HEMNES 8 szuflad 160×50',w:1.6,d:.5,t:'chest'},
+ {g:'Salon',k:'lillb3',n:'Komoda LILLBERGET 3 szuflady 70×43',w:.7,d:.43,t:'chest'},
+ {g:'Salon',k:'lillb6',n:'Komoda LILLBERGET 6 szuflad 140×43',w:1.4,d:.43,t:'chest'},
+ {g:'Salon',k:'rtv',n:'Szafka RTV',w:1.2,d:.4,t:'rtv'},
+ {g:'Salon',k:'shelf',n:'Regał',w:.8,d:.28,t:'shelf'},
  {g:'Jadalnia',k:'dsq',n:'Stół prostokątny z krzesłami',w:.8,d:.8,t:'dsq'},
  {g:'Jadalnia',k:'dround',n:'Stół okrągły z krzesłami',w:1,d:1,t:'dround'},
  {g:'Biuro',k:'desk',n:'Biurko z krzesłem',w:1.2,d:.6,t:'desk'},
@@ -254,7 +256,9 @@ function furnSVG(f,r,local,o){const c=catOf(f),T=tf(r,local),p=T([f.x,f.y]),ang=
      for(let i=0;i<nx;i++){const cx=-tw/2+tw*(i+.5)/nx;g+=chair(cx,-td/2-.07,0)+chair(cx,td/2+.07,180)}
      for(let i=0;i<ny;i++){const cy=-td/2+td*(i+.5)/ny;g+=chair(tw/2+.07,cy,90)+chair(-tw/2-.07,cy,270)}
      g+=(c.t==='dsq'?Rc(-tw/2,-td/2,tw,td,'fb',.02):`<ellipse class="fb" cx="0" cy="0" rx="${tw/2}" ry="${td/2}"/>`);break}
-   case'desk':g=Rc(x0,y0,w,d,'fb',.02)+chair(0,y1+.15,180);break;
+   case'desk':g=chair(0,y1+.07,180)+Rc(x0,y0,w,d,'fb',.02);break;
+   case'rtv':{const tw=Math.min(w*.8,1.4),sz=Math.min(.13,d*.32,w*.18);g=Rc(x0,y0,w,d)+Rc(-tw/2,y0+.04,tw,.05,'fwall',.01)+Ln(-.12,y0+.09,-.12,y0+.13)+Ln(.12,y0+.09,.12,y0+.13)+Tx('RTV',sz,(y1+y0+.13)/2);break}
+   case'shelf':{const n=Math.max(1,Math.round(w/.4));g=Rc(x0,y0,w,d);for(let i=1;i<n;i++){const xx=x0+w*i/n;g+=Ln(xx,y0,xx,y1)}g+=Ln(x0,y0,x1,y1)+Ln(x1,y0,x0,y1);break}
    case'chest':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+(w>1?Ln(0,y1-.03,0,y1):'')+Tx(Math.round(w*100),Math.min(.14,w*.3));break;
    case'cab':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+(w>=.3?Tx(Math.round(w*100),Math.min(.14,w*.45)):'');break;
    case'cabcor':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+`<path class="fd" d="M${x0+.6} ${y0}V${y1}M${x0} ${y0}L${x0+.6} ${y1}"/>`+Tx('128',.14,0);break;

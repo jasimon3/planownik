@@ -296,9 +296,9 @@ function furnSVG(f,r,local,o){const c=catOf(f),T=tf(r,local),p=T([f.x,f.y]),ang=
    case'custom':g=Rc(x0,y0,w,d)+Tx(esc(f.lab||'Mebel'),Math.max(.05,Math.min(.14,w/Math.max(4,(f.lab||'Mebel').length)*1.6,d*.35)));break;
    case'rtv':{const tw=Math.min(w*.8,1.4),sz=Math.min(.13,d*.32,w*.18);g=Rc(x0,y0,w,d)+Rc(-tw/2,y0+.04,tw,.05,'fwall',.01)+Ln(-.12,y0+.09,-.12,y0+.13)+Ln(.12,y0+.09,.12,y0+.13)+Tx('RTV',sz,(y1+y0+.13)/2);break}
    case'shelf':{// regał widziany z góry: rama, słupki co ok. 80 cm, grzbiety książek o różnej grubości
-     g=Rc(x0,y0,w,d);const n=Math.max(1,Math.round(w/.8)),bk=[.03,.022,.035,.026,.04,.02,.03,.028,.024,.036,.018,.032];let k=0;
+     g=Rc(x0,y0,w,d)+Ln(x0,y1-.012,x1,y1-.012)+Ln(x0,y1-.028,x1,y1-.028);const n=Math.max(1,Math.round(w/.8)),bk=[.03,.022,.035,.026,.04,.02,.03,.028,.024,.036,.018,.032];let k=0;
      for(let i=1;i<n;i++){const xx=x0+w*i/n;g+=Ln(xx,y0,xx,y1)}
-     for(let i=0;i<n;i++){let x=x0+w*i/n+.015;const e=x0+w*(i+1)/n-.015;while(x<e-.02){const bw=Math.min(bk[k%bk.length],e-x),bd=d*(.62+((k*7)%5)*.05);g+=Rc(x,y0+.015,bw,Math.min(bd,d-.03),'fd');x+=bw+.002;k++;if(k%7===0)x+=.05+((k*3)%3)*.025}}
+     for(let i=0;i<n;i++){let x=x0+w*i/n+.015;const e=x0+w*(i+1)/n-.015;while(x<e-.02){const bw=Math.min(bk[k%bk.length],e-x),bd=d*(.62+((k*7)%5)*.05);g+=Rc(x,y0+.015,bw,Math.min(bd,d-.07),'fd');x+=bw+.002;k++;if(k%7===0)x+=.05+((k*3)%3)*.025}}
      break}
    case'chest':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+(w>1?Ln(0,y1-.03,0,y1):'')+Tx(Math.round(w*100),Math.min(.14,w*.3));break;
    case'cab':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+(w>=.3?Tx(Math.round(w*100),Math.min(.14,w*.45)):'');break;

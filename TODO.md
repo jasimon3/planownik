@@ -1,7 +1,7 @@
 # Planownik: lista zadań
 
-Wersja główna: 6.2 (17.12.2026), https://planownik.simon.vot.pl (pliki: index.html, app1.js, app2.js)
-Wersja testowa: https://planownik.simon.vot.pl/test/ (osobne dane, klucz `planownik.v2-test2`; obecnie = 6.2)
+Wersja główna: 6.3 (17.12.2026), https://planownik.simon.vot.pl (pliki: index.html, app1.js, app2.js)
+Wersja testowa: https://planownik.simon.vot.pl/test/ (osobne dane, klucz `planownik.v2-test2`; obecnie = 6.3). Na prośbę właściciela drobne zmiany mogą iść od razu do głównej.
 Aplikacja Android (APK): pakiet `pl.vot.simon.planownik.twa`, zbudowana w PWABuilder. Klucz podpisu przechowuje właściciel (nie w repozytorium).
 Synchronizacja: https://sync.simon.vot.pl/planownik_sync/sync.php (klucz tylko w pliku na serwerze i w aplikacjach)
 
@@ -34,3 +34,13 @@ Synchronizacja: https://sync.simon.vot.pl/planownik_sync/sync.php (klucz tylko w
 - [x] 6.1: rysowanie pokoi palcem; meble; pasek mebla na planie (wymiary, obrót, duplikuj obok); zamykanie paneli gestem; zakładka Wymiary
 - [x] Synchronizacja uruchomiona na sync.simon.vot.pl (16.12.2026); dokładniejsza diagnoza błędów połączenia
 - [x] 6.2: wnęki i wypusty przy ścianie (przeciąganie, zamiana na zwykłe ściany); elementy budowlane (ścianka działowa, słup, pion / szacht); pomiar ściany z oknem / drzwiami odcinkami z dalmierza
+- [x] 6.2: link przywracania synchronizacji (#sync=…), okno synchronizacji po utracie danych przeglądarki
+- [x] 6.3: wybór wielu mebli naraz (pola wyboru, liczba sztuk, wyszukiwarka); komody HEMNES 8 szuflad, LILLBERGET 3 i 6 szuflad; stoły bez przyciągania; krzesła o stałym rozmiarze (dłuższy stół = więcej krzeseł), biurko z krzesłem stałej wielkości
+
+## Pomysły do rozważenia
+
+- Odległość do ścian przy przeciąganiu mebla; wpisywanie odległości od ściany
+- Zaznaczanie i przesuwanie kilku mebli naraz
+- Strefa otwierania drzwi szaf / szuflad / zmywarki
+- Własny mebel (dowolny prostokąt z nazwą), ostatnio używane meble
+- Krótki samouczek przy pierwszym uruchomieniu

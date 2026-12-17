@@ -39,6 +39,16 @@ Synchronizacja: https://sync.simon.vot.pl/planownik_sync/sync.php (klucz tylko w
 
 - [x] 6.4: komody w Salonie, szafka RTV, regał (książki z góry), szafka nocna, biurko z laptopem i lampką; łazienka (szafka z umywalką 120×40, umywalka, WC ze stelażem, bidet, kabina 80×80, wanny); okna 1–3 skrzydłowe z linią otwarcia i wnęką okienną; pomiar dalmierzem do zaznaczonego pola; odległości mebla do ścian; strefy otwierania mebli; lista mebli bez wyszukiwarki; sw v9 (zawsze najnowsze pliki); kolejne: krzesło, telewizor na meblu, własny mebel, kabina półokrągła, 1–2 komory/umywalki, wyszukiwarka mebli, globalna wnęka okienna 20 cm, edycja okna po stuknięciu, drzwi balkonowe, parapet, widok 3D (przycisk „3D”, w trybie pokoju od razu ten pokój; sofa L, krzesła przy stołach, wanna i kabina narożna, ściany zewnętrzne grubsze o wnękę okienną); 3D w aplikacji (okrojona biblioteka Three.js w częściach v3d/, budowane przez tools/build_v3d.py, zapamiętywane przez service worker; części 8 i 12 wgrane ręcznie 17.12.2026); detale 3D: książki na regale, szuflady i uchwyty, szczelina drzwi PAX, poduszki i kołdra, poduchy sofy, blat szafek kuchennych; fotel biurowy; krzesła wsunięte i odsunięte z kolizją; szafki narożne 128 (lewa/prawa) i 88×88 ze zlewem; palniki, piekarnik, zlewy i umywalki 1–2 w 3D; kolumna prysznicowa z wyborem ściany; front regału w 2D
 
+## Gra „Wyścig RC” (osobny program)
+
+Osobny plik HTML (plan mieszkania i klucz w środku – tylko u właściciela, NIE w repozytorium). Silnik 3D pobierany z planownik.simon.vot.pl (v3d.js + v3d/). Rekordy i duchy: `gra.php` obok `sync.php` (z kluczem, NIE w repozytorium). Wersja w Planowniku (Plik → Wyścig RC, katalog `gra/`) zostaje jak jest.
+
+Zrobione (18.12.2026): 2 tory, 2 okrążenia, bramki na prawym pasie (tam i z powrotem osobno), buggy w skali ~1:24, kolory graczy (żółty, czerwony, zielony, niebieski), auto-drift przy szybkim skręcie + ręczny, pełne ściany i sufit za autem, kamera nie wchodzi w ściany, zapamiętane imiona, przejście do kuchni dodane w grze.
+
+Do zrobienia:
+- Kamera nisko (ok. 15 cm, tuż nad autkiem) jako trzeci widok
+- Krzesła na cienkich nóżkach (3D i kolizje) – tor może przebiegać między nogami krzeseł i za krzesłem biurowym (sypialnia, drugi pokój)
+
 ## Pomysły do rozważenia
 
 - Wpisywanie odległości mebla od ściany (odległości już się wyświetlają)

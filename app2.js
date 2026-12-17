@@ -1,4 +1,30 @@
 
+// ---------- strona główna: lista projektów ----------
+function thumb(p){const list=p.rooms.map(r=>({r}));if(!list.length)return'<svg></svg>';const b=bounds(list),bw=b[2]-b[0],bh=b[3]-b[1],pad=Math.max(bw,bh)*0.08+0.3,vb=[b[0]-pad,b[1]-pad,bw+2*pad,bh+2*pad];
+  const keep=P;P=p;const out=`<svg viewBox="${vb.join(' ')}" preserveAspectRatio="xMidYMid meet">${bands(list,p.wt)}${list.map(({r})=>roomSVG(r,{px:300/vb[2],fpx:10,mode:'flat',sel:null,selWall:-1,print:true,thumb:true},false)).join('')}</svg>`;P=keep;return out}
+function home(){const pl=[...S.projects].sort((a,b)=>(b.ts||0)-(a.ts||0));
+  $('#plist').innerHTML=pl.map(p=>{const a=p.rooms.reduce((s,r)=>s+geo(r).area,0),d=p.ts?new Date(p.ts).toLocaleString('pl-PL',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+    return`<div class="pc${p.id===P?.id?' cur':''}"><a class="th" data-open="${p.id}" title="Otwórz">${thumb(p)}</a><div class="bd"><h3>${esc(p.name)}</h3>
+    <div class="mt">${p.rooms.length} ${plural(p.rooms.length)} · ${fm(a)} m² · wys. ${fm(p.h)} m</div>${d?`<div class="mt">Zmieniono ${d}</div>`:''}${p.sample?'<div class="mt">Przykład</div>':''}</div>
+    <div class="bt2"><button class="open" data-open="${p.id}">Otwórz</button><button data-dup="${p.id}">Duplikuj</button><button data-delp="${p.id}" class="danger">Usuń</button></div></div>`}).join('')+
+    `<button class="pc new" id="pNew">+ Nowy projekt</button>`}
+function plural(n){return n===1?'pomieszczenie':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'pomieszczenia':'pomieszczeń'}
+function go(v,id){if(id){const p=S.projects.find(x=>x.id===id);if(p&&p!==P){P=p;undo=[];redo=[];selWall=0;mode='flat'}}
+  view=v;if(P){S.cur=P.id}persist(true);if(typeof sheet==='function')sheet('');document.body.classList.toggle('home',v==='home');$('#home').hidden=v!=='home';document.querySelector('main').hidden=v==='home';
+  if(v==='home')home();else{all();requestAnimationFrame(()=>{fit();draw()})}}
+$('#home').addEventListener('click',e=>{const t=e.target.closest('[data-open],[data-dup],[data-delp],#pNew');if(!t)return;
+  if(t.id==='pNew')return newProj();
+  if(t.dataset.open)return go('proj',t.dataset.open);
+  if(t.dataset.dup){const p=S.projects.find(x=>x.id===t.dataset.dup),c=JSON.parse(JSON.stringify(p));c.id=uid();c.name=p.name+' (kopia)';c.sample=false;c.ts=Date.now();S.projects.push(c);S.ts=Date.now();persist();home();return}
+  if(t.dataset.delp){const p=S.projects.find(x=>x.id===t.dataset.delp);if(!confirm(`Usunąć projekt „${p.name}” razem z całym planem? Tego nie da się cofnąć.`))return;
+    S.projects=S.projects.filter(x=>x!==p);if(!p.sample){S.deleted=S.deleted||{};S.deleted[p.id]=Date.now()}if(!S.projects.length){const n=sample();S.projects.push(n)}if(P===p){P=S.projects[0];undo=[];redo=[]}S.ts=Date.now();persist();home()}});
+function newProj(){$('#npN').value='Nowe mieszkanie';$('#npH').value=fm(P?.h||2.6);$('#npT').value=fm((P?.wt??0.12)*100,1).replace(/,0$/,'');$('#dNP').showModal();setTimeout(()=>$('#npN').select(),0)}
+$('#npC').onclick=()=>$('#dNP').close();
+$('#npGo').onclick=()=>{const h=pn($('#npH').value),t=pn($('#npT').value);const p={id:uid(),name:$('#npN').value.trim()||'Nowe mieszkanie',h:h>0?h:2.6,wt:t>=0?t/100:0.12,rooms:[],sel:null,ts:Date.now()};
+  S.projects.push(p);S.ts=Date.now();$('#dNP').close();go('proj',p.id);toast('Utworzono projekt. Dodaj pierwsze pomieszczenie.')};
+$('#bHome').onclick=()=>go('home');
+function setMode(m,doFit=true){mode=m;side();if(doFit)fit();draw()}
+
 // ---------- zdarzenia: lista, zakładki ----------
 $('#rlist').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;if(P.sel!==b.dataset.id){P.sel=b.dataset.id;selWall=0;save()}all();
   if(MOB.matches){sheet('');setMode('room');return}if(e.detail>=2)setMode('room');else if(mode==='room'){fit();draw()}});
@@ -477,9 +503,9 @@ $('#futbRot').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();cons
 $('#futbDel').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();h.r.furn=h.r.furn.filter(x=>x!==h.f);selFu=null;save();all()};
 $('#futbOk').onclick=()=>{selFu=null;all()};
 $('#futbDup').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();const c=dupFu(h.r,h.f);selFu=c.id;save();all()};
-$('#futbNb').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();if(catOf(h.f).t==='cabcor')h.f.cs=!h.f.cs;else h.f.nb=h.f.nb===2?1:2;save();all()};
+$('#futbNb').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();if(catOf(h.f).t==='cabcor'||catOf(h.f).t==='cabc88')h.f.cs=!h.f.cs;else h.f.nb=h.f.nb===2?1:2;save();all()};
 $('#futbL').onchange=e=>{const h=selFu&&findFu(selFu);if(!h)return;mark();h.f.lab=e.target.value.trim().slice(0,40);save();all()};
-$('#futbSide').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();h.f.side=h.f.side==='L'?'R':'L';save();all()};
+$('#futbSide').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();const t=catOf(h.f).t;if(t==='cabcor'||t==='cabc88')h.f.side=h.f.side==='R'?'L':'R';else h.f.side=h.f.side==='L'?'R':'L';save();all()};
 for(const[id,k]of[['#futbW','w'],['#futbD','d']])$(id).onchange=e=>{const h=selFu&&findFu(selFu),v=pn(e.target.value);if(!h||!(v>=5&&v<=1000))return futb();mark();setFuSize(h.f,k,v/100);clampFu(h.r,h.f);save();all()};
 // ---------- telefon: zamykanie paneli przeciągnięciem w dół ----------
 document.querySelectorAll('.grab').forEach(gb=>{const sh=gb.parentElement;let y0=null,dy=0;

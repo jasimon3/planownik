@@ -1,0 +1,215 @@
+// Planownik: widok 3D (wersja testowa). Wczytywany tylko po wybraniu „Widok 3D (test)” z menu Plik.
+// Biblioteka Three.js z CDN; po pierwszym wczytaniu service worker trzyma ją w pamięci, więc działa też bez sieci.
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
+
+// typowe wysokości mebli [m]
+const HT = {pax:2.36, bed:.45, sofa:.42, sofaL:.42, arm:.42, cab:.88, sink:.88, cabcor:.88, fridge:1.85, dw:.85, dwf:.85, wm:.85, wmb:.85,
+  chest:.96, night:.55, rtv:.5, shelf:1.8, desk:.75, dsq:.75, dround:.75, tsq:.45, tround:.45, chair:.9, tv:.72, wc:.4, bidet:.4,
+  basin:.85, vanity:.85, shower:2.0, showerq:2.0, bath:.56, bathc:.56, col:9, shaft:9, wallp:9, custom:.9};
+
+export function open3D(D) {
+  const H = D.H, T0 = D.t;
+  // ---------- okno na pełnym ekranie ----------
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;inset:0;z-index:1000;background:#eef0f3;touch-action:none;user-select:none';
+  box.innerHTML = `<div style="position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;z-index:2;font:14px system-ui,sans-serif">
+    <b style="background:#fff;padding:6px 10px;border-radius:8px;border:1px solid #ccd">Widok 3D · test</b>
+    <button data-a="cut" style="padding:8px 12px;border-radius:8px;border:1px solid #bbc;background:#fff">Obniż ściany</button>
+    <button data-a="top" style="padding:8px 12px;border-radius:8px;border:1px solid #bbc;background:#fff">Z góry</button>
+    <button data-a="reset" style="padding:8px 12px;border-radius:8px;border:1px solid #bbc;background:#fff">Widok ogólny</button>
+    <span style="flex:1"></span>
+    <button data-a="close" style="padding:8px 14px;border-radius:8px;border:1px solid #007bc0;background:#007bc0;color:#fff">Zamknij</button></div>
+    <div style="position:absolute;bottom:10px;left:10px;right:10px;text-align:center;font:12px system-ui,sans-serif;color:#667">Jeden palec: obracanie · dwa palce: przybliżanie i przesuwanie · mysz: lewy obrót, prawy przesuwanie, kółko przybliżenie</div>`;
+  document.body.appendChild(box);
+  const renderer = new THREE.WebGLRenderer({antialias: true});
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.localClippingEnabled = true;
+  box.appendChild(renderer.domElement);
+  renderer.domElement.style.cssText = 'display:block;width:100%;height:100%';
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xeef0f3);
+  const cam = new THREE.PerspectiveCamera(50, 1, 0.05, 500);
+
+  // ---------- materiały: jednolite, jasne, z ciemnymi krawędziami ----------
+  const clip = new THREE.Plane(new THREE.Vector3(0, -1, 0), 99);
+  const M = (c, o = {}) => new THREE.MeshStandardMaterial({color: c, roughness: .9, metalness: 0, clippingPlanes: [clip], ...o});
+  const mWall = M(0xf7f7f5), mFloor = M(0xe4e5e6, {side: THREE.DoubleSide}), mOut = M(0xc9ccc9, {side: THREE.DoubleSide}),
+    mFurn = M(0xffffff), mDark = M(0x4a4f57), mFrame = M(0xffffff),
+    mGlass = M(0xbcd6e6, {transparent: true, opacity: .35, depthWrite: false, side: THREE.DoubleSide});
+  const mEdge = new THREE.LineBasicMaterial({color: 0x6b7280, clippingPlanes: [clip]});
+  const grp = new THREE.Group(); scene.add(grp);
+
+  // prostopadłościan: środek (x, y, z), wymiary (sx, sy, sz), obrót wokół osi pionowej
+  function boxAt(x, y, z, sx, sy, sz, rotY, mat = mFurn, edges = true) {
+    if (sx <= 0 || sy <= 0 || sz <= 0) return null;
+    const g = new THREE.BoxGeometry(sx, sy, sz), m = new THREE.Mesh(g, mat);
+    m.position.set(x, y, z); m.rotation.y = rotY; m.castShadow = true; m.receiveShadow = true;
+    if (edges) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), mEdge));
+    grp.add(m); return m;
+  }
+  function cylAt(x, y, z, r, h, mat = mFurn) {
+    const g = new THREE.CylinderGeometry(r, r, h, 40), m = new THREE.Mesh(g, mat);
+    m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+    m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), mEdge)); grp.add(m); return m;
+  }
+
+  // ---------- podłogi ----------
+  for (const r of D.rooms) {
+    const sh = new THREE.Shape(r.floor.map(p => new THREE.Vector2(p[0], p[1])));
+    const g = new THREE.ShapeGeometry(sh); g.rotateX(Math.PI / 2);
+    const m = new THREE.Mesh(g, r.out ? mOut : mFloor); m.receiveShadow = true; grp.add(m);
+  }
+
+  // ---------- ściany z otworami ----------
+  // otwory innych pokoi leżące na tej samej ścianie (np. drzwi między pokojami) też wycinamy
+  for (const r of D.rooms) {
+    if (r.out) continue;
+    for (const e of r.edges) {
+      const ax = e.a[0], az = e.a[1], dx = e.b[0] - ax, dz = e.b[1] - az, len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len, nx = e.n[0], nz = e.n[1];
+      const maxNd = Math.max(0, ...e.ops.filter(o => o.t !== 'door').map(o => o.nd));
+      const t = Math.max(T0, maxNd + .08), rotY = Math.atan2(-uz, ux);
+      const holes = e.ops.map(o => ({s0: o.s0, s1: o.s1, lo: o.t === 'win' ? o.sl : 0, hi: Math.min(H, o.sl + o.ht)}));
+      for (const q of D.ops) {
+        const d0 = (q.p0[0] - ax) * nx + (q.p0[1] - az) * nz, d1 = (q.p1[0] - ax) * nx + (q.p1[1] - az) * nz;
+        if (!(d0 > .005 && d0 < t + .1 && Math.abs(d0 - d1) < .01)) continue;
+        let s0 = (q.p0[0] - ax) * ux + (q.p0[1] - az) * uz, s1 = (q.p1[0] - ax) * ux + (q.p1[1] - az) * uz;
+        if (s0 > s1) [s0, s1] = [s1, s0];
+        s0 = Math.max(0, s0); s1 = Math.min(len, s1); if (s1 - s0 > .05) holes.push({s0, s1, lo: q.lo, hi: Math.min(H, q.hi)});
+      }
+      holes.sort((p, q) => p.s0 - q.s0);
+      const seg = (s0, s1, y0, y1) => {
+        if (s1 - s0 < .002 || y1 - y0 < .002) return;
+        const m = (s0 + s1) / 2;
+        boxAt(ax + ux * m + nx * t / 2, (y0 + y1) / 2, az + uz * m + nz * t / 2, s1 - s0, y1 - y0, t, rotY, mWall);
+      };
+      let pos = 0;
+      for (const h of holes) {
+        if (h.s0 > pos) seg(pos, h.s0, 0, H);
+        const a = Math.max(pos, h.s0); if (h.s1 > a) { seg(a, h.s1, 0, h.lo); seg(a, h.s1, h.hi, H); }
+        pos = Math.max(pos, h.s1);
+      }
+      if (pos < len) seg(pos, len, 0, H);
+
+      // stolarka tylko dla otworów tego pokoju
+      for (const o of e.ops) {
+        const w = o.s1 - o.s0, y0 = o.t === 'win' ? o.sl : 0, y1 = Math.min(H, o.sl + o.ht), hgt = y1 - y0, mid = (o.s0 + o.s1) / 2;
+        if (o.t === 'door') {
+          // ościeżnica + skrzydło otwarte pod kątem prostym (zawias i kierunek jak na planie)
+          const dep = t / 2, F = .05;
+          boxAt(ax + ux * (o.s0 + F / 2) + nx * dep, hgt / 2, az + uz * (o.s0 + F / 2) + nz * dep, F, hgt, t, rotY, mFrame);
+          boxAt(ax + ux * (o.s1 - F / 2) + nx * dep, hgt / 2, az + uz * (o.s1 - F / 2) + nz * dep, F, hgt, t, rotY, mFrame);
+          boxAt(ax + ux * mid + nx * dep, hgt - F / 2, az + uz * mid + nz * dep, w, F, t, rotY, mFrame);
+          const hs = o.hg === 'R' ? o.s1 - F : o.s0 + F, lw = w - 2 * F, sgn = o.out ? 1 : -1, faceD = o.out ? t : 0;
+          const hx = ax + ux * hs + nx * faceD, hz = az + uz * hs + nz * faceD;
+          boxAt(hx + nx * sgn * lw / 2, (hgt - F) / 2, hz + nz * sgn * lw / 2, .04, hgt - F, lw, rotY, mFurn);
+          continue;
+        }
+        // okno / drzwi balkonowe: rama na głębokości wnęki, szyby, słupki między skrzydłami
+        const dep = Math.min(o.nd, t - .03) + .03, F = .06, cx = (s) => ax + ux * s + nx * dep, cz = (s) => az + uz * s + nz * dep;
+        boxAt(cx(o.s0 + F / 2), y0 + hgt / 2, cz(o.s0 + F / 2), F, hgt, .07, rotY, mFrame);
+        boxAt(cx(o.s1 - F / 2), y0 + hgt / 2, cz(o.s1 - F / 2), F, hgt, .07, rotY, mFrame);
+        boxAt(cx(mid), y0 + F / 2, cz(mid), w, F, .07, rotY, mFrame);
+        boxAt(cx(mid), y1 - F / 2, cz(mid), w, F, .07, rotY, mFrame);
+        for (let i = 1; i < o.sk; i++) { const s = o.s0 + w * i / o.sk; boxAt(cx(s), y0 + hgt / 2, cz(s), .07, hgt, .08, rotY, mFrame); }
+        const g = new THREE.Mesh(new THREE.PlaneGeometry(w - 2 * F, hgt - 2 * F), mGlass);
+        g.position.set(cx(mid), y0 + hgt / 2, cz(mid)); g.rotation.y = rotY; grp.add(g);
+        if (o.t === 'win' && o.nd > .03) boxAt(ax + ux * mid + nx * (dep / 2), y0 - .01, az + uz * mid + nz * (dep / 2), w + .04, .02, dep + .03, rotY, mFrame); // parapet
+      }
+    }
+  }
+
+  // ---------- meble (proste bryły) ----------
+  const furnBy = {};
+  for (const r of D.rooms) for (const f of r.furn) {
+    const a = f.rot * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), rotY = -a;
+    const P = (lx, lz) => [f.c[0] + lx * ca - lz * sa, f.c[1] + lx * sa + lz * ca];   // lokalnie: x = szerokość, z = głębokość (tył = -d/2)
+    const B = (lx, y, lz, sx, sy, sz, mat) => { const p = P(lx, lz); return boxAt(p[0], y, p[1], sx, sy, sz, rotY, mat); };
+    const w = f.w, d = f.d, h = Math.min(H, HT[f.t] || .8);
+    const base = f.t === 'tv' && f.host ? (HT[f.host] || .8) : 0;
+    switch (f.t) {
+      case 'bed': B(0, .2, .04, w, .4, d - .08); B(0, .5, -d / 2 + .04, w, 1.0, .08); break;
+      case 'sofa': case 'sofaL': case 'arm': B(0, .21, 0, w, .42, d); B(0, .4, -d / 2 + .1, w, .8, .2); break;
+      case 'dsq': B(0, .73, 0, w, .04, d); B(0, .36, 0, .08, .7, .08); break;
+      case 'dround': { const p = P(0, 0); const top = cylAt(p[0], .73, p[1], w / 2, .04); top.scale.z = d / w; cylAt(p[0], .36, p[1], .05, .7); break; }
+      case 'tsq': B(0, .42, 0, w, .05, d); B(0, .2, 0, w * .8, .35, d * .8); break;
+      case 'tround': { const p = P(0, 0); cylAt(p[0], .42, p[1], w / 2, .05); cylAt(p[0], .2, p[1], .06, .38); break; }
+      case 'desk': B(0, .73, 0, w, .04, d); B(-w / 2 + .03, .36, 0, .04, .7, d - .04); B(w / 2 - .03, .36, 0, .04, .7, d - .04);
+        B(0, .25, d / 2 + .12, .44, .05, .44); B(0, .62, d / 2 + .32, .44, .7, .04); break;
+      case 'chair': B(0, .45, 0, w, .05, d); B(0, .2, 0, w * .9, .4, d * .9); B(0, .7, -d / 2 + .02, w, .45, .04); break;
+      case 'tv': B(0, base + .36, -d / 2 + .05, w, .7, .04, mDark); B(0, base + .01, 0, w * .3, .02, d * .6); break;
+      case 'wc': B(0, .55, -d / 2 + .1, w, 1.1, .2); B(0, .4 - .1, .1, w * .7, .3, d - .3); break;
+      case 'shower': case 'showerq': {
+        B(0, .03, 0, w, .06, d);
+        const g = new THREE.Mesh(new THREE.BoxGeometry(w - .02, 1.9, d - .02), mGlass), p = P(0, 0);
+        g.position.set(p[0], 1.01, p[1]); g.rotation.y = rotY; grp.add(g); break; }
+      case 'vanity': B(0, .62, 0, w, .5, d); break;
+      case 'basin': B(0, .8, 0, w, .12, d); break;
+      case 'wallp': case 'col': case 'shaft': B(0, H / 2, 0, w, H, d, mWall); break;
+      case 'shelf': B(0, h / 2, 0, w, h, d); break;
+      default: B(0, base + h / 2, 0, w, h, d);
+    }
+  }
+
+  // ---------- światło ----------
+  const bb = new THREE.Box3().setFromObject(grp), ctr = bb.getCenter(new THREE.Vector3()), size = bb.getSize(new THREE.Vector3());
+  const R0 = Math.max(size.x, size.z, 3);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xb8bcc2, 1.9), new THREE.AmbientLight(0xffffff, .9));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.3);
+  sun.position.set(ctr.x - R0 * .6, R0 * 1.2, ctr.z - R0 * .9); sun.target.position.copy(ctr);
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  const sc = sun.shadow.camera; sc.left = sc.bottom = -R0; sc.right = sc.top = R0; sc.near = .1; sc.far = R0 * 4; sun.shadow.bias = -.0005;
+  scene.add(sun, sun.target);
+
+  // ---------- sterowanie kamerą (obrót, przybliżanie, przesuwanie) ----------
+  const tgt = ctr.clone(); tgt.y = 0;
+  let th = -Math.PI / 4, ph = .95, rad = R0 * 1.35, cut = false;
+  const place = () => { ph = Math.max(.05, Math.min(1.53, ph)); rad = Math.max(.8, Math.min(R0 * 5, rad));
+    cam.position.set(tgt.x + rad * Math.sin(ph) * Math.sin(th), tgt.y + rad * Math.cos(ph), tgt.z + rad * Math.sin(ph) * Math.cos(th)); cam.lookAt(tgt); };
+  // przesunięcie: palec w prawo przesuwa plan w prawo, w dół przybliża dalszą część
+  const pan = (dx, dy) => { const k = rad / renderer.domElement.clientHeight * 1.2;
+    tgt.x += (-Math.cos(th) * dx - Math.sin(th) * dy) * k; tgt.z += (Math.sin(th) * dx - Math.cos(th) * dy) * k; };
+  const pts = new Map(); let last = null, btn = 0;
+  const cv = renderer.domElement;
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); btn = e.button; last = null; });
+  const up = e => { pts.delete(e.pointerId); last = null; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return; const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 1) {
+      const dx = e.clientX - prev[0], dy = e.clientY - prev[1];
+      if (btn === 2 || e.shiftKey) pan(dx, dy); else { th -= dx * .006; ph -= dy * .006; }
+    } else if (pts.size === 2) {
+      const [p, q] = [...pts.values()], dist = Math.hypot(p[0] - q[0], p[1] - q[1]), mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+      if (last) { rad *= last.dist / dist; pan(mid[0] - last.mid[0], mid[1] - last.mid[1]); }
+      last = {dist, mid};
+    }
+    place(); draw();
+  });
+  cv.addEventListener('wheel', e => { e.preventDefault(); rad *= Math.exp(e.deltaY * .0012); place(); draw(); }, {passive: false});
+
+  // ---------- przyciski ----------
+  const reset = () => { tgt.copy(ctr); tgt.y = 0; th = -Math.PI / 4; ph = .95; rad = R0 * 1.35; place(); draw(); };
+  box.addEventListener('click', e => {
+    const a = e.target.dataset && e.target.dataset.a; if (!a) return;
+    if (a === 'close') { close(); return; }
+    if (a === 'cut') { cut = !cut; clip.constant = cut ? 1.1 : 99; e.target.textContent = cut ? 'Pełne ściany' : 'Obniż ściany'; draw(); }
+    if (a === 'top') { th = 0; ph = .05; rad = R0 * 1.4; tgt.copy(ctr); tgt.y = 0; place(); draw(); }
+    if (a === 'reset') reset();
+  });
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  addEventListener('keydown', onKey);
+
+  function resize() { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); draw(); }
+  let raf = 0;
+  function draw() { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; renderer.render(scene, cam); }); }
+  const ro = new ResizeObserver(resize); ro.observe(box);
+  function close() {
+    ro.disconnect(); removeEventListener('keydown', onKey); cancelAnimationFrame(raf);
+    scene.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+    renderer.dispose(); box.remove();
+  }
+  place(); resize();
+}

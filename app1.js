@@ -189,6 +189,7 @@ const CAT=[
  {g:'Salon',k:'ctsq',n:'Stolik kawowy kwadratowy',w:.7,d:.7,t:'tsq'},
  {g:'Salon',k:'ctr',n:'Stolik kawowy okrągły',w:.7,d:.7,t:'tround'},
  {g:'Salon',k:'hemnes8',n:'Komoda HEMNES 8 szuflad 160×50',w:1.6,d:.5,t:'chest'},
+ {g:'Salon',k:'malm4',n:'Komoda MALM 4 szuflady 80×48',w:.8,d:.48,t:'chest'},
  {g:'Salon',k:'lillb3',n:'Komoda LILLBERGET 3 szuflady 70×43',w:.7,d:.43,t:'chest'},
  {g:'Salon',k:'lillb6',n:'Komoda LILLBERGET 6 szuflad 140×43',w:1.4,d:.43,t:'chest'},
  {g:'Salon',k:'rtv',n:'Szafka RTV',w:1.2,d:.4,t:'rtv'},

@@ -221,7 +221,21 @@ export function open3D(D) {
           const t = .018, y0 = .06, y1 = h - t;
           B(-w / 2 + t / 2, h / 2, 0, t, h, d); B(w / 2 - t / 2, h / 2, 0, t, h, d); B(0, h - t / 2, 0, w, t, d); B(0, y0 - t / 2, 0, w - 2 * t, t, d); B(0, y0 / 2 - t / 2, d / 2 - .03, w - 2 * t, y0 - t, .02);
           B(0, h / 2, -d / 2 + .005, w - 2 * t, h - .02, .01);
-          for (let i = 1; i <= 5; i++) B(0, y0 + (y1 - y0) * i / 6, .005, w - 2 * t, t, d - .03);
+          // wnętrze (f.inr): 0 = 5 półek, 1 = półka + drążek + półka + 4 szuflady, 2 = półka + 2 drążki + kosz, 3 = 3 półki + półka + 4 szuflady
+          const iw = w - 2 * t, k = h / 2.36, shelf = y => B(0, y * k, .005, iw, t, d - .03);
+          const rod = y => { const q = P(0, 0), m = cylAt(q[0], y * k, q[1], .012, iw, mDark); m.rotation.order = 'YXZ'; m.rotation.y = rotY; m.rotation.z = Math.PI / 2; };
+          const drw = (a, b, n) => { for (let i = 0; i < n; i++) { const fa = (a + (b - a) * i / n) * k, fb = (a + (b - a) * (i + 1) / n) * k - .008;
+            B(0, (fa + fb) / 2, d / 2 - .03, iw - .01, fb - fa, .018); B(0, fb - .02, d / 2 - .02, iw * .5, .006, .004, mSeam); } };
+          const basket = (a, b) => { const ya = a * k, yb = b * k, bw = iw - .04, bd = d - .08;
+            B(0, ya + .01, 0, bw, .01, bd, mSeam); for (let j = 1; j < 8; j++) B(-bw / 2 + bw * j / 8, ya + .016, 0, .004, .004, bd, mDark);   // dno z prętów
+            for (const sz of [-1, 1]) B(0, (ya + yb) / 2, sz * bd / 2, bw, yb - ya, .006, mGlassF);
+            for (const sx of [-1, 1]) { B(sx * bw / 2, (ya + yb) / 2, 0, .006, yb - ya, bd, mGlassF); B(sx * (bw / 2 + .006), ya + .03, 0, .008, .02, bd, mDark); }   // boki + prowadnice
+            B(0, yb, bd / 2, bw, .012, .012, mDark); };
+          const inr = f.inr | 0;
+          if (inr === 1) { shelf(1.96); rod(1.9); shelf(.89); drw(.08, .87, 4); }
+          else if (inr === 2) { shelf(2.04); rod(1.97); rod(1.08); basket(.12, .36); }
+          else if (inr === 3) { shelf(2.0); shelf(1.64); shelf(1.3); shelf(.94); drw(.08, .92, 4); }
+          else for (let i = 1; i <= 5; i++) B(0, y0 + (y1 - y0) * i / 6, .005, iw, t, d - .03);
           break; }
         // uchwyt: cienka czarna rurka; długość i wysokość jak wgłębienie środkowego pola BERGSBO na drzwiach 50
         const H0 = .03, H1 = h - .02, rows = Math.max(1, Math.round((H1 - H0 - .065) / (.5 - .004 - .13 + .065))), phs = (H1 - H0 - (rows + 1) * .065) / rows,

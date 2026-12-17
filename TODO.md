@@ -47,5 +47,5 @@ Synchronizacja: https://sync.simon.vot.pl/planownik_sync/sync.php (klucz tylko w
 - Krótki samouczek przy pierwszym uruchomieniu
 - Drzwi bezpośrednio na ścianie wnęki (teraz: „Zamień na zwykłe ściany” i drzwi na nowej ścianie)
 - Ponowne złączenie rozbitych ścian w wnękę (teraz tylko Cofnij)
-- Widok 3D: wgrać ręcznie v3d/part8.js i v3d/part12.js (narzędzie do wgrywania je blokuje – fałszywy alarm „dane dostępowe”); do tego czasu 3D wczytuje się zapasowo z internetu
+- Widok 3D: wgrać ręcznie v3d/part8.js i v3d/part12.js biblioteki (wersja f48b020c75; narzędzie do wgrywania je blokuje – fałszywy alarm „dane dostępowe”); do tego czasu biblioteka wczytuje się zapasowo z internetu. Kod 3D (v3d.js) jest osobno, więc jego zmiany nie wymagają ponownego wgrywania części
 - Spacer po mieszkaniu w 3D (joystick + rozglądanie się palcem)

@@ -129,10 +129,9 @@ function roomSVG(r,o,local){
     const ux=(q[0]-p[0])/L0,uy=(q[1]-p[1])/L0,a=[p[0]+ux*op.o,p[1]+uy*op.o],b=[p[0]+ux*(op.o+op.wd),p[1]+uy*(op.o+op.wd)];
     const nx=-uy*g.sgn,ny=ux*g.sgn; // do środka
     s+=`<line class="og" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;
-    if(op.t==='win'&&op.nd>0){const k=-Math.min(op.nd,.6),A=[a[0]+nx*k,a[1]+ny*k],B=[b[0]+nx*k,b[1]+ny*k],d=0.05;
-      s+=`<polygon class="fl" points="${a.join(',')} ${b.join(',')} ${B.join(',')} ${A.join(',')}"/><line class="w" x1="${a[0]}" y1="${a[1]}" x2="${A[0]}" y2="${A[1]}"/><line class="w" x1="${b[0]}" y1="${b[1]}" x2="${B[0]}" y2="${B[1]}"/>`;
-      s+=`<line class="wi" x1="${A[0]+nx*d}" y1="${A[1]+ny*d}" x2="${B[0]+nx*d}" y2="${B[1]+ny*d}"/><line class="wi" x1="${A[0]-nx*d}" y1="${A[1]-ny*d}" x2="${B[0]-nx*d}" y2="${B[1]-ny*d}"/>`}
-    else if(op.t==='win'){const d=0.05;s+=`<line class="wi" x1="${a[0]+nx*d}" y1="${a[1]+ny*d}" x2="${b[0]+nx*d}" y2="${b[1]+ny*d}"/><line class="wi" x1="${a[0]-nx*d}" y1="${a[1]-ny*d}" x2="${b[0]-nx*d}" y2="${b[1]-ny*d}"/>`}
+    if(op.t==='win'){let A=a,B=b;if(op.nd>0){const k=-Math.min(op.nd,.6);A=[a[0]+nx*k,a[1]+ny*k];B=[b[0]+nx*k,b[1]+ny*k];
+        s+=`<polygon class="fl" points="${a.join(',')} ${b.join(',')} ${B.join(',')} ${A.join(',')}"/><line class="w" x1="${a[0]}" y1="${a[1]}" x2="${A[0]}" y2="${A[1]}"/><line class="w" x1="${b[0]}" y1="${b[1]}" x2="${B[0]}" y2="${B[1]}"/>`}
+      s+=winSym(A,ux,uy,nx,ny,op.wd,op.sk||1)}
     else{const rgt=g.sgn>0?b:a,lft=g.sgn>0?a:b,H=op.hg==='R'?rgt:lft,Ee=op.hg==='R'?lft:rgt,k=op.out?-1:1,
       lf=[H[0]+nx*op.wd*k,H[1]+ny*op.wd*k],lx=lf[0]-H[0],ly=lf[1]-H[1],ex=Ee[0]-H[0],ey=Ee[1]-H[1],cr=lx*ey-ly*ex;
       const dp=`M${H[0]} ${H[1]}L${lf[0]} ${lf[1]}A${op.wd} ${op.wd} 0 0 ${cr>0?1:0} ${Ee[0]} ${Ee[1]}`;
@@ -209,6 +208,13 @@ const CAT=[
  {g:'Kuchnia METOD (dolne)',k:'dw',n:'Zmywarka w zabudowie 60',w:.6,d:.6,t:'dw'},
  {g:'Kuchnia METOD (dolne)',k:'dw45',n:'Zmywarka w zabudowie 45',w:.45,d:.6,t:'dw'},
  {g:'Kuchnia METOD (dolne)',k:'wmb',n:'Pralka w zabudowie 60',w:.6,d:.6,t:'wmb'},
+ {g:'Łazienka',k:'vanity',n:'Szafka z umywalką 120×40',w:1.2,d:.4,t:'vanity'},
+ {g:'Łazienka',k:'basin',n:'Umywalka 60',w:.6,d:.45,t:'basin'},
+ {g:'Łazienka',k:'wc',n:'Muszla klozetowa',w:.38,d:.6,t:'wc'},
+ {g:'Łazienka',k:'bidet',n:'Bidet',w:.38,d:.55,t:'bidet'},
+ {g:'Łazienka',k:'shower',n:'Kabina prysznicowa 80×80',w:.8,d:.8,t:'shower'},
+ {g:'Łazienka',k:'bath',n:'Wanna 170×75',w:1.7,d:.75,t:'bath'},
+ {g:'Łazienka',k:'bathc',n:'Wanna narożna 140×140',w:1.4,d:1.4,t:'bathc'},
  {g:'AGD',k:'wm',n:'Pralka wolnostojąca',w:.6,d:.6,t:'wm'},
  {g:'AGD',k:'dwf',n:'Zmywarka wolnostojąca 60',w:.6,d:.6,t:'dwf'},
  {g:'AGD',k:'dwf45',n:'Zmywarka wolnostojąca 45',w:.45,d:.6,t:'dwf'},
@@ -265,8 +271,19 @@ function furnSVG(f,r,local,o){const c=catOf(f),T=tf(r,local),p=T([f.x,f.y]),ang=
      g+=Rc(lx-lw/2,ly-lh/2,lw,lh*.4,'fd',.01)+Rc(lx-lw/2,ly-lh/2+lh*.45,lw,lh*.55,'fd',.01)+Rc(lx-lw*.18,ly+lh*.3,lw*.36,lh*.14,'fd',.005)
        +Ci(px,py,lr,'fd')+Ci(px,py,lr*.35,'fd')+Ln(px,py+lr,px,py+lr*1.5);break}
    case'night':{const lr=Math.min(.08,w*.18);g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+Ci(0,(y0+y1)/2-.02,lr,'fd')+Ci(0,(y0+y1)/2-.02,lr*.35,'fd');break}
+   case'vanity':{const bx=x0+w*.42,bw=Math.min(.5,w*.4),bd=d*.55,cy=y0+d*.5;g=Rc(x0,y0,w,d,'fb',.02)+`<ellipse class="fd" cx="${bx}" cy="${cy}" rx="${bw/2}" ry="${bd/2}"/>`+Ci(bx,cy,.012,'fd')+Ln(bx,y0+.03,bx,y0+.07)+Ln(bx-.025,y0+.03,bx+.025,y0+.03);break}
+   case'basin':{const r0=Math.min(w,d)*.2;g=`<path class="fb" d="M${x0} ${y0}L${x1} ${y0}L${x1} ${y1-r0}Q${x1} ${y1} ${x1-r0} ${y1}L${x0+r0} ${y1}Q${x0} ${y1} ${x0} ${y1-r0}Z"/><ellipse class="fd" cx="0" cy="${y0+d*.58}" rx="${w*.36}" ry="${d*.3}"/>`+Ci(0,y0+d*.58,.012,'fd')+Ci(0,y0+.05,.015,'fd');break}
+   case'wc':{const th=Math.min(.18,d*.3);g=Rc(x0,y0,w,th,'fb',.03)+Ci(0,y0+th/2,.012,'fd')+`<ellipse class="fb" cx="0" cy="${y0+th+(d-th)/2}" rx="${w*.42}" ry="${(d-th)/2}"/>`;break}
+   case'bidet':g=`<path class="fb" d="M${x0} ${y0}L${x1} ${y0}L${x1} ${y1-w/2}A${w/2} ${w/2} 0 0 1 ${x0} ${y1-w/2}Z"/><path class="fd" d="M${x0+.06} ${y0+.07}L${x1-.06} ${y0+.07}L${x1-.06} ${y1-w/2}A${w/2-.06} ${w/2-.06} 0 0 1 ${x0+.06} ${y1-w/2}Z"/>`+Ci(0,y0+.035,.012,'fd')+Ci(0,y1-w/2,.012,'fd');break;
+   case'shower':g=Rc(x0,y0,w,d,'fb',.03)+Rc(x0+.04,y0+.04,w-.08,d-.08,'fd',.02)+Ci(x0+.14,y0+.14,.025,'fd');break;
+   case'bath':g=Rc(x0,y0,w,d,'fb',.04)+Rc(x0+.06,y0+.06,w-.12,d-.12,'fd',.08)+Ln(x0+.1,-.06,x0+.1,.06)+Ln(x0+.1,0,x0+.16,0)+Ci(x0+.28,0,.02,'fd');break;
+   case'bathc':{const i=.07;g=`<path class="fb" d="M${x0} ${y0}L${x1} ${y0}L${x1} ${y1}A${w} ${d} 0 0 1 ${x0} ${y0}Z"/><path class="fd" d="M${x0+i*1.8} ${y0+i}L${x1-i} ${y0+i}L${x1-i} ${y1-i*1.8}A${w-i*1.5} ${d-i*1.5} 0 0 1 ${x0+i*1.8} ${y0+i}Z"/>`+Ln(x1-.08,y0+.12,x1-.08,y0+.2)+`<ellipse class="fd" cx="${x1-.2}" cy="${y0+d*.45}" rx=".04" ry=".02"/>`;break}
    case'rtv':{const tw=Math.min(w*.8,1.4),sz=Math.min(.13,d*.32,w*.18);g=Rc(x0,y0,w,d)+Rc(-tw/2,y0+.04,tw,.05,'fwall',.01)+Ln(-.12,y0+.09,-.12,y0+.13)+Ln(.12,y0+.09,.12,y0+.13)+Tx('RTV',sz,(y1+y0+.13)/2);break}
-   case'shelf':{const n=Math.max(1,Math.round(w/.4));g=Rc(x0,y0,w,d);for(let i=1;i<n;i++){const xx=x0+w*i/n;g+=Ln(xx,y0,xx,y1)}g+=Ln(x0,y0,x1,y1)+Ln(x1,y0,x0,y1);break}
+   case'shelf':{// regał widziany z góry: rama, słupki co ok. 80 cm, grzbiety książek o różnej grubości
+     g=Rc(x0,y0,w,d);const n=Math.max(1,Math.round(w/.8)),bk=[.03,.022,.035,.026,.04,.02,.03,.028,.024,.036,.018,.032];let k=0;
+     for(let i=1;i<n;i++){const xx=x0+w*i/n;g+=Ln(xx,y0,xx,y1)}
+     for(let i=0;i<n;i++){let x=x0+w*i/n+.015;const e=x0+w*(i+1)/n-.015;while(x<e-.02){const bw=Math.min(bk[k%bk.length],e-x),bd=d*(.62+((k*7)%5)*.05);g+=Rc(x,y0+.015,bw,Math.min(bd,d-.03),'fd');x+=bw+.002;k++;if(k%9===4)x+=.035}}
+     break}
    case'chest':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+(w>1?Ln(0,y1-.03,0,y1):'')+Tx(Math.round(w*100),Math.min(.14,w*.3));break;
    case'cab':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+(w>=.3?Tx(Math.round(w*100),Math.min(.14,w*.45)):'');break;
    case'cabcor':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+`<path class="fd" d="M${x0+.6} ${y0}V${y1}M${x0} ${y0}L${x0+.6} ${y1}"/>`+Tx('128',.14,0);break;
@@ -293,7 +310,7 @@ function fuZone(t,w,d){
   if(t==='cab'||t==='sink'||t==='cabcor')return{z:.55};
   if(t==='dw'||t==='dwf')return{z:Math.max(.5,d)};
   if(t==='wm'||t==='wmb')return{z:.55};
-  if(t==='chest'||t==='night'||t==='rtv')return{z:Math.max(.35,Math.min(.55,d*.9))};
+  if(t==='chest'||t==='night'||t==='rtv'||t==='vanity')return{z:Math.max(.35,Math.min(.55,d*.9))};
   return null}
 function zoneBad(r,f,zn){const a=(f.rot||0)*Math.PI/180,c=Math.cos(a),sn=Math.sin(a),T=(x,y)=>[f.x+x*c-y*sn,f.y+x*sn+y*c],y1=f.d/2,z=zn.z,
     pts=[T(-f.w/2,y1+z),T(f.w/2,y1+z),T(-f.w/2,y1+.01),T(f.w/2,y1+.01),T(0,y1+z)],poly=nxOutline(r);
@@ -311,6 +328,13 @@ function fuDims(r,f,T,fs){const b=fuBox(f);if(!b.ax)return'';const poly=nxOutlin
   for(const[p,dx,dy]of[[[b.x0,my],-1,0],[[b.x1,my],1,0],[[mx,b.y0],0,-1],[[mx,b.y1],0,1]]){const t=cast(p,dx,dy);if(!(t<20)||t<.005)continue;
     const q=[p[0]+dx*t,p[1]+dy*t],A=T(p),B=T(q),M=T([(p[0]+q[0])/2,(p[1]+q[1])/2]);
     s+=`<line class="fdl" x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}"/><text class="fdt" font-size="${fs}" stroke-width="${fs*.35}" x="${M[0]}" y="${M[1]}" text-anchor="middle" dominant-baseline="middle">${Math.round(t*100)}</text>`}
+  return s}
+// symbol okna jak na rysunku technicznym: rama, szyba w każdym skrzydle, słupki między skrzydłami
+function winSym(A,ux,uy,nx,ny,L,sk){const P=(t,q)=>[A[0]+ux*t+nx*q,A[1]+uy*t+ny*q],poly=(c,pts)=>`<polygon class="${c}" points="${pts.map(p=>p.join(',')).join(' ')}"/>`,
+    ln=(t0,q0,t1,q1)=>{const p=P(t0,q0),q=P(t1,q1);return`<line class="wf" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}"/>`},F=.065,m=Math.min(.07,L*.08);
+  let s=ln(0,F,L,F)+ln(0,-F,L,-F)+ln(0,-F,0,F)+ln(L,-F,L,F);sk=Math.max(1,Math.min(3,sk|0));
+  for(let i=0;i<sk;i++){const t0=L*i/sk+(i?m/2:0)+.03,t1=L*(i+1)/sk-(i<sk-1?m/2:0)-.03;if(t1>t0)s+=poly('wg',[P(t0,-.022),P(t1,-.022),P(t1,.022),P(t0,.022)])}
+  for(let i=1;i<sk;i++){const t=L*i/sk;s+=poly('wm2',[P(t-m/2,-F),P(t+m/2,-F),P(t+m/2,F),P(t-m/2,F)])}
   return s}
 function findFu(id){for(const r of P.rooms)for(const f of r.furn||[])if(f.id===id)return{r,f};return null}
 const NOSNAP=new Set(['tsq','tround','dsq','dround']);
@@ -398,7 +422,7 @@ function ed(){
   ${r.open.map((o,j)=>`<tr><td><select data-oj="${j}" data-k="w">${r.walls.map((_,i)=>`<option value="${i}" ${i===o.w?'selected':''}>${L(i)}</option>`).join('')}</select></td>
   <td><select data-oj="${j}" data-k="t"><option value="door" ${o.t==='door'?'selected':''}>Drzwi</option><option value="win" ${o.t==='win'?'selected':''}>Okno</option></select></td>
   <td><input data-oj="${j}" data-k="o" value="${fm(o.o)}" inputmode="decimal"></td><td><input data-oj="${j}" data-k="wd" value="${fm(o.wd)}" inputmode="decimal"></td><td><input data-oj="${j}" data-k="ht" value="${fm(o.ht)}" inputmode="decimal"></td>
-  <td><button class="x" data-do="${j}" title="Usuń">×</button></td></tr>${o.t==='door'?`<tr class="sub"><td></td><td colspan="5"><div class="row"><select data-oj="${j}" data-k="hg" aria-label="Zawias"><option value="L" ${o.hg!=='R'?'selected':''}>Zawias z lewej</option><option value="R" ${o.hg==='R'?'selected':''}>Zawias z prawej</option></select><select data-oj="${j}" data-k="out" aria-label="Kierunek"><option value="0" ${!o.out?'selected':''}>Do środka</option><option value="1" ${o.out?'selected':''}>Na zewnątrz</option></select></div></td></tr>`:`<tr class="sub"><td></td><td colspan="5"><div class="row" style="align-items:center;gap:8px;font-size:13px"><span class="mut">Wnęka okienna, głęb. [m]</span><input data-oj="${j}" data-k="nd" value="${fm(o.nd||0)}" inputmode="decimal" style="width:80px"><span class="mut">0 = brak</span></div></td></tr>`}`).join('')}</tbody></table>
+  <td><button class="x" data-do="${j}" title="Usuń">×</button></td></tr>${o.t==='door'?`<tr class="sub"><td></td><td colspan="5"><div class="row"><select data-oj="${j}" data-k="hg" aria-label="Zawias"><option value="L" ${o.hg!=='R'?'selected':''}>Zawias z lewej</option><option value="R" ${o.hg==='R'?'selected':''}>Zawias z prawej</option></select><select data-oj="${j}" data-k="out" aria-label="Kierunek"><option value="0" ${!o.out?'selected':''}>Do środka</option><option value="1" ${o.out?'selected':''}>Na zewnątrz</option></select></div></td></tr>`:`<tr class="sub"><td></td><td colspan="5"><div class="row" style="align-items:center;gap:8px;font-size:13px"><select data-oj="${j}" data-k="sk" aria-label="Skrzydła"><option value="1" ${(o.sk||1)==1?'selected':''}>1 skrzydło</option><option value="2" ${o.sk==2?'selected':''}>2 skrzydła</option><option value="3" ${o.sk==3?'selected':''}>3 skrzydła</option></select><span class="mut">Wnęka, głęb. [m]</span><input data-oj="${j}" data-k="nd" value="${fm(o.nd||0)}" inputmode="decimal" style="width:80px"><span class="mut">0 = brak</span></div></td></tr>`}`).join('')}</tbody></table>
   <p class="mut" style="font-size:12px;margin:4px 0 0">Drzwi i okna możesz przesuwać myszką na planie. Lewa i prawa strona: patrząc z wnętrza pokoju na ścianę.</p>`:'<p class="mut" style="margin:4px 0">Brak.</p>'}
   <div class="row" style="margin-top:6px"><button id="bDoor">+ Drzwi</button><button id="bWin">+ Okno</button></div></div>
   <div><h3>Meble <span class="mut">przesuwasz je na planie, obracasz przyciskiem</span></h3>
@@ -436,21 +460,3 @@ function setMode(m,doFit=true){mode=m;side();if(doFit)fit();draw()}
 // ---------- zdarzenia: lista, zakładki ----------
 $('#rlist').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;if(P.sel!==b.dataset.id){P.sel=b.dataset.id;selWall=0;save()}all();
   if(MOB.matches){sheet('');setMode('room');return}if(e.detail>=2)setMode('room');else if(mode==='room'){fit();draw()}});
-// ---------- telefon: panele wysuwane od dołu ----------
-const MOB=matchMedia('(max-width:820px)');
-function sheet(n){const was=document.querySelector('#side.open,#ed.open')?.id||'';if(was!==n)setTimeout(()=>{fit();draw()},260);$('#side').classList.toggle('open',n==='side');$('#ed').classList.toggle('open',n==='ed');document.querySelectorAll('#mnav [data-sh]').forEach(b=>b.classList.toggle('on',b.dataset.sh===n))}
-$('#mnav').addEventListener('click',e=>{const b=e.target.closest('[data-sh]');if(!b)return;const n=b.dataset.sh;sheet(b.classList.contains('on')&&n?'':n)});
-$('#bBt2').onclick=()=>{sheet('');serConnect()};
-$('#bBt3').onclick=()=>serConnect();
-$('#bPrint2').onclick=()=>{$('.menu').open=false;$('#bPrint').click()};
-document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setMode(b.dataset.v));
-$('#bFit').onclick=()=>{fit();draw()};
-$('#pname').onchange=e=>{mark();P.name=e.target.value.trim()||'Mieszkanie';save()};
-$('#pH').onchange=e=>{const v=pn(e.target.value);if(!(v>0))return side();mark();P.h=v;save();all()};
-$('#pT').onchange=e=>{const v=pn(e.target.value);if(!(v>=0&&v<100))return side();mark();P.wt=v/100;save();all()};
-$('#bAddOut').onclick=()=>addRoom(true);
-$('#bAdd').onclick=()=>addRoom(false);
-function addRoom(out){mark();const b=bounds(listFor('flat'));const r={id:uid(),name:out?'Balkon':'Pokój '+(P.rooms.length+1),x:b?b[2]+0.5:0,y:b?b[1]:0,rot:0,walls:out?rect(3,1.5):rect(4,3),link:true,open:[]};if(out)r.kind='out';
-  P.rooms.push(r);P.sel=r.id;selWall=0;save();all();setMode('room');if(MOB.matches)sheet('ed');setTimeout(()=>{const i=document.querySelector('.wl');i&&i.select()},MOB.matches?250:0)};
-$('#bUndo').onclick=()=>{if(!undo.length)return toast('Nic do cofnięcia');redo.push(JSON.stringify(P));restore(undo.pop())};
-$('#bRedo').onclick=()=>{if(!redo.length)return;undo.push(JSON.stringify(P));restore(redo.pop())};

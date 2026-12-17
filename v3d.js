@@ -4,7 +4,7 @@ const THREE = globalThis.__THREE;
 
 // typowe wysokości mebli [m]
 const HT = {pax:2.36, bed:.45, sofa:.42, sofaL:.42, arm:.42, cab:.88, sink:.88, cabcor:.88, cabc88:.88, hob:.88, top:.88, fridge:1.85, dw:.88, dwf:.85, wm:.85, wmb:.88,
-  chest:.96, night:.55, rtv:.5, shelf:1.8, desk:.75, dsq:.75, dround:.75, tsq:.45, tround:.45, chair:.9, tv:.72, wc:.4, bidet:.4,
+  chest:.96, cart:.84, night:.55, rtv:.5, shelf:1.8, desk:.75, dsq:.75, dround:.75, tsq:.45, tround:.45, chair:.9, tv:.72, wc:.4, bidet:.4,
   basin:.85, vanity:.85, shower:2.0, showerq:2.0, bath:.56, bathc:.56, col:9, shaft:9, wallp:9, custom:.9};
 
 export function open3D(D) {
@@ -264,6 +264,23 @@ export function open3D(D) {
         B(0, h + .015, -d / 2 + a / 2, w, .03, a + .01, mSoft); B(sx * (-w / 2 + a / 2), h + .015, (z1 + d / 2) / 2, a + .01, .03, d / 2 - z1, mSoft);
         B(sx * (-w / 2 + a + .06), h - .1, z1 + .012, .015, .14, .02, mSeam); B(sx * (-w / 2 + a + .012), h - .1, z1 + .06, .02, .14, .015, mSeam);   // uchwyty drzwi przy narożniku
         if (f.cs) { const cx = sx * (-w / 2 + .36), cz = -d / 2 + .36; bowl(cx, cz, .36, .32, top); tap(sx * (-w / 2 + .14), -d / 2 + .1, top); }
+        break; }
+      case 'cart': { // wózek kuchenny: kółka, rama, drewniany blat; z lewej 3 zamknięte szuflady (fronty z pionowych desek, uchwyt), z prawej 2 półki z listewek i koszyk
+        const p = .03, y0 = .08, yt = h - .04, dv = -w / 2 + w * .57, zf = d / 2 - p / 2;
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const q = P(sx * (w / 2 - .035), sz * (d / 2 - .035)); cylAt(q[0], .035, q[1], .03, .03, mDark); B(sx * (w / 2 - p / 2), (y0 + yt) / 2, sz * (d / 2 - p / 2), p, yt - y0, p); }
+        B(0, h - .02, 0, w + .02, .04, d + .02, mSoft);   // blat
+        for (const sz of [-1, 1]) B(dv, (y0 + yt) / 2, sz * (d / 2 - p / 2), p, yt - y0, p);   // słupek między szufladami a półkami
+        B(0, y0 + .015, 0, w - .02, .03, d - .02);   // dolna rama
+        const xa = -w / 2 + p, xb = dv - p / 2, fh = (yt - y0 - .02) / 3;
+        B((xa + xb) / 2, (y0 + yt) / 2, -.005, xb - xa, yt - y0, d - .05);   // skrzynia szuflad
+        for (let i = 0; i < 3; i++) { const a = y0 + .02 + i * fh, b = a + fh - .008, cx = (xa + xb) / 2;
+          B(cx, (a + b) / 2, d / 2 - .01, xb - xa - .006, b - a, .018);   // front szuflady, równo z ramą
+          for (let k = 1; k < 5; k++) B(xa + (xb - xa) * k / 5, (a + b) / 2 - .01, d / 2 + .0005, .004, (b - a) * .72, .002, mSeam);   // pionowe deski
+          B(cx, b - .045, d / 2 + .015, (xb - xa) * .42, .014, .02, mSeam); }   // uchwyt
+        const sa = dv + p / 2, sb = w / 2 - p, sw = sb - sa;
+        for (const y of [yt - .24, yt - .5]) for (let k = 0; k < 5; k++) B((sa + sb) / 2, y, -d / 2 + p + (d - 2 * p) * (k + .5) / 5, sw, .015, (d - 2 * p) / 5 - .012);   // półki z listewek
+        B((sa + sb) / 2, y0 + .04, 0, sw, .01, d - 2 * p); B((sa + sb) / 2, y0 + .09, zf, sw, .11, .012); B((sa + sb) / 2, y0 + .09, -zf, sw, .11, .012);   // koszyk
+        B((sa + sb) / 2, y0 + .09, d / 2 + .001, sw * .45, .025, .002, mDark);   // uchwyt-wycięcie w koszyku
         break; }
       case 'top': B(0, .885, 0, w, .03, d, mSoft); break;
       case 'dw': case 'wmb': B(0, h / 2, 0, w, h, d); B(0, h + .015, 0, w, .03, d + .01, mSoft); handle(0, h - .1, false); break;

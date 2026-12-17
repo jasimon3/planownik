@@ -82,6 +82,7 @@ body.syncon #bData{display:none}
     <button id="bDataOff">Odłącz plik danych</button>
     <button id="bPrint2" class="mob">PDF / Drukuj</button>
     <button id="bInstall" hidden>Zainstaluj aplikację</button>
+    <button id="b3d">Widok 3D (test)</button>
     <button id="bSyncSet">Synchronizacja…</button>
     <button id="bTheme">Motyw: automatyczny</button>
   </div></details>
@@ -262,7 +263,7 @@ body.drawing #cv{cursor:crosshair}#bDraw.on{background:var(--ui);color:#fff;bord
     <div class="row"><button id="futbRot">Obróć 90°</button><button id="futbDup">Duplikuj obok</button><button id="futbSide" hidden>Szezlong: P</button><button id="futbNb" hidden>Komory: 1</button><button id="futbDel" class="danger">Usuń</button><button id="futbOk">Gotowe</button></div></div>
   <div id="optb" hidden><span id="optbN"></span>
     <div class="row"><label>Od rogu <input data-ok="o" inputmode="decimal"></label><label>Szer. <input data-ok="wd" inputmode="decimal"></label><label>Wys. <input data-ok="ht" inputmode="decimal"></label><span class="mut" style="font-size:12px">cm</span></div>
-    <div class="row" id="optbW"><select data-ok="sk"><option value="1">1 skrzydło</option><option value="2">2 skrzydła</option><option value="3">3 skrzydła</option></select><select data-ok="hs"><option value="L">Zawias z lewej</option><option value="R">Zawias z prawej</option></select><label>Wnęka <input data-ok="nd" inputmode="decimal"></label></div>
+    <div class="row" id="optbW"><select data-ok="sk"><option value="1">1 skrzydło</option><option value="2">2 skrzydła</option><option value="3">3 skrzydła</option></select><select data-ok="hs"><option value="L">Zawias z lewej</option><option value="R">Zawias z prawej</option></select><label>Wnęka <input data-ok="nd" inputmode="decimal"></label><label>Parapet <input data-ok="sl" inputmode="decimal"></label></div>
     <div class="row" id="optbD"><select data-ok="hg"><option value="L">Zawias z lewej</option><option value="R">Zawias z prawej</option></select><select data-ok="out"><option value="0">Do środka</option><option value="1">Na zewnątrz</option></select></div>
     <div class="row"><button id="optbDel" class="danger">Usuń</button><button id="optbOk">Gotowe</button></div></div>
   <div id="drawbar" hidden><span id="drawTxt">Narysuj obrys pokoju jednym pociągnięciem. Możesz narysować kilka pokoi obok siebie.</span><div class="row"><button id="drUndo">Cofnij szkic</button><button id="drCancel">Anuluj</button><button id="drOk" class="btnp">Zamień na pokoje</button></div></div>

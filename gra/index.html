@@ -352,11 +352,21 @@ async function api(body) {
   const r = await fetch(c.url, {method: 'POST', headers: {'Content-Type': 'text/plain'}, body: JSON.stringify({...body, key: c.key})});
   const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error || 'HTTP ' + r.status); return j;
 }
-function mergeBest(track, list) { BEST[track] = BEST[track] || {}; for (const [n, v] of Object.entries(list || {})) { const o = BEST[track][n]; if (!o || v.t < o.t || (v.t === o.t && !o.g)) BEST[track][n] = v; } LS('gra.best', BEST); }
+function dropPlayer(n) {   // usuwa gracza z rekordów wszystkich torów, z listy imion i kolorów na tym urządzeniu
+  for (const tr of Object.values(BEST)) delete tr[n]; LS('gra.best', BEST);
+  LS('gra.names', (LS('gra.names') || []).filter(x => x !== n)); const m = LS('gra.cols') || {}; delete m[n]; LS('gra.cols', m);
+}
+async function deletePlayer(n) {
+  if (!confirm('Usunąć gracza „' + n + '” ze wszystkich rekordów' + (syncCfg() ? ' (także na serwerze)' : '') + '?')) return;
+  dropPlayer(n); if ($('#pname').value.trim() === n) { $('#pname').value = ''; LS('gra.name', ''); }
+  if (syncCfg()) try { await api({op: 'del', track: TRACKS[tIdx].id, name: n}); } catch (e) { alert('Nie udało się usunąć na serwerze: ' + e.message + (/Zł|tor/.test(e.message) ? '' : '\nSprawdź, czy na serwerze jest najnowszy gra.php.')); }
+  renderNames(); showTable($('#tbl'), TRACKS[tIdx].id, me());
+}
+function mergeBest(track, list, deleted) { for (const n of deleted || []) dropPlayer(n); BEST[track] = BEST[track] || {}; for (const [n, v] of Object.entries(list || {})) { const o = BEST[track][n]; if (!o || v.t < o.t || (v.t === o.t && !o.g)) BEST[track][n] = v; } LS('gra.best', BEST); }
 let syncMsg = '';
 async function pull(track) {
   if (!syncCfg()) { syncMsg = 'Synchronizacja wyłączona: rekordy tylko na tym urządzeniu.'; return; }
-  try { const j = await api({op: 'get', track}); mergeBest(track, j.best); syncMsg = 'Rekordy zsynchronizowane z serwerem.'; }
+  try { const j = await api({op: 'get', track}); mergeBest(track, j.best, j.deleted); syncMsg = 'Rekordy zsynchronizowane z serwerem.'; }
   catch (e) { syncMsg = 'Brak połączenia z serwerem gry (' + e.message + '). Rekordy z tego urządzenia.'; }
 }
 async function push(track, name, rec) {
@@ -521,9 +531,10 @@ async function finish(t) {
 }
 function showTable(el, track, hi, cur) {
   const b = BEST[track] || {}, rows = Object.entries(b).sort((x, y) => x[1].t - y[1].t);
-  el.querySelector('tbody').innerHTML = rows.length ? rows.map(([n, v], i) => `<tr${n === hi ? ' style="font-weight:700"' : ''}><td>${i + 1}.</td><td><span class="dot" style="background:${COLORS[colOf(n, v)]}"></span>${n.replace(/</g, '&lt;')}</td><td class="t">${fmtT(v.t)}</td></tr>`).join('')
+  el.querySelector('tbody').innerHTML = rows.length ? rows.map(([n, v], i) => `<tr${n === hi ? ' style="font-weight:700"' : ''}><td>${i + 1}.</td><td><span class="dot" style="background:${COLORS[colOf(n, v)]}"></span>${n.replace(/</g, '&lt;')}</td><td class="t">${fmtT(v.t)}</td>${el.id === 'tbl' ? `<td style="width:30px;text-align:right"><button class="del" data-n="${n.replace(/"/g, '&quot;').replace(/</g, '&lt;')}" title="Usuń gracza" style="border:0;background:none;color:#9aa3b0;font:700 18px system-ui;padding:0 4px;cursor:pointer">×</button></td>` : ''}</tr>`).join('')
     + (cur != null && b[hi] && cur > b[hi].t ? `<tr><td></td><td class="mut">Ten przejazd</td><td class="t mut">${fmtT(cur)}</td></tr>` : '')
     : '<tr><td class="mut">Brak przejazdów na tym torze. Bądź pierwszy!</td></tr>';
+  el.querySelectorAll('button.del').forEach(b => b.onclick = () => deletePlayer(b.dataset.n));
 }
 function renderTracks() {
   $('#trks').innerHTML = TRACKS.map((t, i) => `<button class="btn${i === tIdx ? ' on' : ''}" data-i="${i}"><b>${t.n}</b><span class="mut">${t.d}</span></button>`).join('');

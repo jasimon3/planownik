@@ -245,8 +245,12 @@ function furnSVG(f,r,local,o){const c=catOf(f),T=tf(r,local),p=T([f.x,f.y]),ang=
    case'arm':g=Rc(x0,y0,w,d,'fb',.06)+Rc(x0,y0,w,.2,'fd2')+Rc(x0,y0,.15,d,'fd2')+Rc(x1-.15,y0,.15,d,'fd2');break;
    case'tsq':g=Rc(x0,y0,w,d,'fb',.02);break;
    case'tround':g=Ci(0,0,Math.min(w,d)/2);break;
-   case'dsq':case'dround':{const tw=c.tw||.8,hh=tw/2+.07;g=chair(0,-hh,0)+chair(hh,0,90)+chair(0,hh,180)+chair(-hh,0,270)+(c.t==='dsq'?Rc(-tw/2,-tw/2,tw,tw,'fb',.02):Ci(0,0,tw/2));g=`<g transform="scale(${w/(tw+.6)} ${d/(tw+.6)})">${g}</g>`+Rc(x0,y0,w,d,'fghost');break}
-   case'desk':g=chair(0,y0+.75,180)+Rc(x0,y0,w,.6,'fb',.02);break;
+   case'dsq':case'dround':{// krzesła mają stały, realny rozmiar; zmienia się tylko blat, a przy dłuższym blacie dochodzą krzesła
+     const tw=Math.max(.3,w-.6),td=Math.max(.3,d-.6),nx=Math.max(1,Math.floor(tw/.6+1e-6)),ny=Math.max(1,Math.floor(td/.6+1e-6));g='';
+     for(let i=0;i<nx;i++){const cx=-tw/2+tw*(i+.5)/nx;g+=chair(cx,-td/2-.07,0)+chair(cx,td/2+.07,180)}
+     for(let i=0;i<ny;i++){const cy=-td/2+td*(i+.5)/ny;g+=chair(tw/2+.07,cy,90)+chair(-tw/2-.07,cy,270)}
+     g+=(c.t==='dsq'?Rc(-tw/2,-td/2,tw,td,'fb',.02):`<ellipse class="fb" cx="0" cy="0" rx="${tw/2}" ry="${td/2}"/>`)+Rc(x0,y0,w,d,'fghost');break}
+   case'desk':{const dd=Math.max(.3,d-.45);g=Rc(x0,y0,w,dd,'fb',.02)+chair(0,y0+dd+.15,180);break}
    case'chest':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+(w>1?Ln(0,y1-.03,0,y1):'')+Tx(Math.round(w*100),Math.min(.14,w*.3));break;
    case'cab':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+(w>=.3?Tx(Math.round(w*100),Math.min(.14,w*.45)):'');break;
    case'cabcor':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+`<path class="fd" d="M${x0+.6} ${y0}V${y1}M${x0} ${y0}L${x0+.6} ${y1}"/>`+Tx('128',.14,0);break;

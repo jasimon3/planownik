@@ -168,8 +168,10 @@ export function open3D(D) {
     const bowl = (lx, lz, bw, bd, top) => { B(lx, top + .002, lz, bw, .004, bd, mSeam); B(lx, top + .003, lz, bw - .04, .004, bd - .04, mDark); };
     const tap = (lx, lz, top) => { const p = P(lx, lz), q = P(lx, lz + .07); cylAt(p[0], top + .13, p[1], .014, .26, mSeam); B(lx, top + .25, lz + .04, .025, .025, .1, mSeam); };
     // kolumna prysznicowa: rura przy ścianie, bateria, deszczownica
-    const column = (lx, lz) => { const p = P(lx, lz); cylAt(p[0], 1.08, p[1], .013, 2.04, mSeam); B(lx, 1.05, lz + .02, .18, .07, .05, mSeam);
-      B(lx, 2.07, lz + .14, .02, .02, .28, mSeam); const hd = P(lx, lz + .28); cylAt(hd[0], 2.05, hd[1], .12, .015, mSeam); };
+    // (lx, lz) = miejsce przy ścianie, (nx, nz) = kierunek do środka kabiny
+    const column = (c) => { if (!c) return; const [lx, lz, nx, nz] = c, p = P(lx, lz); cylAt(p[0], 1.08, p[1], .013, 2.04, mSeam);
+      B(lx + nx * .02, 1.05, lz + nz * .02, nz ? .18 : .05, .07, nz ? .05 : .18, mSeam);
+      B(lx + nx * .14, 2.07, lz + nz * .14, nz ? .02 : .28, .02, nz ? .28 : .02, mSeam); const hd = P(lx + nx * .28, lz + nz * .28); cylAt(hd[0], 2.05, hd[1], .12, .015, mSeam); };
     const shp = (fn) => { const sh = new THREE.Shape(); fn(sh); return sh; };
     const base = f.t === 'tv' && f.host ? (HT[f.host] || .8) : 0;
     switch (f.t) {
@@ -191,13 +193,13 @@ export function open3D(D) {
       case 'wc': B(0, .55, -d / 2 + .1, w, 1.1, .2); B(0, .4 - .1, .1, w * .7, .3, d - .3); break;
       case 'bathc': case 'showerq': { // wanna / kabina narożna: dwa proste boki przy ścianach, front po łuku
         const x0 = -w / 2, x1 = w / 2, y0 = -d / 2, y1 = d / 2, q = shp(sh => { sh.moveTo(x0, y0); sh.lineTo(x1, y0); sh.lineTo(x1, y1); sh.absellipse(x1, y0, w, d, Math.PI / 2, Math.PI, false); }), p = P(0, 0);
-        if (f.t === 'bathc') extr(q, .56, 0, mFurn, p[0], p[1], rotY); else { extr(q, .06, 0, mFurn, p[0], p[1], rotY); extr(q, 1.9, .06, mGlassF, p[0], p[1], rotY); column(x1 - .3, y0 + .05); }
+        if (f.t === 'bathc') extr(q, .56, 0, mFurn, p[0], p[1], rotY); else { extr(q, .06, 0, mFurn, p[0], p[1], rotY); extr(q, 1.9, .06, mGlassF, p[0], p[1], rotY); column(f.col); }
         break; }
       case 'bath': B(0, .28, 0, w, .56, d); break;
       case 'shower': {
         B(0, .03, 0, w, .06, d);
         const g = new THREE.Mesh(new THREE.BoxGeometry(w - .02, 1.9, d - .02), mGlassF), p = P(0, 0);
-        g.position.set(p[0], 1.01, p[1]); g.rotation.y = rotY; grp.add(g); column(0, -d / 2 + .05); break; }
+        g.position.set(p[0], 1.01, p[1]); g.rotation.y = rotY; grp.add(g); column(f.col); break; }
       case 'vanity': { B(0, .61, 0, w, .48, d); B(0, .86, 0, w, .02, d, mSoft); drawers(.4, .82, 1, f.nb === 2 ? 2 : 1);   // szafka wisząca, blat z umywalką (1 lub 2)
         const n = f.nb === 2 ? 2 : 1, bw = Math.min(n === 2 ? .45 : .6, w * (n === 2 ? .36 : .5)), bd = Math.min(d * .58, d - .13);
         for (let i = 0; i < n; i++) { const cx = n === 2 ? (i ? w / 4 : -w / 4) : 0; bowl(cx, -d / 2 + .1 + bd / 2, bw, bd, .87); tap(cx, -d / 2 + .05, .87); } break; }

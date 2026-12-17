@@ -3,7 +3,7 @@
 const THREE = globalThis.__THREE;
 
 // typowe wysokości mebli [m]
-const HT = {pax:2.36, bed:.45, sofa:.42, sofaL:.42, arm:.42, cab:.88, sink:.88, cabcor:.88, fridge:1.85, dw:.85, dwf:.85, wm:.85, wmb:.85,
+const HT = {pax:2.36, bed:.45, sofa:.42, sofaL:.42, arm:.42, cab:.88, sink:.88, cabcor:.88, hob:.88, top:.88, fridge:1.85, dw:.88, dwf:.85, wm:.85, wmb:.88,
   chest:.96, night:.55, rtv:.5, shelf:1.8, desk:.75, dsq:.75, dround:.75, tsq:.45, tround:.45, chair:.9, tv:.72, wc:.4, bidet:.4,
   basin:.85, vanity:.85, shower:2.0, showerq:2.0, bath:.56, bathc:.56, col:9, shaft:9, wallp:9, custom:.9};
 
@@ -164,6 +164,12 @@ export function open3D(D) {
     const drawers = (y0, y1, n, cols = 1) => { for (let c = 1; c < cols; c++) seamV(-w / 2 + w * c / cols, y0, y1);
       for (let i = 1; i < n; i++) seamH(-w / 2 + .01, w / 2 - .01, y0 + (y1 - y0) * i / n);
       for (let c = 0; c < cols; c++) for (let i = 0; i < n; i++) handle(-w / 2 + w * (c + .5) / cols, y0 + (y1 - y0) * (i + .5) / n + (y1 - y0) / n * .25, false); };
+    // komora zlewu/umywalki na blacie o wysokości top (ciemne wgłębienie) + bateria za nią
+    const bowl = (lx, lz, bw, bd, top) => { B(lx, top + .002, lz, bw, .004, bd, mSeam); B(lx, top + .003, lz, bw - .04, .004, bd - .04, mDark); };
+    const tap = (lx, lz, top) => { const p = P(lx, lz), q = P(lx, lz + .07); cylAt(p[0], top + .13, p[1], .014, .26, mSeam); B(lx, top + .25, lz + .04, .025, .025, .1, mSeam); };
+    // kolumna prysznicowa: rura przy ścianie, bateria, deszczownica
+    const column = (lx, lz) => { const p = P(lx, lz); cylAt(p[0], 1.08, p[1], .013, 2.04, mSeam); B(lx, 1.05, lz + .02, .18, .07, .05, mSeam);
+      B(lx, 2.07, lz + .14, .02, .02, .28, mSeam); const hd = P(lx, lz + .28); cylAt(hd[0], 2.05, hd[1], .12, .015, mSeam); };
     const shp = (fn) => { const sh = new THREE.Shape(); fn(sh); return sh; };
     const base = f.t === 'tv' && f.host ? (HT[f.host] || .8) : 0;
     switch (f.t) {
@@ -185,14 +191,16 @@ export function open3D(D) {
       case 'wc': B(0, .55, -d / 2 + .1, w, 1.1, .2); B(0, .4 - .1, .1, w * .7, .3, d - .3); break;
       case 'bathc': case 'showerq': { // wanna / kabina narożna: dwa proste boki przy ścianach, front po łuku
         const x0 = -w / 2, x1 = w / 2, y0 = -d / 2, y1 = d / 2, q = shp(sh => { sh.moveTo(x0, y0); sh.lineTo(x1, y0); sh.lineTo(x1, y1); sh.absellipse(x1, y0, w, d, Math.PI / 2, Math.PI, false); }), p = P(0, 0);
-        if (f.t === 'bathc') extr(q, .56, 0, mFurn, p[0], p[1], rotY); else { extr(q, .06, 0, mFurn, p[0], p[1], rotY); extr(q, 1.9, .06, mGlassF, p[0], p[1], rotY); }
+        if (f.t === 'bathc') extr(q, .56, 0, mFurn, p[0], p[1], rotY); else { extr(q, .06, 0, mFurn, p[0], p[1], rotY); extr(q, 1.9, .06, mGlassF, p[0], p[1], rotY); column(x1 - .3, y0 + .05); }
         break; }
       case 'bath': B(0, .28, 0, w, .56, d); break;
       case 'shower': {
         B(0, .03, 0, w, .06, d);
         const g = new THREE.Mesh(new THREE.BoxGeometry(w - .02, 1.9, d - .02), mGlassF), p = P(0, 0);
-        g.position.set(p[0], 1.01, p[1]); g.rotation.y = rotY; grp.add(g); break; }
-      case 'vanity': B(0, .62, 0, w, .5, d); break;
+        g.position.set(p[0], 1.01, p[1]); g.rotation.y = rotY; grp.add(g); column(0, -d / 2 + .05); break; }
+      case 'vanity': { B(0, .61, 0, w, .48, d); B(0, .86, 0, w, .02, d, mSoft); drawers(.4, .82, 1, f.nb === 2 ? 2 : 1);   // szafka wisząca, blat z umywalką (1 lub 2)
+        const n = f.nb === 2 ? 2 : 1, bw = Math.min(n === 2 ? .45 : .6, w * (n === 2 ? .36 : .5)), bd = Math.min(d * .58, d - .13);
+        for (let i = 0; i < n; i++) { const cx = n === 2 ? (i ? w / 4 : -w / 4) : 0; bowl(cx, -d / 2 + .1 + bd / 2, bw, bd, .87); tap(cx, -d / 2 + .05, .87); } break; }
       case 'basin': B(0, .8, 0, w, .12, d); break;
       case 'wallp': case 'col': case 'shaft': B(0, H / 2, 0, w, H, d, mWall); break;
       case 'shelf': { // regał: boki, tył, półki co ok. 36 cm i książki o różnej wysokości i grubości
@@ -210,7 +218,20 @@ export function open3D(D) {
       case 'chest': B(0, h / 2, 0, w, h, d); drawers(.08, h - .03, w > 1 ? 4 : 3, w > 1 ? 2 : 1); break;
       case 'night': B(0, h / 2, 0, w, h, d); drawers(.25, h - .03, 1); break;
       case 'rtv': B(0, h / 2, 0, w, h, d); drawers(.06, h - .03, 1, Math.max(2, Math.round(w / .6))); break;
-      case 'cab': case 'sink': case 'cabcor': B(0, h / 2, 0, w, h, d); B(0, h + .015, 0, w, .03, d + .01, mSoft); seamH(-w / 2 + .01, w / 2 - .01, h - .17); handle(0, h - .1, false); if (w > .45) seamV(0, .1, h - .19); break;
+      case 'cab': case 'sink': case 'cabcor': case 'hob': {
+        B(0, h / 2, 0, w, h, d); const top = h + .03; B(0, h + .015, 0, w, .03, d + .01, mSoft);
+        if (f.t === 'hob') {   // płyta z 4 palnikami + piekarnik z szybą i uchwytem
+          B(0, top + .003, 0, w - .06, .006, d - .08, mDark);
+          for (const [bx, bz, r] of [[-w / 4, -d / 4, .09], [w / 4, -d / 4, .07], [-w / 4, d / 4, .07], [w / 4, d / 4, .09]]) { const q = P(bx, bz); cylAt(q[0], top + .008, q[1], r, .006, mSeam); }
+          B(0, .52, FZ, w - .08, .38, .006, mDark); handle(0, .76, false); seamH(-w / 2 + .01, w / 2 - .01, .8); seamH(-w / 2 + .01, w / 2 - .01, .2); break;
+        }
+        seamH(-w / 2 + .01, w / 2 - .01, h - .17); handle(0, h - .1, false); if (w > .45 && f.t !== 'cabcor') seamV(0, .1, h - .19);
+        if (f.t === 'sink') { const n = f.nb === 2 ? 2 : 1, iw = (w - .16 - (n - 1) * .04) / n;
+          for (let i = 0; i < n; i++) bowl(-w / 2 + .08 + iw / 2 + i * (iw + .04), .04, iw, d - .2, top); tap(0, -d / 2 + .06, top); }
+        if (f.t === 'cabcor') { seamV(-w / 2 + .6, .1, h - .19); if (f.cs) { const bw = w - .76, bx = -w / 2 + .68 + bw / 2; bowl(bx, .04, bw, d - .2, top); tap(bx, -d / 2 + .06, top); } }
+        break; }
+      case 'top': B(0, .885, 0, w, .03, d, mSoft); break;
+      case 'dw': case 'wmb': B(0, h / 2, 0, w, h, d); B(0, h + .015, 0, w, .03, d + .01, mSoft); handle(0, h - .1, false); break;
       case 'fridge': B(0, h / 2, 0, w, h, d); seamH(-w / 2 + .01, w / 2 - .01, 1.1); handle(w / 2 - .06, 1.3, true); handle(w / 2 - .06, .9, true); break;
       default: B(0, base + h / 2, 0, w, h, d);
     }

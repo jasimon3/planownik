@@ -40,7 +40,7 @@ $('#bFit').onclick=()=>{fit();draw()};
 $('#pname').onchange=e=>{mark();P.name=e.target.value.trim()||'Mieszkanie';save()};
 $('#pH').onchange=e=>{const v=pn(e.target.value);if(!(v>0))return side();mark();P.h=v;save();all()};
 // ---------- widok 3D (test): dane w metrach, współrzędne świata (x w prawo, y w dół planu) ----------
-function data3D(){const rooms=[],ops=[],only=mode==='room'&&cur()?cur():null;
+function data3D(all){const rooms=[],ops=[],only=!all&&mode==='room'&&cur()?cur():null;
   for(const r of only?[only]:P.rooms){const g=geo(r),T=tf(r,false),poly=nxOutline(r),n=poly.length,edges=[];
     const inside=q=>{let k=false;for(let i=0,j=n-1;i<n;j=i++){const[xi,yi]=poly[i],[xj,yj]=poly[j];if((yi>q[1])!==(yj>q[1])&&q[0]<(xj-xi)*(q[1]-yi)/(yj-yi)+xi)k=!k}return k};
     for(let i=0;i<n;i++){const a=poly[i],b=poly[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);if(len<1e-4)continue;const ux=dx/len,uy=dy/len,mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
@@ -68,6 +68,11 @@ function load3D(base){return mod3D||(mod3D=(async()=>{
 $('#b3d').onclick=async()=>{document.querySelectorAll('details.menu').forEach(d=>d.open=false);if(!P||!P.rooms.length)return toast('Brak pokoi do pokazania');toast('Wczytywanie widoku 3D…');
   try{const base=location.protocol==='file:'?'https://planownik.simon.vot.pl/':location.pathname.includes('/test/')?'../':'./';const m=await load3D(base);m.open3D(data3D())}
   catch(e){console.error(e);toast('Nie udało się wczytać widoku 3D. Sprawdź połączenie z internetem.')}};
+// gra: plan bieżącego projektu zostaje tylko na tym urządzeniu (pamięć przeglądarki albo adres po #, który nie trafia na serwer)
+$('#bGame').onclick=()=>{document.querySelectorAll('details.menu').forEach(d=>d.open=false);if(!P||!P.rooms.length)return toast('Brak pokoi');
+  const j=JSON.stringify({id:P.id,name:P.name,D:data3D(true)});
+  if(location.protocol==='file:'){window.open('https://planownik.simon.vot.pl/gra/#d='+encodeURIComponent(btoa(unescape(encodeURIComponent(j)))),'_blank');return}
+  try{localStorage.setItem('gra.dom',j)}catch(e){}location.href=(location.pathname.includes('/test/')?'../':'')+'gra/'};
 $('#pWn').onchange=e=>{const v=pn(e.target.value);if(!(v>=0&&v<100))return side();mark();P.wnd=v/100;save();all()};
 $('#pT').onchange=e=>{const v=pn(e.target.value);if(!(v>=0&&v<100))return side();mark();P.wt=v/100;save();all()};
 $('#bAddOut').onclick=()=>addRoom(true);

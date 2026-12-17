@@ -3,7 +3,7 @@
 const THREE = globalThis.__THREE;
 
 // typowe wysokości mebli [m]
-const HT = {pax:2.36, bed:.45, sofa:.42, sofaL:.42, arm:.42, cab:.88, sink:.88, cabcor:.88, hob:.88, top:.88, fridge:1.85, dw:.88, dwf:.85, wm:.85, wmb:.88,
+const HT = {pax:2.36, bed:.45, sofa:.42, sofaL:.42, arm:.42, cab:.88, sink:.88, cabcor:.88, cabc88:.88, hob:.88, top:.88, fridge:1.85, dw:.88, dwf:.85, wm:.85, wmb:.88,
   chest:.96, night:.55, rtv:.5, shelf:1.8, desk:.75, dsq:.75, dround:.75, tsq:.45, tround:.45, chair:.9, tv:.72, wc:.4, bidet:.4,
   basin:.85, vanity:.85, shower:2.0, showerq:2.0, bath:.56, bathc:.56, col:9, shaft:9, wallp:9, custom:.9};
 
@@ -228,7 +228,15 @@ export function open3D(D) {
         seamH(-w / 2 + .01, w / 2 - .01, h - .17); handle(0, h - .1, false); if (w > .45 && f.t !== 'cabcor') seamV(0, .1, h - .19);
         if (f.t === 'sink') { const n = f.nb === 2 ? 2 : 1, iw = (w - .16 - (n - 1) * .04) / n;
           for (let i = 0; i < n; i++) bowl(-w / 2 + .08 + iw / 2 + i * (iw + .04), .04, iw, d - .2, top); tap(0, -d / 2 + .06, top); }
-        if (f.t === 'cabcor') { seamV(-w / 2 + .6, .1, h - .19); if (f.cs) { const bw = w - .76, bx = -w / 2 + .68 + bw / 2; bowl(bx, .04, bw, d - .2, top); tap(bx, -d / 2 + .06, top); } }
+        if (f.t === 'cabcor') { const sx = f.side === 'R' ? -1 : 1;   // ślepa część z lewej (domyślnie) albo z prawej
+          seamV(sx * (-w / 2 + .6), .1, h - .19); if (f.cs) { const bw = w - .76, bx = sx * (-w / 2 + .68 + bw / 2); bowl(bx, .04, bw, d - .2, top); tap(bx, -d / 2 + .06, top); } }
+        break; }
+      case 'cabc88': { // narożna 88×88 w kształcie L: ramię przy tylnej ścianie + ramię boczne; narożnik z lewej albo z prawej
+        const sx = f.side === 'R' ? -1 : 1, a = .6, z1 = -d / 2 + a, top = h + .03;
+        B(0, h / 2, -d / 2 + a / 2, w, h, a); B(sx * (-w / 2 + a / 2), h / 2, (z1 + d / 2) / 2, a, h, d / 2 - z1);
+        B(0, h + .015, -d / 2 + a / 2, w, .03, a + .01, mSoft); B(sx * (-w / 2 + a / 2), h + .015, (z1 + d / 2) / 2, a + .01, .03, d / 2 - z1, mSoft);
+        B(sx * (-w / 2 + a + .06), h - .1, z1 + .012, .015, .14, .02, mSeam); B(sx * (-w / 2 + a + .012), h - .1, z1 + .06, .02, .14, .015, mSeam);   // uchwyty drzwi przy narożniku
+        if (f.cs) { const cx = sx * (-w / 2 + .36), cz = -d / 2 + .36; bowl(cx, cz, .36, .32, top); tap(sx * (-w / 2 + .14), -d / 2 + .1, top); }
         break; }
       case 'top': B(0, .885, 0, w, .03, d, mSoft); break;
       case 'dw': case 'wmb': B(0, h / 2, 0, w, h, d); B(0, h + .015, 0, w, .03, d + .01, mSoft); handle(0, h - .1, false); break;

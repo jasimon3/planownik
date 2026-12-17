@@ -333,6 +333,17 @@ $('#bSyncSet').onclick=()=>{$('.menu').open=false;$('#syU').value=SY.url||'https
   $('#syInfo').textContent=SY.on?(SY.err?'Ostatni błąd: '+SY.err:(SY.t?'Ostatnia synchronizacja: '+SY.t:'Włączona')):'Wyłączona';$('#dS').showModal()};
 $('#bSync').onclick=()=>syncNow(true);
 $('#syC').onclick=()=>$('#dS').close();
+$('#syLink').onclick=async()=>{const k=$('#syK').value.trim()||SY.key;if(!k||k.length<12)return $('#syInfo').textContent='Najpierw wpisz klucz';
+  const u=location.origin+location.pathname+'#sync='+encodeURIComponent(k),v=$('#syLinkV');v.value=u;v.hidden=false;v.select();
+  try{await navigator.clipboard.writeText(u);toast('Link skopiowany. Zapisz go w bezpiecznym miejscu.')}catch(e){toast('Zaznacz link i skopiuj go ręcznie')}};
+// link przywracania ...#sync=KLUCZ: część po # nie jest wysyłana na serwer strony, a od razu znika z paska adresu
+(()=>{const m=location.hash.match(/[#&]sync=([^&]+)/);if(!m)return;let k='';try{k=decodeURIComponent(m[1]).trim()}catch(e){}
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}if(k.length<12)return;
+  SY.url=SY.url||'https://sync.simon.vot.pl/planownik_sync/sync.php';SY.key=k;SY.on=true;SY.err=null;try{localStorage.setItem('planownik.sync',JSON.stringify({url:SY.url,key:k}))}catch(e){}sySt();
+  setTimeout(()=>syncNow(false).then(()=>toast(SY.err?'Błąd synchronizacji: '+SY.err:'Synchronizacja przywrócona. Projekty: '+S.projects.filter(p=>!p.sample).length)),300)})();
+// brak synchronizacji i tylko przykładowy projekt (np. po wyczyszczeniu danych przeglądarki): od razu pokaż okno synchronizacji
+setTimeout(()=>{if(!SY.on&&S.projects.every(p=>p.sample)&&!document.querySelector('dialog[open]')){$('#bSyncSet').click();
+  $('#syInfo').textContent='Na tym urządzeniu nie ma Twoich projektów ani ustawień synchronizacji (np. po wyczyszczeniu danych Chrome). Wpisz klucz albo otwórz zapisany link przywracania.'}},1200);
 $('#syOff').onclick=()=>{SY.on=false;SY.err=null;try{localStorage.removeItem('planownik.sync')}catch(e){}sySt();$('#dS').close();toast('Synchronizacja wyłączona. Projekty zostają na tym urządzeniu.')};
 $('#syGo').onclick=async()=>{const u=$('#syU').value.trim(),k=$('#syK').value.trim();if(!/^https:\/\//.test(u))return $('#syInfo').textContent='Adres musi zaczynać się od https://';if(k.length<12)return $('#syInfo').textContent='Klucz jest za krótki';
   SY.url=u;SY.key=k;SY.on=true;SY.err=null;try{localStorage.setItem('planownik.sync',JSON.stringify({url:u,key:k}))}catch(e){}$('#syInfo').textContent='Łączenie…';await syncNow(false);
@@ -431,5 +442,5 @@ $('#ibX').onclick=()=>{$('#ib').hidden=true;try{sessionStorage.setItem('ibx','1'
 $('#bInstall').onclick=async()=>{$('.menu').open=false;if(!inst)return;inst.prompt();await inst.userChoice;inst=null;$('#bInstall').hidden=true};
 window.addEventListener('appinstalled',()=>{toast('Zainstalowano Planownik');$('#bInstall').hidden=true;$('#ib').hidden=true});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&window.self===window.top)navigator.serviceWorker.register('sw.js').catch(()=>{});
-if(!fsOK&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 go(view);

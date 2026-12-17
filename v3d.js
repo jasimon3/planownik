@@ -215,12 +215,14 @@ export function open3D(D) {
           let x = -w / 2 + w * c / cols + t + .01; const e = -w / 2 + w * (c + 1) / cols - t - .01, y = i * h / nb + t, lim = h / nb - t - .02;
           while (x < e - .03) { const ww = Math.min(bw[k % 10], e - x), hh = Math.min(bh[k % 10], lim); B(x + ww / 2, y + hh / 2, .01, ww - .003, hh, d * .72, mBook); x += ww; k++; if (k % 8 === 0) x += .09; } }
         break; }
-      case 'pax': { // korpus + drzwi BERGSBO: ramka (listwy) wokół płaskiego panelu, uchwyty przy styku drzwi
-        B(0, h / 2, -.01, w, h, d - .02); const n = w > .76 ? 2 : 1, dw = w / n, m = .075, sw = .045;
+      case 'pax': { // korpus + drzwi BERGSBO (kwadratowe pola), uchwyty przy styku drzwi
+        B(0, h / 2, -.01, w, h, d - .02); const n = w > .76 ? 2 : 1, dw = w / n, m = .055, sw = .03;
         for (let i = 0; i < n; i++) { const cx = -w / 2 + dw * (i + .5), y0 = .03, y1 = h - .02, dh = y1 - y0;
           B(cx, (y0 + y1) / 2, d / 2 - .01, dw - .004, dh, .02, mFurn);   // drzwi
-          const z = d / 2 + .006, iw = dw - 2 * m, ih = dh - 2 * m;
-          B(cx, y1 - m, z, iw + sw, sw, .012); B(cx, y0 + m, z, iw + sw, sw, .012); B(cx - iw / 2, (y0 + y1) / 2, z, sw, ih + sw, .012); B(cx + iw / 2, (y0 + y1) / 2, z, sw, ih + sw, .012);
+          // BERGSBO: kilka kwadratowych pól jedno nad drugim (przy drzwiach 50×229 – 5 pól), każde obramowane listwą
+          const z = d / 2 + .006, iw = dw - 2 * m, gap = .05, k = Math.max(1, Math.round((dh - 2 * m + gap) / (iw + gap))), ph = (dh - 2 * m - gap * (k - 1)) / k;
+          for (let j = 0; j < k; j++) { const a = y0 + m + j * (ph + gap), b = a + ph, mid = (a + b) / 2;
+            B(cx, b - sw / 2, z, iw, sw, .012); B(cx, a + sw / 2, z, iw, sw, .012); B(cx - iw / 2 + sw / 2, mid, z, sw, ph, .012); B(cx + iw / 2 - sw / 2, mid, z, sw, ph, .012); }
           const hx = n === 2 ? (i ? cx - dw / 2 + .035 : cx + dw / 2 - .035) : cx + dw / 2 - .035; B(hx, 1.05, d / 2 + .02, .015, .14, .02, mSeam); }
         break; }
       case 'chest': {

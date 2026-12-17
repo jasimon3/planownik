@@ -98,7 +98,7 @@ cv.addEventListener('pointerdown',e=>{
   if(SK.on){cv.setPointerCapture(e.pointerId);SK.cur=[toW(e)];drag={k:'draw',sx:e.clientX,sy:e.clientY,lx:e.clientX,ly:e.clientY};return}
   const fh=e.target.closest('[data-fu]'),oh=e.target.closest('[data-op]'),w=e.target.closest('[data-wall]'),rm=e.target.closest('[data-room]');
   const base={sx:e.clientX,sy:e.clientY,moved:false,snap:JSON.stringify(P)};
-  if(fh){const h=findFu(fh.dataset.fu);if(h){cv.setPointerCapture(e.pointerId);if(P.sel!==h.r.id){P.sel=h.r.id;selWall=0}selFu=h.f.id;all();drag={...base,k:'fu',r:h.r,f:h.f,ox:h.f.x,oy:h.f.y};return}}
+  if(fh){const h=findFu(fh.dataset.fu);if(h){cv.setPointerCapture(e.pointerId);if(P.sel!==h.r.id){P.sel=h.r.id;selWall=0}selFu=h.f.id;all();drag={...base,k:'fu',r:h.r,f:h.f,ox:h.f.x,oy:h.f.y,att:isTV(h.f)?[]:tvsOn(h.r,h.f)};return}}
   if(oh&&cur()){const r=cur(),j=+oh.dataset.op;cv.setPointerCapture(e.pointerId);selWall=r.open[j].w;all();drag={...base,k:'op',r,j,o0:r.open[j].o};return}
   const nxh=e.target.closest('[data-nx]');
   if(nxh&&cur()){const r=cur(),[i,j]=nxh.dataset.nx.split(':').map(Number),z=(r.walls[i].nx||[])[j];if(z){cv.setPointerCapture(e.pointerId);selWall=i;selSeg=null;all();drag={...base,k:'nx',r,i,z,o0:z.o,d0:z.d};return}}
@@ -162,7 +162,7 @@ cv.addEventListener('pointermove',e=>{if(PT.has(e.pointerId))PT.set(e.pointerId,
   else if(drag.k==='wall'){const l=toLocal(r,dx,dy);wallDrag(drag,l[0],l[1])}
   else if(drag.k==='nx'){const l=toLocal(r,dx,dy),{u,ni,L:Lw}=nxGeom(r,geo(r),drag.i),z=drag.z,dir=z.t==='in'?ni:[-ni[0],-ni[1]];
     z.o=Math.round(Math.max(0,Math.min(Lw-z.w,drag.o0+l[0]*u[0]+l[1]*u[1]))*100)/100;z.d=Math.round(Math.max(0.02,drag.d0+l[0]*dir[0]+l[1]*dir[1])*100)/100}
-  else if(drag.k==='fu'){const l=toLocal(r,dx,dy);drag.f.x=drag.ox+l[0];drag.f.y=drag.oy+l[1];snapFu(r,drag.f)}
+  else if(drag.k==='fu'){const l=toLocal(r,dx,dy);drag.f.x=drag.ox+l[0];drag.f.y=drag.oy+l[1];snapFu(r,drag.f);for(const tv of drag.att||[]){tv.x=drag.f.x;tv.y=drag.f.y;tv.rot=drag.f.rot||0}}
   else if(drag.k==='op'){const o=r.open[drag.j],g=geo(r),Pp=g.pts[o.w],Q=g.pts[o.w+1],L0=r.walls[o.w].l||1,l=toLocal(r,dx,dy);
     const t=(l[0]*(Q[0]-Pp[0])+l[1]*(Q[1]-Pp[1]))/L0;o.o=Math.round(Math.max(0,Math.min(L0-o.wd,drag.o0+t))*100)/100}
   draw()});
@@ -441,10 +441,12 @@ $('#drOk').onclick=()=>{if(!SK.strokes.length)return;mark();const made=[];let nr
   if(!made.length){undo.pop();toast('Nie udało się rozpoznać szkiców');return}
   P.rooms.push(...made);P.sel=made[made.length-1].id;selWall=0;SK.on=false;SK.strokes=[];drawbar();save();all();fit();draw();
   toast(`Dodano ${made.length} ${made.length===1?'pokój':made.length<5?'pokoje':'pokoi'}. Popraw wymiary w edycji albo zmierz dalmierzem.`)};
-$('#futbRot').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();h.f.rot=rq((h.f.rot||0)+90);snapFu(h.r,h.f);save();all()};
+$('#futbRot').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();const att=isTV(h.f)?[]:tvsOn(h.r,h.f);h.f.rot=rq((h.f.rot||0)+90);snapFu(h.r,h.f);for(const tv of att){tv.x=h.f.x;tv.y=h.f.y;tv.rot=h.f.rot}save();all()};
 $('#futbDel').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();h.r.furn=h.r.furn.filter(x=>x!==h.f);selFu=null;save();all()};
 $('#futbOk').onclick=()=>{selFu=null;all()};
 $('#futbDup').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();const c=dupFu(h.r,h.f);selFu=c.id;save();all()};
+$('#futbNb').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();h.f.nb=h.f.nb===2?1:2;save();all()};
+$('#futbL').onchange=e=>{const h=selFu&&findFu(selFu);if(!h)return;mark();h.f.lab=e.target.value.trim().slice(0,40);save();all()};
 $('#futbSide').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();h.f.side=h.f.side==='L'?'R':'L';save();all()};
 for(const[id,k]of[['#futbW','w'],['#futbD','d']])$(id).onchange=e=>{const h=selFu&&findFu(selFu),v=pn(e.target.value);if(!h||!(v>=5&&v<=1000))return futb();mark();setFuSize(h.f,k,v/100);clampFu(h.r,h.f);save();all()};
 // ---------- telefon: zamykanie paneli przeciągnięciem w dół ----------

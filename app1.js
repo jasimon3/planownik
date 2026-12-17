@@ -268,7 +268,7 @@ function furnSVG(f,r,local,o){const c=catOf(f),T=tf(r,local),p=T([f.x,f.y]),ang=
   let g='';
   switch(c.t){
    case'bed':{g=Rc(x0,y0,w,d);const pw=w>=1.2?w/2-.09:w-.16;if(w>=1.2){g+=Rc(x0+.06,y0+.08,pw,.34,'fd2',.06)+Rc(.03,y0+.08,pw,.34,'fd2',.06)}else g+=Rc(x0+.08,y0+.08,pw,.34,'fd2',.06);g+=Ln(x0,y0+.55,x1,y0+.55)+Ln(x1-.35,y0+.55,x1,y0+.9);break}
-   case'pax':g=Rc(x0,y0,w,d)+Ln(x0,y0,x1,y1)+Ln(x0,y1-.03,x1,y1-.03)+(w>.6?Ln(0,y1-.03,0,y1):'');break;
+   case'pax':g=Rc(x0,y0,w,d)+Ln(x0,y0,x1,y1)+(f.doors?Ln(x0,y1-.03,x1,y1-.03)+(w>.6?(()=>{const xm=Math.abs(w-.75)<.03?x0+.5:0;return Ln(xm,y1-.03,xm,y1)})():''):'');break;
    case'sofa':g=Rc(x0,y0,w,d,'fb',.06)+Rc(x0,y0,w,.22,'fd2')+Rc(x0,y0,.18,d,'fd2')+Rc(x1-.18,y0,.18,d,'fd2');for(let i=1;i<3;i++)g+=Ln(x0+.18+(w-.36)*i/3,y0+.22,x0+.18+(w-.36)*i/3,y1);break;
    case'sofaL':{const cw=.9;g=(f.side==='L'?'<g transform="scale(-1 1)">':'<g>')+`<path class="fb" d="M${x0} ${y0}H${x1}V${y1}H${x1-cw}V${y0+.9}H${x0}Z"/>`+Rc(x0,y0,w,.22,'fd2')+Rc(x0,y0,.18,.9,'fd2')+Rc(x1-.18,y0,.18,d,'fd2')+Ln(x1-cw,y0+.9,x1-.18,y0+.9)+Ln(x0+.18+(w-cw-.18)/2,y0+.22,x0+.18+(w-cw-.18)/2,y0+.9)+'</g>';break}
    case'arm':g=Rc(x0,y0,w,d,'fb',.06)+Rc(x0,y0,w,.2,'fd2')+Rc(x0,y0,.15,d,'fd2')+Rc(x1-.15,y0,.15,d,'fd2');break;
@@ -332,7 +332,7 @@ function furnSVG(f,r,local,o){const c=catOf(f),T=tf(r,local),p=T([f.x,f.y]),ang=
   const sel=!o.print&&f.id===selFu;
   if(sel&&(c.t==='dsq'||c.t==='dround'||c.t==='desk')){const sz=c.t==='desk'?.5:.44;
     for(const[x,y,a]of seatPos(c.t,w,d,c.t==='desk'?.42:.34))g+=`<rect class="fzone${chairBad(r,f,x,y,a,sz)?' bad':''}" x="${x-sz/2}" y="${y-sz/2}" width="${sz}" height="${sz}" rx=".05" transform="rotate(${a} ${x} ${y})"/>`}
-  if(sel){const zn=fuZone(c.t,w,d);if(zn){const bad=zoneBad(r,f,zn)?' bad':'';
+  if(sel){const zn=c.t==='pax'&&!f.doors?{z:.3}:fuZone(c.t,w,d);if(zn){const bad=zoneBad(r,f,zn)?' bad':'';
     if(zn.arcs)for(const[hx,dir,rr]of zn.arcs){const ex=hx+dir*rr;g+=`<path class="fzone${bad}" d="M${hx} ${y1}L${hx} ${y1+rr}A${rr} ${rr} 0 0 ${dir>0?0:1} ${ex} ${y1}"/>`}
     else g+=`<rect class="fzone${bad}" x="${x0}" y="${y1}" width="${w}" height="${zn.z}"/>`}}
   return`<g class="fu${sel?' fsel':''}" transform="translate(${p[0]} ${p[1]}) rotate(${ang})">${g}${o.print?'':`<rect class="fhit" data-fu="${f.id}" data-fr="${r.id}" x="${x0}" y="${y0}" width="${w}" height="${d}"/>`}</g>`}
@@ -416,7 +416,7 @@ function clampFu(r,f){const g=geo(r),xs=g.pts.map(p=>p[0]),ys=g.pts.map(p=>p[1])
 function futb(){const t=$('#futb'),h=selFu&&findFu(selFu);t.hidden=!h||view!=='proj';if(t.hidden)return;
   $('#futbN').textContent=fuName(h.f);$('#futbDel').hidden=mode!=='room';
   for(const[id,k]of[['#futbW','w'],['#futbD','d']]){const i=$(id);if(document.activeElement!==i)i.value=Math.round(h.f[k]*100)}
-  const ct=catOf(h.f).t,crn=ct==='cabcor'||ct==='cabc88',shw=ct==='shower'||ct==='showerq',nbOk=ct==='sink'||ct==='vanity'||crn||shw;$('#futbNb').hidden=!nbOk;if(nbOk)$('#futbNb').textContent=shw?'Kolumna: '+COLW[colWall(h.f)]:crn?'Zlew: '+(h.f.cs?'tak':'nie'):(ct==='sink'?'Komory: ':'Umywalki: ')+(h.f.nb===2?2:1);
+  const ct=catOf(h.f).t,crn=ct==='cabcor'||ct==='cabc88',shw=ct==='shower'||ct==='showerq',pax=ct==='pax',nbOk=ct==='sink'||ct==='vanity'||crn||shw||pax;$('#futbNb').hidden=!nbOk;if(nbOk)$('#futbNb').textContent=pax?'Drzwi: '+(h.f.doors?(Math.abs(h.f.w-.75)<.03?'gładkie 25+50':'BERGSBO'):'brak'):shw?'Kolumna: '+COLW[colWall(h.f)]:crn?'Zlew: '+(h.f.cs?'tak':'nie'):(ct==='sink'?'Komory: ':'Umywalki: ')+(h.f.nb===2?2:1);
   $('#futbLw').hidden=ct!=='custom';if(ct==='custom'&&document.activeElement!==$('#futbL'))$('#futbL').value=h.f.lab||'';
   const sl=catOf(h.f).t==='sofaL';$('#futbSide').hidden=!sl&&!crn;if(sl)$('#futbSide').textContent='Szezlong: '+(h.f.side==='L'?'L':'P');if(crn)$('#futbSide').textContent='Narożnik: '+(h.f.side==='R'?'P':'L')}
 // zmiana głębokości nie odsuwa mebla od ściany (tył zostaje na miejscu)

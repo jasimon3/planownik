@@ -17,6 +17,8 @@
   .sp{flex:1}
   .hbtn{pointer-events:auto;background:#fff;border:1px solid #9aa3b0;border-radius:10px;padding:7px 11px;font:600 14px system-ui,sans-serif;color:var(--ink)}
   #big{position:fixed;left:0;right:0;top:32%;text-align:center;font-size:84px;font-weight:800;color:#fff;text-shadow:0 3px 14px #0007;pointer-events:none;z-index:6}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips:empty{display:none}
+  .chip{border:1px solid #9aa3b0;background:#fff;border-radius:999px;padding:6px 12px;font:600 14px system-ui,sans-serif;color:inherit}.chip.on{background:#007bc0;border-color:#007bc0;color:#fff}
   .lbl{position:fixed;transform:translate(-50%,-100%);font:700 12px system-ui,sans-serif;padding:1px 6px;border-radius:6px;color:#fff;white-space:nowrap;pointer-events:none;z-index:4}
   .panel{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0006;z-index:20;padding:12px}
   .panel[hidden]{display:none}
@@ -63,6 +65,8 @@
     <div class="mut" id="lstat">Wczytywanie…</div>
     <h3>Gracz</h3>
     <input type="text" id="pname" maxlength="20" placeholder="Twoje imię">
+    <div class="chips" id="pnames"></div>
+    <div class="chips" id="pcols" style="margin-top:10px"></div>
     <h3>Tor</h3>
     <div class="trk" id="trks"></div>
     <h3>Rekordy na tym torze</h3>
@@ -70,9 +74,10 @@
     <div class="mut" id="sync" style="margin-top:6px"></div>
     <div class="row" style="margin-top:14px;justify-content:space-between">
       <button class="btn" id="bSet">Synchronizacja…</button>
+      <button class="btn" id="bTun">Jazda…</button>
       <button class="btn pri" id="bGo" disabled>Start</button>
     </div>
-    <p class="mut" style="margin:12px 0 0">Klawiatura: ↑/W gaz, ↓/S hamulec i wsteczny, ←→/AD skręt, spacja = ręczny (drift), R = od nowa, C = kamera, Esc = menu.
+    <p class="mut" style="margin:12px 0 0">Klawiatura: ↑/W gaz, ↓/S hamulec i wsteczny, ←→/AD skręt, mocny skręt przy dużej prędkości = drift (spacja lub krótki hamulec w zakręcie też), R = od nowa, C = kamera (za autkiem / nisko / z góry), Esc = menu.
     Przejedź przez wszystkie bramki po kolei. Ścigasz się z duchami najlepszych przejazdów graczy.</p>
   </div>
 </div>
@@ -89,6 +94,17 @@
   </div>
 </div>
 
+<div class="panel" id="tun" hidden>
+  <div class="card">
+    <h2>Ustawienia jazdy</h2>
+    <p class="mut">Do testów: zmiany działają od razu, zapisują się na tym urządzeniu. 100% = ustawienie domyślne.</p>
+    <div id="tunRows"></div>
+    <label style="display:flex;align-items:flex-start;gap:10px;margin-top:12px"><input type="checkbox" id="tAuto" style="width:22px;height:22px;flex:none;margin:0"> Auto-drift: mocny skręt przy dużej prędkości sam wprowadza w poślizg</label>
+    <div class="row" style="margin-top:14px;justify-content:space-between">
+      <button class="btn" id="tDef">Domyślne</button><button class="btn pri" id="tOk">Gotowe</button>
+    </div>
+  </div>
+</div>
 <div class="panel" id="set" hidden>
   <div class="card">
     <h2>Synchronizacja wyników</h2>
@@ -113,20 +129,53 @@ function loadHome() {
       localStorage.setItem('gra.dom', JSON.stringify(j)); history.replaceState(null, '', location.pathname + location.search); return j; } } catch (e) { console.warn(e); }
   try { return JSON.parse(localStorage.getItem('gra.dom') || 'null'); } catch (e) { return null; }
 }
-const HOME = loadHome(), D = HOME && HOME.D;
+const HOME = /*DOM*/null || loadHome(), D = HOME && HOME.D;
 
 // Tory: start, kierunek startu (radiany, 0 = w prawo na planie), bramki po kolei, ostatnia = meta
 const TRACKS_ALL = [
-  {proj: 'chqup4p', id: 'salon-sypialnia', n: 'Salon i sypialnia', d: 'Krótki: przez drzwi do sypialni, dookoła łóżka i z powrotem.',
+  {proj: 'chqup4p', id: 'salon-sypialnia-2o', n: 'Salon i sypialnia', d: 'Krótki: przez drzwi do sypialni, dookoła łóżka i z powrotem. 2 okrążenia.',
     start: [2.9, 1.0, 0], gates: [[5.55, 1.24], [6.6, 0.55], [7.3, -0.95], [9.45, -0.9], [9.45, 0.5], [7.3, -0.95], [5.55, 1.24], [3.0, 1.0]]},
-  {proj: 'chqup4p', id: 'cale-mieszkanie', n: 'Całe mieszkanie', d: 'Długi: przedpokój, drugi pokój, łazienka i z powrotem do salonu.',
-    start: [3.0, 1.0, 0.5], gates: [[4.9, 2.85], [4.93, 3.42], [4.85, 4.7], [4.17, 6.05], [2.6, 5.25], [0.6, 4.6], [2.6, 5.25], [4.17, 6.05], [4.55, 6.85],
-      [4.07, 7.42], [4.1, 7.85], [4.07, 7.42], [4.85, 4.7], [4.93, 3.42], [3.0, 1.0]]},
+  {proj: 'chqup4p', id: 'mieszkanie-kuchnia-2o', n: 'Całe mieszkanie', d: 'Długi: przedpokój, drugi pokój, kuchnia i z powrotem do salonu. 2 okrążenia.',
+    start: [3.0, 1.0, 0.5], gates: [[4.9, 2.85], [4.93, 3.42], [4.85, 4.7], [4.17, 6.05], [2.6, 5.25], [0.6, 4.6], [2.6, 5.25], [4.17, 6.05], [4.45, 6.8],
+      [3.6, 6.98], [3.0, 6.98], [1.4, 7.55], [3.0, 6.98], [5.0, 6.95], [4.85, 4.7], [4.93, 3.42], [3.0, 1.0]],
+    // w projekcie kuchnia nie ma drzwi: gra dodaje przejście z przedpokoju
+    extraDoors: [{room: 'Kuchnia', a: [3, 6.59], b: [3, 8.82], s0: .04, s1: .74}],
+    flipDoors: [{room: 'Przedpokój', s0: 1.1}]},   // drzwi łazienki w grze otwierają się do łazienki
 ];
 const TRACKS = TRACKS_ALL.filter(t => HOME && t.proj === HOME.id);
-const GATE_R = .34;            // promień zaliczenia bramki [m]
-const WALL_CUT = .5;           // ściany obniżone do 50 cm, żeby widzieć tor zza autka
-const COLORS = ['#e03b3b', '#2f7de1', '#20a35a', '#e08a1e', '#8b5cf6', '#0ea5a5', '#d6409f', '#6b7280'];
+const LAPS = 2;
+if (D) for (const t of TRACKS) for (const x of t.flipDoors || []) { const r = D.rooms.find(r => r.name === x.room);
+  if (r) for (const e of r.edges) for (const o of e.ops) if (o.t === 'door' && Math.abs(o.s0 - x.s0) < .02 && !o._flip) { o.out = !o.out; o._flip = 1; } }
+// dodatkowe przejścia (np. kuchnia bez drzwi w projekcie) – dopisane do planu tylko w grze, jeśli projekt ich jeszcze nie ma
+if (D) for (const t of TRACKS) for (const x of t.extraDoors || []) {
+  const r = D.rooms.find(r => r.name === x.room), e = r && r.edges.find(e => Math.hypot(e.a[0] - x.a[0], e.a[1] - x.a[1]) < .02 && Math.hypot(e.b[0] - x.b[0], e.b[1] - x.b[1]) < .02);
+  if (!e || e.ops.some(o => o.t !== 'win' && o.s1 > x.s0 && o.s0 < x.s1)) continue;
+  e.ops.push({s0: x.s0, s1: x.s1, t: 'door', sk: 1, hs: 'L', hg: 'R', out: false, nd: .2, ht: 2, sl: 0});
+  const L = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]), u = [(e.b[0] - e.a[0]) / L, (e.b[1] - e.a[1]) / L];
+  D.ops.push({p0: [e.a[0] + u[0] * x.s0, e.a[1] + u[1] * x.s0], p1: [e.a[0] + u[0] * x.s1, e.a[1] + u[1] * x.s1], lo: 0, hi: 2});
+}
+const LANE = .15, GATE_HW = .15;   // pas ruchu: bramki przesunięte w prawo od osi trasy (tam i z powrotem osobno); pół szerokości bramki [m]
+// geometria bramek: punkty toru to oś trasy; bramka = linia w poprzek kierunku jazdy, na prawym pasie (na nawrotach na osi)
+function gateGeo(tr) {
+  const G = tr.gates, n = G.length, nz = (x, y) => { const l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
+  return G.map((g, i) => {
+    const p = i ? G[i - 1] : (tr.lapFrom || G[n - 1]), q = i < n - 1 ? G[i + 1] : G[0];
+    const din = nz(g[0] - p[0], g[1] - p[1]), dout = nz(q[0] - g[0], q[1] - g[1]), uturn = din[0] * dout[0] + din[1] * dout[1] < -.35;
+    const d = uturn ? din : nz(din[0] + dout[0], din[1] + dout[1]), off = uturn ? 0 : LANE;
+    return {x: g[0] - d[1] * off, y: g[1] + d[0] * off, dx: d[0], dy: d[1]};
+  });
+}
+function crossed(gg, x0, y0, x1, y1) {   // czy odcinek ruchu przeciął linię bramki (z marginesem na promień autka)
+  const s0 = (x0 - gg.x) * gg.dx + (y0 - gg.y) * gg.dy, s1 = (x1 - gg.x) * gg.dx + (y1 - gg.y) * gg.dy;
+  if (!((s0 < 0 && s1 >= 0) || (s0 >= 0 && s1 < 0))) return false;   // zaliczenie z obu stron
+  const k = s0 / (s0 - s1), lx = x0 + (x1 - x0) * k - gg.x, ly = y0 + (y1 - y0) * k - gg.y;
+  return Math.abs(-lx * gg.dy + ly * gg.dx) <= GATE_HW + .03;
+}
+const WALL_CUT = .5;           // ściany obniżone do 50 cm tylko w widoku z góry i w menu; za autkiem pełne ściany i sufit
+const CAR_COLORS = [['#f2c200', 'żółty'], ['#e0312b', 'czerwony'], ['#21a04a', 'zielony'], ['#1f6fe0', 'niebieski']];
+const nameHash = n => { let h = 0; for (const ch of n) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 4; };
+const colOf = (name, rec) => { const own = (LS('gra.cols') || {})[name]; return own != null ? own : rec && rec.c != null ? rec.c : nameHash(name); };   // numer koloru gracza
+const COLORS = CAR_COLORS.map(c => c[0]);
 
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -136,7 +185,7 @@ const isTouch = matchMedia('(pointer:coarse)').matches;
 // ======================================================================
 // Wczytanie biblioteki 3D (te same części co w Planowniku) i budowania mieszkania
 // ======================================================================
-const BASE = location.protocol === 'file:' ? 'https://planownik.simon.vot.pl/' : '../';
+const BASE = location.hostname === 'planownik.simon.vot.pl' ? '/' : 'https://planownik.simon.vot.pl/';
 async function loadLib() {
   if (!globalThis.__THREE) {
     try {
@@ -156,13 +205,13 @@ async function loadLib() {
 function inPoly(q, poly) { let k = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j];
   if ((yi > q[1]) !== (yj > q[1]) && q[0] < (xj - xi) * (q[1] - yi) / (yj - yi) + xi) k = !k; } return k; }
 const onFloor = q => D.rooms.some(r => inPoly(q, r.floor));
-const SEGS = [], RECTS = [];
+const SEGS = [], RECTS = [], SILLS = [];   // SILLS: podłoga w przejściach przez grubość ściany
 function buildCollision() {
   const T = D.t;
   for (const r of D.rooms) for (const e of r.edges) {
     const ax = e.a[0], ay = e.a[1], dx = e.b[0] - ax, dy = e.b[1] - ay, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, nx = e.n[0], ny = e.n[1];
     const holes = [];
-    const tryHole = (s0, s1) => { const m = (s0 + s1) / 2, q = [ax + ux * m + nx * (T + .25), ay + uy * m + ny * (T + .25)]; if (onFloor(q)) holes.push([Math.max(0, s0), Math.min(len, s1)]); };
+    const tryHole = (s0, s1) => { const m = (s0 + s1) / 2, q = [ax + ux * m + nx * (T + .25), ay + uy * m + ny * (T + .25)]; if (onFloor(q)) { holes.push([Math.max(0, s0), Math.min(len, s1)]); SILLS.push({x: ax + ux * m + nx * T / 2, y: ay + uy * m + ny * T / 2, a: Math.atan2(uy, ux), w: s1 - s0, d: T + .04}); } };
     for (const o of e.ops) if (o.t !== 'win') tryHole(o.s0, o.s1);
     for (const q of D.ops) { if (q.lo > .01) continue;   // tylko otwory od podłogi (drzwi, drzwi balkonowe)
       const d0 = (q.p0[0] - ax) * nx + (q.p0[1] - ay) * ny, d1 = (q.p1[0] - ax) * nx + (q.p1[1] - ay) * ny;
@@ -172,6 +221,11 @@ function buildCollision() {
     let pos = 0; const seg = (s0, s1) => { if (s1 - s0 > .005) SEGS.push([ax + ux * s0, ay + uy * s0, ax + ux * s1, ay + uy * s1]); };
     for (const [h0, h1] of holes) { seg(pos, h0); pos = Math.max(pos, h1); } seg(pos, len);
   }
+  // skrzydła otwartych drzwi (jak w widoku 3D: zawias i kierunek z planu)
+  for (const r of D.rooms) for (const e of r.edges) for (const o of e.ops) { if (o.t !== 'door') continue;
+    const len = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]), ux = (e.b[0] - e.a[0]) / len, uy = (e.b[1] - e.a[1]) / len, F = .05, lw = o.s1 - o.s0 - 2 * F;
+    const hs = o.hg === 'R' ? o.s1 - F : o.s0 + F, sgn = o.out ? 1 : -1, fd = o.out ? T : 0, k = fd + sgn * lw / 2;
+    RECTS.push({x: e.a[0] + ux * hs + e.n[0] * k, y: e.a[1] + uy * hs + e.n[1] * k, c: ux, s: uy, hw: .02, hd: lw / 2}); }
   for (const r of D.rooms) for (const f of r.furn) {
     if (f.t === 'tv') continue;
     let w = f.w, d = f.d, ox = 0, oy = 0;
@@ -185,30 +239,63 @@ function buildCollision() {
 // ======================================================================
 // Autko: prosta fizyka zręcznościowa z poślizgiem i driftem
 // ======================================================================
-const CAR = {VMAX: 3.4, ACC: 4.6, BRK: 7.5, REV: 2.2, VREV: 1.3, DRAG: .55, STEER: 3.3, GRIP: 16, GRIP_SLIDE: 3.2, GRIP_HB: 1.6, SLIDE_AT: 6.8, R: .095, L: .1};
-function newCar(x, y, a) { return {x, y, a, vx: 0, vy: 0, yaw: 0, steer: 0, slide: 0}; }
+const CAR0 = {VMAX: 1.3, ACC: 2.0, BRK: 3.2, REV: .9, VREV: .45, STEER: 3.0, GRIP: 25, DRIFT_SLIP: .7, DRIFT_AT: .6, R: .023, L: .02};
+const CAR = {...CAR0};
+// ustawienia jazdy (suwaki w menu): mnożniki 0,5–1,5 i auto-drift
+const TUNE0 = {v: 1, acc: 1, st: 1, dr: 1, auto: true};
+let TUNE = {...TUNE0};
+function applyTune() { CAR.VMAX = CAR0.VMAX * TUNE.v; CAR.ACC = CAR0.ACC * TUNE.acc; CAR.BRK = CAR0.BRK * (.5 + .5 * TUNE.acc); CAR.STEER = CAR0.STEER * TUNE.st;
+  CAR.DRIFT_SLIP = CAR0.DRIFT_SLIP * TUNE.dr; }   // skręt = łuk (taki sam w drifcie), drift = kąt nadwozia
+function newCar(x, y, a) { return {x, y, a, vx: 0, vy: 0, yaw: 0, steer: 0, slide: 0, gr: CAR.GRIP, dr: 0, drOut: 0, hold: 0, bk: 0}; }
+// Model zręcznościowy w stylu OutRun 2: zwykły skręt łagodny (im szybciej, tym szerszy łuk), a drift to tryb, w którym
+// kierunek jazdy skręca mocniej niż zwykle, nadwozie jedzie bokiem pod kątem 25–40°, a prędkość prawie nie spada.
+// Wejście w drift: mocny skręt przy dużej prędkości (auto-drift), DRIFT/spacja albo krótki hamulec w zakręcie.
+// Wyjście: wyprostowanie kierownicy (albo kontra), zbyt mała prędkość lub uderzenie.
 function stepCar(c, inp, dt) {
+  const want = (inp.l ? -1 : 0) + (inp.r ? 1 : 0);
+  c.steer += Math.sign(want - c.steer) * Math.min(Math.abs(want - c.steer), dt * (want ? 4.5 : 7));   // kierownica z płynnym ruchem
   const fx = Math.cos(c.a), fy = Math.sin(c.a), rx = -fy, ry = fx;
   let vl = c.vx * fx + c.vy * fy, vt = c.vx * rx + c.vy * ry;
-  c.steer += ((inp.l ? -1 : 0) + (inp.r ? 1 : 0) - c.steer) * Math.min(1, dt * 10);
-  if (inp.g) vl += (vl < -.05 ? CAR.BRK : CAR.ACC) * dt;
-  if (inp.b) { if (vl > .05) vl -= CAR.BRK * dt; else vl = Math.max(-CAR.VREV, vl - CAR.REV * dt); }
-  vl -= vl * CAR.DRAG * dt; if (!inp.g && !inp.b && Math.abs(vl) < .03) vl = 0;
+  const fast = Math.max(0, vl) / CAR.VMAX, st = c.steer, ast = Math.abs(st);
+  // gaz: mocny przy ruszaniu, słabnie przy prędkości maks.; hamulec narasta, gdy go trzymasz
+  c.bk = inp.b ? Math.min(1, c.bk + dt * 3) : 0;
+  if (inp.g) vl += (vl < -.05 ? CAR.BRK : CAR.ACC * Math.max(0, 1 - fast * fast)) * dt;
+  if (inp.b) { if (vl > .05) vl = Math.max(0, vl - CAR.BRK * (.35 + .65 * c.bk) * dt); else vl = Math.max(-CAR.VREV, vl - CAR.REV * dt); }
+  if (!inp.g && !inp.b) { vl -= vl * .7 * dt + Math.sign(vl) * .12 * dt; if (Math.abs(vl) < .02) vl = 0; }
   vl = Math.max(-CAR.VREV, Math.min(CAR.VMAX, vl));
-  const sp = Math.abs(vl), k = Math.max(-1, Math.min(1, vl / 1.1));
-  let yawT = c.steer * CAR.STEER * k * (1 - .3 * Math.min(1, sp / CAR.VMAX));
-  const demand = Math.abs(vl * yawT);
-  let grip = CAR.GRIP;
-  if (inp.h && sp > .8) { grip = CAR.GRIP_HB; yawT *= 1.45; vl -= vl * 1.1 * dt; }              // ręczny: tył ucieka, drift
-  else if (demand > CAR.SLIDE_AT) { grip = CAR.GRIP_SLIDE; yawT *= 1.12; }                     // za szybko w zakręt: poślizg
-  c.yaw += (yawT - c.yaw) * Math.min(1, dt * (grip < CAR.GRIP ? 5 : 12));
-  vt *= Math.exp(-grip * dt);
-  c.slide = Math.min(1, Math.abs(vt) / 1.2);
-  c.a += c.yaw * dt;
-  const nfx = Math.cos(c.a), nfy = Math.sin(c.a);
-  c.vx = nfx * vl + -nfy * vt; c.vy = nfy * vl + nfx * vt;
+  // wejście w drift
+  c.hold = ast > .75 && fast > CAR.DRIFT_AT ? c.hold + dt : 0;
+  if (!c.dr && vl > .45 && ast > .4 && ((TUNE.auto && c.hold > .18) || inp.h || (inp.b && c.bk < .35 && fast > .45))) { c.dr = Math.sign(st); c.drOut = 0; }
+  if (c.dr) {
+    const v0 = Math.hypot(c.vx, c.vy), with_ = Math.max(0, st * c.dr), counter = st * c.dr < -.2;
+    let va = Math.atan2(c.vy, c.vx), v = Math.max(v0, vl * .98);
+    const turn = st * CAR.STEER * (1 - .62 * Math.min(1, v / CAR.VMAX)); va += turn * dt;   // tor jazdy jak przy zwykłym skręcie – drift nie skręca ostrzej                      // tor jazdy skręca mocniej niż przy zwykłym skręcie
+    v += (inp.g ? CAR.ACC * .45 * Math.max(0, 1 - (v / CAR.VMAX) ** 2) : -v * .5) * dt - v * .15 * dt;   // gaz podtrzymuje drift
+    if (inp.b) v -= CAR.BRK * .5 * c.bk * dt;
+    v = Math.max(0, Math.min(CAR.VMAX, v));
+    const slip = c.dr * CAR.DRIFT_SLIP * (counter ? .45 : .75 + .25 * with_);                       // kąt nadwozia względem kierunku jazdy
+    let da = va + slip - c.a; da = Math.atan2(Math.sin(da), Math.cos(da));
+    const yaw = turn + da * 2.8; c.yaw = yaw; c.a += yaw * dt;   // nadwozie nadąża za torem jazdy i ustawia się bokiem
+    c.vx = Math.cos(va) * v; c.vy = Math.sin(va) * v;
+    c.drOut = st * c.dr < .25 ? c.drOut + dt : 0;
+    if (c.drOut > .28 || v < .3 || inp.b && v < .5) { c.dr = 0; c.gr = 2; c.rec = .6; }                              // koniec driftu: nadwozie wraca do kierunku jazdy, nie odwrotnie
+    c.slide = Math.min(1, Math.abs(Math.sin(c.a - va)) * 1.5);
+  } else {
+    // skręt: przy prędkości szerszy łuk; przy małej prędkości i cofaniu najciaśniej ok. 25 cm promienia (jak prawdziwe autko)
+    const yawT = st * Math.sign(vl) * Math.min(CAR.STEER * (1 - .62 * Math.min(1, fast)), Math.abs(vl) / .25);
+    c.yaw += (yawT - c.yaw) * Math.min(1, dt * 10);
+    c.gr += (CAR.GRIP - c.gr) * Math.min(1, dt * 2.5);
+    vt *= Math.exp(-c.gr * dt);
+    c.slide = Math.min(1, Math.abs(vt) / .4);
+    c.vx = fx * vl + rx * vt; c.vy = fy * vl + ry * vt;   // prędkość zostaje w świecie, obraca się nadwozie
+    c.a += c.yaw * dt;
+    if (c.rec > 0) { c.rec -= dt; const va = Math.atan2(c.vy, c.vx); if (vl > .1 && Math.cos(c.a - va) > 0) { const d = Math.atan2(Math.sin(c.a - va), Math.cos(c.a - va)); c.a -= d * Math.min(1, dt * 5); } }
+  }
   c.x += c.vx * dt; c.y += c.vy * dt;
+  const sx = c.x, sy = c.y;
   collide(c);
+  if (c.dr && Math.hypot(c.x - sx, c.y - sy) > .004) { c.dr = 0; c.gr = 6; c.rec = 0; }                      // uderzenie przerywa drift
+
 }
 function pushOut(c, px, py, qx, qy, r) {   // okrąg w (px,py) kontra najbliższy punkt (qx,qy)
   let dx = px - qx, dy = py - qy, d = Math.hypot(dx, dy); if (d >= r) return false;
@@ -239,6 +326,7 @@ const LS = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage
 let BEST = LS('gra.best') || {};   // {tor: {gracz: {t, g, ts}}}
 function syncCfg() {
   const own = LS('gra.sync'); if (own) return own.off ? null : own;
+  if (/*SYNC*/null) return /*SYNC*/null;
   const p = LS('planownik.sync'); if (p && p.key && p.url) return {url: p.url.replace(/sync\.php(\?.*)?$/, 'gra.php'), key: p.key};
   return null;
 }
@@ -256,7 +344,7 @@ async function pull(track) {
 }
 async function push(track, name, rec) {
   if (!syncCfg()) return;
-  try { const j = await api({op: 'put', track, name, t: rec.t, g: rec.g}); mergeBest(track, j.best); } catch (e) { console.warn('Nie wysłano rekordu', e); }
+  try { const j = await api({op: 'put', track, name, t: rec.t, g: rec.g, c: rec.c}); mergeBest(track, j.best); } catch (e) { console.warn('Nie wysłano rekordu', e); }
 }
 // zapis ducha: [x, y, kąt] co 50 ms, liczby całkowite (mm i setne radiana)
 const encG = arr => arr.map(v => Math.round(v));
@@ -267,17 +355,63 @@ const ghostAt = (g, t) => { const i = t / 50, k = Math.floor(i), n = g.length / 
 // ======================================================================
 // Scena 3D
 // ======================================================================
-let THREE, scene, cam, renderer, carMesh, gateGrp, arrow, ghostMeshes = [];
+let THREE, scene, cam, renderer, carMesh, gateGrp, arrow, ghostMeshes = [], CLIP = null;
+// Buggy RC w skali ~1:24 (dł. ok. 19 cm): kolorowe nadwozie z czarną kabiną, kolczaste opony, felgi w kolorze, fioletowe amortyzatory, spojler
+function mergeGeos(list) {   // łączy wiele prostych brył w jedną (mniej obiektów do rysowania)
+  const BG = Object.getPrototypeOf(THREE.BoxGeometry.prototype).constructor, pos = [], nor = [], idx = []; let base = 0, BA = null;
+  for (const g of list) { const p = g.getAttribute('position'), n = g.getAttribute('normal'); BA = BA || p.constructor; pos.push(...p.array); nor.push(...n.array);
+    const ix = g.index ? g.index.array : [...Array(p.count).keys()]; for (const i of ix) idx.push(i + base); base += p.count; }
+  const out = new BG(); out.setAttribute('position', new BA(new Float32Array(pos), 3)); out.setAttribute('normal', new BA(new Float32Array(nor), 3)); out.setIndex(idx); return out;
+}
+let BUGGY = null;
+const CAR_SCALE = .4;   // wielkość resoraka: ok. 7,5 cm długości
+function buggyGeos() {
+  if (BUGGY) return BUGGY;
+  const W = {R: .023, w: .019};
+  // opona: walec + kolce w dwóch rzędach
+  const nubs = [];
+  for (let row = 0; row < 2; row++) for (let i = 0; i < 18; i++) { const a = (i + row * .5) / 18 * Math.PI * 2, b = new THREE.BoxGeometry(.0045, .0045, .0045);
+    b.rotateZ(a); b.translate(Math.cos(a) * (W.R - .0012), Math.sin(a) * (W.R - .0012), (row ? 1 : -1) * W.w * .24); nubs.push(b); }
+  const tireBody = new THREE.CylinderGeometry(W.R - .002, W.R - .002, W.w, 22); tireBody.rotateX(Math.PI / 2);
+  const tire = mergeGeos([tireBody, ...nubs]);
+  // felga: tarcza z pięcioma ramionami (ciemne otwory między ramionami), od zewnątrz
+  const rim = new THREE.CylinderGeometry(.0135, .0135, W.w + .001, 20); rim.rotateX(Math.PI / 2);
+  const holes = []; for (let i = 0; i < 5; i++) { const a = (i + .5) / 5 * Math.PI * 2, h = new THREE.BoxGeometry(.0065, .0065, .0012); h.rotateZ(a + Math.PI / 4); h.translate(Math.cos(a) * .0078, Math.sin(a) * .0078, W.w / 2 + .0008); holes.push(h); }
+  const hub = new THREE.CylinderGeometry(.0028, .0028, .0016, 10); hub.rotateX(Math.PI / 2); hub.translate(0, 0, W.w / 2 + .0008); holes.push(hub);
+  const rimDark = mergeGeos(holes);
+  // nadwozie: profil z boku wyciągnięty na szerokość
+  const prof = (pts, depth) => { const sh = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1]))); const g = new THREE.ExtrudeGeometry(sh, {depth, bevelEnabled: true, bevelThickness: .003, bevelSize: .003, bevelSegments: 2, curveSegments: 4}); g.translate(0, 0, -depth / 2); return g; };
+  const body = prof([[.082, .021], [.084, .028], [.06, .036], [.035, .042], [.005, .058], [-.03, .06], [-.055, .05], [-.07, .036], [-.072, .022]], .064);
+  const cab = prof([[.036, .044], [.006, .0595], [-.03, .0615], [-.045, .055], [-.03, .047]], .066);
+  const pod = prof([[.03, .03], [-.03, .03], [-.04, .022], [.04, .022]], .1);      // boczne osłony
+  const chassis = new THREE.BoxGeometry(.18, .005, .064); chassis.translate(0, .016, 0);
+  const bump = new THREE.BoxGeometry(.012, .008, .07); bump.translate(.094, .02, 0);
+  // spojler na dwóch słupkach, z bocznymi płytkami
+  const wing = new THREE.BoxGeometry(.036, .0025, .092); wing.rotateZ(.12); wing.translate(-.082, .082, 0);
+  const plates = [-1, 1].map(s => { const b = new THREE.BoxGeometry(.04, .016, .0025); b.translate(-.082, .077, s * .046); return b; });
+  const struts = [-1, 1].map(s => { const b = new THREE.BoxGeometry(.004, .04, .004); b.translate(-.075, .06, s * .018); return b; });
+  const blackParts = mergeGeos([chassis, bump, wing, ...plates, ...struts]);
+  // amortyzatory: ukośne walce przy kołach
+  const shocks = [];
+  for (const [x, z] of [[.058, 1], [.058, -1], [-.055, 1], [-.055, -1]]) { const c = new THREE.CylinderGeometry(.0032, .0032, .036, 8); c.rotateX(z * -.55); c.translate(x - Math.sign(x) * .006, .042, z * .036); shocks.push(c); }
+  const shockGeo = mergeGeos(shocks);
+  return BUGGY = {W, tire, rim, rimDark, body, cab, pod, blackParts, shockGeo};
+}
 function carModel(color, ghost) {
-  const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({color, roughness: .5, transparent: ghost, opacity: ghost ? .38 : 1, depthWrite: !ghost});
-  const dark = new THREE.MeshStandardMaterial({color: 0x23272e, roughness: .8, transparent: ghost, opacity: ghost ? .3 : 1, depthWrite: !ghost});
-  const add = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = !ghost; g.add(o); return o; };
-  add(new THREE.BoxGeometry(.38, .06, .2), m, 0, .075, 0);           // podwozie
-  add(new THREE.BoxGeometry(.17, .06, .15), m, -.03, .13, 0);        // kabina
-  add(new THREE.BoxGeometry(.05, .015, .2), m, -.18, .15, 0);        // spojler
-  g.userData.wheels = [];
-  for (const [x, z] of [[.12, .11], [.12, -.11], [-.12, .11], [-.12, -.11]]) {
-    const w = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .035, 16), dark); w.rotation.x = Math.PI / 2; const piv = new THREE.Group(); piv.position.set(x, .045, z); piv.add(w); g.add(piv); g.userData.wheels.push(piv); }
+  const B = buggyGeos(), g = new THREE.Group();
+  const mat = (c, o = {}) => new THREE.MeshStandardMaterial({color: c, roughness: .45, transparent: ghost, opacity: ghost ? .4 : 1, depthWrite: !ghost, ...o});
+  const mBody = mat(color, {roughness: .35}), mBlack = mat(0x1d2025, {roughness: .5}), mTire = mat(0x15171a, {roughness: .95}), mPurple = mat(0x8e44ad, {metalness: .3, roughness: .35}), mGlass = mat(0x0b0d10, {roughness: .15});
+  const add = (geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = !ghost; g.add(o); return o; };
+  add(B.body, mBody); add(B.cab, mGlass); add(B.pod, mBlack); add(B.blackParts, mBlack); add(B.shockGeo, mPurple);
+  g.userData.wheels = []; g.userData.spin = [];
+  for (const [x, z] of [[.058, .052], [.058, -.052], [-.055, .052], [-.055, -.052]]) {
+    const piv = new THREE.Group(); piv.position.set(x, B.W.R, z); g.add(piv);
+    const w = new THREE.Group(); if (z < 0) w.rotation.y = Math.PI;   // felga zawsze na zewnątrz
+    const sp = new THREE.Group(); w.add(sp); piv.add(w);
+    for (const [geo, m] of [[B.tire, mTire], [B.rim, mBody], [B.rimDark, mBlack]]) { const o = new THREE.Mesh(geo, m); o.castShadow = !ghost; sp.add(o); }
+    g.userData.wheels.push(piv); g.userData.spin.push([sp, z < 0 ? -1 : 1]);
+  }
+  g.scale.setScalar(CAR_SCALE);
   return g;
 }
 async function init3D() {
@@ -285,16 +419,22 @@ async function init3D() {
   renderer = new THREE.WebGLRenderer({canvas: $('#cv'), antialias: true});
   renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.localClippingEnabled = true;
   scene = new THREE.Scene(); scene.background = new THREE.Color(0xeef0f3);
-  cam = new THREE.PerspectiveCamera(62, 1, .03, 200);
-  const {grp, clip} = v3d.buildScene(D); clip.constant = WALL_CUT; scene.add(grp);
+  cam = new THREE.PerspectiveCamera(62, 1, .01, 200);
+  const {grp, clip} = v3d.buildScene(D); CLIP = clip; clip.constant = WALL_CUT; scene.add(grp);
+  // sufit: widoczny tylko od dołu (z góry przezroczysty), bez cieni
+  const mCeil = new THREE.MeshStandardMaterial({color: 0xfafaf8, roughness: .95});
+  for (const r of D.rooms) { if (r.out) continue; const g = new THREE.ShapeGeometry(new THREE.Shape(r.floor.map(p => new THREE.Vector2(p[0], p[1])))); g.rotateX(Math.PI / 2);
+    const m = new THREE.Mesh(g, mCeil); m.position.y = D.H - .001; scene.add(m); }
   const bb = new THREE.Box3().setFromObject(grp), ctr = bb.getCenter(new THREE.Vector3()), R0 = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z);
   scene.add(new THREE.HemisphereLight(0xffffff, 0xb8bcc2, 1.9), new THREE.AmbientLight(0xffffff, .9));
   const sun = new THREE.DirectionalLight(0xffffff, 1.2); sun.position.set(ctr.x - R0 * .5, R0, ctr.z - R0 * .7); sun.target.position.copy(ctr);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = sc.bottom = -R0 * .7; sc.right = sc.top = R0 * .7; sc.far = R0 * 4; sun.shadow.bias = -.0005;
   scene.add(sun, sun.target);
-  gateGrp = new THREE.Group(); scene.add(gateGrp);
-  carMesh = carModel(0xe03b3b, false); scene.add(carMesh);
-  arrow = new THREE.Mesh(new THREE.CylinderGeometry(0, .05, .14, 3), new THREE.MeshStandardMaterial({color: 0x007bc0}));
+  gateGrp = new THREE.Group(); scene.add(gateGrp); initSkids();
+  const mSill = new THREE.MeshStandardMaterial({color: 0xd9dadb, roughness: .9});
+  for (const q of SILLS) { const g = new THREE.PlaneGeometry(q.w, q.d); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, mSill); m.position.set(q.x, -.0008, q.y); m.rotation.y = -q.a; m.receiveShadow = true; scene.add(m); }
+
+  arrow = new THREE.Mesh(new THREE.CylinderGeometry(0, .013, .04, 3), new THREE.MeshStandardMaterial({color: 0x007bc0}));
   arrow.rotation.z = -Math.PI / 2; const ag = new THREE.Group(); ag.add(arrow); arrow = ag; scene.add(arrow);
   addEventListener('resize', resize); resize();
 }
@@ -306,52 +446,56 @@ function buildGates(tr) {
   gateMat.next = new THREE.MeshStandardMaterial({color: 0x22c55e, emissive: 0x0a5a2a, roughness: .4});
   gateMat.later = new THREE.MeshStandardMaterial({color: 0x9aa3b0, transparent: true, opacity: .35, depthWrite: false});
   gateMat.fin = new THREE.MeshStandardMaterial({color: 0x111827, emissive: 0x111111});
-  const pts = [tr.start, ...tr.gates];
-  tr.gates.forEach((g, i) => {
-    const p = pts[i], q = tr.gates[i + 1] || g; let dx = (q[0] - p[0]), dy = (q[1] - p[1]); if (i === tr.gates.length - 1) { dx = g[0] - p[0]; dy = g[1] - p[1]; }
-    const a = Math.atan2(dy, dx), grp = new THREE.Group(), W = .52, Hh = .36;
-    for (const s of [-1, 1]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, Hh, 8), gateMat.later); post.position.set(0, Hh / 2, s * W / 2); grp.add(post); }
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(.02, .03, W), gateMat.later); bar.position.set(0, Hh, 0); grp.add(bar);
-    grp.position.set(g[0], 0, g[1]); grp.rotation.y = -a; grp.userData.i = i; gateGrp.add(grp);
+  tr.geo.forEach((g, i) => {
+    const a = Math.atan2(g.dy, g.dx), grp = new THREE.Group(), W = GATE_HW * 2, Hh = .13;
+    for (const s of [-1, 1]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, Hh, 8), gateMat.later); post.position.set(0, Hh / 2, s * W / 2); grp.add(post); }
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(.012, .014, W), gateMat.later); bar.position.set(0, Hh, 0); grp.add(bar);
+    grp.position.set(g.x, 0, g.y); grp.rotation.y = -a; grp.userData.i = i; gateGrp.add(grp);
   });
 }
-function paintGates(next, n) { gateGrp.children.forEach(g => { const i = g.userData.i; g.visible = i >= next; const m = i === next ? (i === n - 1 ? gateMat.fin : gateMat.next) : gateMat.later; g.children.forEach(o => o.material = m); }); }
+function paintGates(next, n, last) { gateGrp.children.forEach(g => { const i = g.userData.i; g.visible = i >= next; const m = i === next ? (i === n - 1 && last ? gateMat.fin : gateMat.next) : gateMat.later; g.children.forEach(o => o.material = m); }); }
 
 // ======================================================================
 // Gra
 // ======================================================================
 const keys = {}; let tIdx = LS('gra.track') | 0; if (!TRACKS[tIdx]) tIdx = 0;
+let camK = 1;
+const CAMS = ['za autkiem', 'nisko', 'z góry'];   // 0: za autkiem, 1: tuż nad dachem, 2: z góry
+function nextCam() { camMode = (camMode + 1) % CAMS.length; camPos = null; camK = 1; LS('gra.cam', camMode); $('#bCam').textContent = 'Kamera: ' + CAMS[camMode]; }
 let state = 'menu', car, race = null, camMode = 0, camPos = null, lastFrame = 0, acc = 0;
 const inp = () => ({g: keys.g || keys.ArrowUp || keys.KeyW, b: keys.b || keys.ArrowDown || keys.KeyS, l: keys.l || keys.ArrowLeft || keys.KeyA, r: keys.r || keys.ArrowRight || keys.KeyD, h: keys.h || keys.Space});
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; keys[e.code] = true;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
-  if (e.code === 'KeyR' && state !== 'menu') startRace(); if (e.code === 'KeyC') camMode = (camMode + 1) % 2; if (e.code === 'Escape') openMenu(); });
+  if (e.code === 'KeyR' && state !== 'menu') startRace(); if (e.code === 'KeyC') nextCam(); if (e.code === 'Escape') openMenu(); });
 addEventListener('keyup', e => { keys[e.code] = false; });
 for (const [id, k] of [['tL', 'l'], ['tR', 'r'], ['tG', 'g'], ['tB', 'b'], ['tH', 'h']]) { const el = $('#' + id);
   const on = e => { e.preventDefault(); keys[k] = true; el.classList.add('on'); }, off = e => { e.preventDefault(); keys[k] = false; el.classList.remove('on'); };
   el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off); }
-$('#bCam').onclick = () => camMode = (camMode + 1) % 2; $('#bMenu').onclick = () => openMenu();
+camMode = Math.min(2, +(LS('gra.cam') || 0)); $('#bCam').textContent = 'Kamera: ' + CAMS[camMode];
+$('#bCam').onclick = () => nextCam(); $('#bMenu').onclick = () => openMenu();
 
 const me = () => ($('#pname').value || '').trim().slice(0, 20) || 'Gracz';
 function ghostsFor(track) {   // najlepsze przejazdy wszystkich graczy (także Twój), każdy w innym kolorze
   const b = BEST[track] || {}, names = Object.keys(b).filter(n => b[n].g && b[n].g.length).sort((x, y) => b[x].t - b[y].t).slice(0, 6);
-  return names.map((n, i) => ({name: n, rec: b[n], color: COLORS[(i + 1) % COLORS.length]}));
+  return names.map(n => ({name: n, rec: b[n], color: COLORS[colOf(n, b[n])]}));
 }
 function startRace() {
   const tr = TRACKS[tIdx]; $('#menu').hidden = true; $('#res').hidden = true;
   car = newCar(tr.start[0], tr.start[1], tr.start[2]); camPos = null;
-  ghostMeshes.forEach(g => scene.remove(g.mesh)); $('#labels').innerHTML = '';
+  if (carMesh) scene.remove(carMesh); carMesh = carModel(new THREE.Color(COLORS[myCol()]), false); scene.add(carMesh);
+  ghostMeshes.forEach(g => scene.remove(g.mesh)); $('#labels').innerHTML = ''; clearSkids();
   ghostMeshes = ghostsFor(tr.id).map(g => { const mesh = carModel(new THREE.Color(g.color), true); scene.add(mesh);
     const lb = document.createElement('div'); lb.className = 'lbl'; lb.style.background = g.color; lb.textContent = g.name === me() ? g.name + ' (rekord)' : g.name; $('#labels').appendChild(lb);
     return {...g, mesh, lb}; });
-  race = {tr, next: 0, t0: performance.now() + 3000, rec: [], recT: 0, done: false};
-  buildGates(tr); paintGates(0, tr.gates.length);
+  tr.geo = tr.geo || gateGeo(tr);
+  race = {tr, px: car.x, py: car.y, next: 0, lap: 0, t0: performance.now() + 3000, rec: [], recT: 0, done: false};
+  buildGates(tr); paintGates(0, tr.gates.length, false);
   $('#bst').innerHTML = '<small>Rekord</small> ' + fmtT((BEST[tr.id] || {})[me()]?.t);
   state = 'count'; $('#touch').style.display = isTouch ? 'block' : 'none';
 }
 async function finish(t) {
   state = 'done'; const tr = race.tr, name = me(); race.done = true;
-  BEST[tr.id] = BEST[tr.id] || {}; const old = BEST[tr.id][name], rec = {t: Math.round(t), g: encG(race.rec), ts: Date.now()};
+  BEST[tr.id] = BEST[tr.id] || {}; const old = BEST[tr.id][name], rec = {t: Math.round(t), g: encG(race.rec), ts: Date.now(), c: myCol()};
   const better = !old || rec.t < old.t; if (better) { BEST[tr.id][name] = rec; LS('gra.best', BEST); }
   $('#rT').textContent = better ? (old ? 'Nowy rekord!' : 'Pierwszy przejazd zapisany!') : 'Meta!';
   $('#rS').textContent = name + ': ' + fmtT(rec.t) + (old ? ' · poprzedni rekord ' + fmtT(old.t) : '');
@@ -360,7 +504,7 @@ async function finish(t) {
 }
 function showTable(el, track, hi, cur) {
   const b = BEST[track] || {}, rows = Object.entries(b).sort((x, y) => x[1].t - y[1].t);
-  el.querySelector('tbody').innerHTML = rows.length ? rows.map(([n, v], i) => `<tr${n === hi ? ' style="font-weight:700"' : ''}><td>${i + 1}.</td><td><span class="dot" style="background:${COLORS[(i + 1) % COLORS.length]}"></span>${n.replace(/</g, '&lt;')}</td><td class="t">${fmtT(v.t)}</td></tr>`).join('')
+  el.querySelector('tbody').innerHTML = rows.length ? rows.map(([n, v], i) => `<tr${n === hi ? ' style="font-weight:700"' : ''}><td>${i + 1}.</td><td><span class="dot" style="background:${COLORS[colOf(n, v)]}"></span>${n.replace(/</g, '&lt;')}</td><td class="t">${fmtT(v.t)}</td></tr>`).join('')
     + (cur != null && b[hi] && cur > b[hi].t ? `<tr><td></td><td class="mut">Ten przejazd</td><td class="t mut">${fmtT(cur)}</td></tr>` : '')
     : '<tr><td class="mut">Brak przejazdów na tym torze. Bądź pierwszy!</td></tr>';
 }
@@ -369,11 +513,29 @@ function renderTracks() {
   $('#trks').querySelectorAll('button').forEach(b => b.onclick = async () => { tIdx = +b.dataset.i; LS('gra.track', tIdx); renderTracks(); showTable($('#tbl'), TRACKS[tIdx].id, me()); await pull(TRACKS[tIdx].id); $('#sync').textContent = syncMsg; showTable($('#tbl'), TRACKS[tIdx].id, me()); });
 }
 async function openMenu() {
-  state = 'menu'; $('#res').hidden = true; $('#menu').hidden = false; $('#touch').style.display = 'none'; renderTracks();
-  showTable($('#tbl'), TRACKS[tIdx].id, me()); await pull(TRACKS[tIdx].id); $('#sync').textContent = syncMsg; showTable($('#tbl'), TRACKS[tIdx].id, me());
+  state = 'menu'; $('#res').hidden = true; $('#menu').hidden = false; $('#touch').style.display = 'none'; renderTracks(); renderNames();
+  showTable($('#tbl'), TRACKS[tIdx].id, me()); await pull(TRACKS[tIdx].id); $('#sync').textContent = syncMsg; showTable($('#tbl'), TRACKS[tIdx].id, me()); renderNames();
 }
-$('#pname').value = LS('gra.name') || ''; $('#pname').oninput = () => { LS('gra.name', $('#pname').value.trim()); showTable($('#tbl'), TRACKS[tIdx].id, me()); };
-$('#bGo').onclick = () => { if (!$('#pname').value.trim()) { $('#pname').focus(); $('#pname').placeholder = 'Najpierw wpisz imię'; return; } startRace(); };
+$('#pname').value = LS('gra.name') || ''; $('#pname').oninput = () => { LS('gra.name', $('#pname').value.trim()); renderNames(); showTable($('#tbl'), TRACKS[tIdx].id, me()); };
+function knownNames() {   // imiona użyte na tym urządzeniu + gracze z rekordów (także z serwera)
+  const out = [...(LS('gra.names') || [])];
+  for (const tr of Object.values(BEST)) for (const n of Object.keys(tr)) if (!out.includes(n)) out.push(n);
+  return out.slice(0, 10);
+}
+function renderNames() {
+  const cur = $('#pname').value.trim();
+  $('#pnames').innerHTML = knownNames().map(n => `<button class="chip${n === cur ? ' on' : ''}">${n.replace(/</g, '&lt;')}</button>`).join('');
+  $('#pnames').querySelectorAll('button').forEach(b => b.onclick = () => { $('#pname').value = b.textContent; $('#pname').oninput(); });
+  renderCols();
+}
+function myCol() { return colOf(me()); }
+function renderCols() {
+  const c = myCol();
+  $('#pcols').innerHTML = CAR_COLORS.map(([hex, nm], i) => `<button class="chip${i === c ? ' on' : ''}" data-i="${i}" style="${i === c ? `background:${hex};border-color:${hex};color:${i ? '#fff' : '#222'}` : ''}"><span class="dot" style="background:${hex}"></span>${nm}</button>`).join('');
+  $('#pcols').querySelectorAll('button').forEach(b => b.onclick = () => { const m = LS('gra.cols') || {}; m[me()] = +b.dataset.i; LS('gra.cols', m); renderCols(); });
+}
+function rememberName(n) { const a = (LS('gra.names') || []).filter(x => x !== n); a.unshift(n); LS('gra.names', a.slice(0, 8)); }
+$('#bGo').onclick = () => { if (!$('#pname').value.trim()) { $('#pname').focus(); $('#pname').placeholder = 'Najpierw wpisz lub wybierz imię'; return; } rememberName(me()); startRace(); };
 $('#rAgain').onclick = startRace; $('#rMenu').onclick = openMenu;
 // ustawienia synchronizacji
 $('#bSet').onclick = () => { const c = syncCfg() || {}; $('#sUrl').value = c.url || 'https://sync.simon.vot.pl/planownik_sync/gra.php'; $('#sKey').value = c.key || ''; $('#set').hidden = false; };
@@ -381,6 +543,33 @@ $('#sCancel').onclick = () => $('#set').hidden = true;
 $('#sOff').onclick = () => { LS('gra.sync', {off: true}); $('#set').hidden = true; openMenu(); };
 $('#sOk').onclick = () => { const url = $('#sUrl').value.trim(), key = $('#sKey').value.trim(); if (!/^https:\/\//.test(url) || key.length < 12) return alert('Podaj adres https i klucz (co najmniej 12 znaków).'); LS('gra.sync', {url, key}); $('#set').hidden = true; openMenu(); };
 
+// ślady opon: jedna siatka z kolejką czworokątów (najstarsze znikają)
+const SKN = 900; let skMesh = null, skPos = null, skI = 0, skLast = null;
+function initSkids() {
+  const BG = Object.getPrototypeOf(THREE.BoxGeometry.prototype).constructor, BA = new THREE.BoxGeometry(.1, .1, .1).getAttribute('position').constructor;
+  const g = new BG(); skPos = new Float32Array(SKN * 4 * 3); const nor = new Float32Array(SKN * 4 * 3), idx = [];
+  for (let i = 0; i < SKN; i++) { for (let k = 0; k < 4; k++) nor[(i * 4 + k) * 3 + 1] = 1; const b = i * 4; idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); }
+  g.setAttribute('position', new BA(skPos, 3)); g.setAttribute('normal', new BA(nor, 3)); g.setIndex(idx); skPos = g.getAttribute('position').array;
+  skMesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({color: 0x2a2a2a, transparent: true, opacity: .45, depthWrite: false, roughness: 1, side: THREE.DoubleSide}));
+  skMesh.frustumCulled = false; skMesh.renderOrder = 1; scene.add(skMesh);
+}
+function clearSkids() { if (!skPos) return; skPos.fill(0); skI = 0; skLast = null; skMesh.geometry.getAttribute('position').needsUpdate = true; }
+function addSkids(c, dt) {   // dwa tylne koła: odcinek od poprzedniej pozycji do obecnej
+  const s = CAR_SCALE, fx = Math.cos(c.a), fy = Math.sin(c.a), rx = -fy, ry = fx, hw = .006 * s / .4;
+  const pts = [-1, 1].map(z => [c.x - fx * .055 * s + rx * z * .052 * s, c.y - fy * .055 * s + ry * z * .052 * s]);
+  if (skLast && Math.hypot(pts[0][0] - skLast[0][0], pts[0][1] - skLast[0][1]) < .006) return;
+  if (skLast && Math.hypot(pts[0][0] - skLast[0][0], pts[0][1] - skLast[0][1]) < .08) for (let w = 0; w < 2; w++) {
+    const [x0, y0] = skLast[w], [x1, y1] = pts[w], L = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / L * hw, ny = (x1 - x0) / L * hw, o = (skI % SKN) * 12, Y = .0015;
+    skPos.set([x0 + nx, Y, y0 + ny, x0 - nx, Y, y0 - ny, x1 + nx, Y, y1 + ny, x1 - nx, Y, y1 - ny], o); skI++;
+  }
+  skLast = pts; const at = skMesh.geometry.getAttribute('position'); at.needsUpdate = true;
+}
+function wallHit(ax, ay, bx, by) {   // ułamek odcinka a→b do pierwszej ściany (1 = brak)
+  let best = 1; const dx = bx - ax, dy = by - ay;
+  for (const [x0, y0, x1, y1] of SEGS) { const ex = x1 - x0, ey = y1 - y0, den = dx * ey - dy * ex; if (Math.abs(den) < 1e-9) continue;
+    const t = ((x0 - ax) * ey - (y0 - ay) * ex) / den, u = ((x0 - ax) * dy - (y0 - ay) * dx) / den; if (t > 0 && t < best && u >= 0 && u <= 1) best = t; }
+  return best;
+}
 function frame(now) {
   requestAnimationFrame(frame);
   if (!renderer) return;
@@ -393,34 +582,61 @@ function frame(now) {
       while (acc >= step) { stepCar(car, inp(), step); acc -= step; }
       // zapis ducha co 50 ms
       while (race.recT <= t) { race.rec.push(car.x * 1000, car.y * 1000, car.a * 100); race.recT += 50; }
-      const g = race.tr.gates[race.next];
-      if (Math.hypot(car.x - g[0], car.y - g[1]) < GATE_R) { race.next++; paintGates(race.next, race.tr.gates.length); if (race.next >= race.tr.gates.length) finish(t); }
+      const hit = crossed(race.tr.geo[race.next], race.px, race.py, car.x, car.y); race.px = car.x; race.py = car.y;
+      if (hit) { race.next++; const n = race.tr.gates.length;
+        if (race.next >= n) { if (race.lap + 1 >= LAPS) finish(t); else { race.lap++; race.next = 0; $('#big').textContent = 'Ostatnie okrążenie!'; setTimeout(() => { if ($('#big').textContent.startsWith('Ostatnie')) $('#big').textContent = ''; }, 1200); } }
+        if (state !== 'done') paintGates(race.next, n, race.lap + 1 >= LAPS); }
       $('#tm').textContent = fmtT(t).replace(' s', '');
     } else if (state === 'count') $('#tm').textContent = '0,00';
-    $('#cp').textContent = 'Bramka ' + Math.min(race.next + (state === 'done' ? 0 : 1), race.tr.gates.length) + '/' + race.tr.gates.length;
+    $('#cp').textContent = 'Okr. ' + (race.lap + 1) + '/' + LAPS + ' · ' + Math.min(race.next + (state === 'done' ? 0 : 1), race.tr.gates.length) + '/' + race.tr.gates.length;
     // autko
     carMesh.position.set(car.x, 0, car.y); carMesh.rotation.y = -car.a;
-    const wh = carMesh.userData.wheels; wh[0].rotation.y = wh[1].rotation.y = -car.steer * .45;
+    const wh = carMesh.userData.wheels, vang = Math.atan2(car.vy, car.vx), spd = Math.hypot(car.vx, car.vy);
+    let wa = car.steer * .45;
+    if (spd > .15 && (car.dr || car.slide > .2)) { const d = Math.atan2(Math.sin(vang - car.a), Math.cos(vang - car.a)); wa = Math.max(-.55, Math.min(.55, d)); }   // kontra: koła w stronę jazdy
+    wh[0].rotation.y += (-wa - wh[0].rotation.y) * Math.min(1, dtF * 12); wh[1].rotation.y = wh[0].rotation.y;
+    if (state === 'race' && spd > .2 && (car.dr || car.slide > .25)) addSkids(car, dtF); else skLast = null;
+    const vfw = car.vx * Math.cos(car.a) + car.vy * Math.sin(car.a); for (const [sp, s] of carMesh.userData.spin) sp.rotation.z -= s * vfw * dtF / (BUGGY.W.R * CAR_SCALE);
     // strzałka do następnej bramki
-    const g = race.tr.gates[Math.min(race.next, race.tr.gates.length - 1)];
-    arrow.visible = state !== 'done'; arrow.position.set(car.x, .34, car.y); arrow.rotation.y = -Math.atan2(g[1] - car.y, g[0] - car.x);
+    const g = race.tr.geo[Math.min(race.next, race.tr.gates.length - 1)];
+    arrow.visible = state !== 'done' && camMode !== 1;   // nisko strzałka zasłania widok
+    arrow.position.set(car.x, .055, car.y); arrow.rotation.y = -Math.atan2(g.y - car.y, g.x - car.x);
     // duchy
     const tg = Math.max(0, t);
     for (const gh of ghostMeshes) { const [x, y, a] = ghostAt(gh.rec.g, tg); gh.mesh.position.set(x, 0, y); gh.mesh.rotation.y = -a;
-      const v = new THREE.Vector3(x, .32, y).project(cam), vis = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
+      const v = new THREE.Vector3(x, .065, y).project(cam), vis = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
       gh.lb.style.display = vis ? 'block' : 'none'; if (vis) { gh.lb.style.left = (v.x + 1) / 2 * innerWidth + 'px'; gh.lb.style.top = (1 - v.y) / 2 * innerHeight + 'px'; } }
     // kamera: za autkiem (0) albo z góry (1)
     const fx = Math.cos(car.a), fy = Math.sin(car.a);
-    const want = camMode === 0 ? new THREE.Vector3(car.x - fx * 1.1, .95, car.y - fy * 1.1) : new THREE.Vector3(car.x - fx * .3, 2.6, car.y - fy * .3 + .01);
-    if (!camPos) camPos = want.clone(); camPos.lerp(want, Math.min(1, dtF * (camMode ? 4 : 6)));
-    cam.position.copy(camPos); cam.lookAt(car.x + fx * .55, 0, car.y + fy * .55);
+    const top = camMode === 2; CLIP.constant = top ? WALL_CUT : 99;
+    const want = camMode === 0 ? new THREE.Vector3(car.x - fx * .3, .16, car.y - fy * .3)
+      : camMode === 1 ? new THREE.Vector3(car.x - fx * .13, .055, car.y - fy * .13)          // nisko: tuż nad dachem, meble jak budynki
+      : new THREE.Vector3(car.x - fx * .15, 1.1, car.y - fy * .15 + .01);
+    if (!camPos) camPos = want.clone(); camPos.lerp(want, Math.min(1, dtF * (top ? 4 : camMode ? 9 : 6)));
+    if (!top) {   // kamera nie wchodzi za ścianę: przybliża się do autka
+      const k = wallHit(car.x, car.y, camPos.x, camPos.z), kt = k < 1 ? Math.max(.15, k - .12) : 1;
+      camK = kt < camK ? kt : Math.min(kt, camK + dtF * 1.5); }   // do ściany od razu, od ściany powoli
+    else camK = 1;
+    cam.position.set(car.x + (camPos.x - car.x) * camK, camPos.y, car.y + (camPos.z - car.y) * camK); if (camMode === 1) cam.lookAt(car.x + fx * .4, .03, car.y + fy * .4); else cam.lookAt(car.x + fx * .2, .012, car.y + fy * .2);
   } else { // menu: kamera krąży nad mieszkaniem
+    if (CLIP) CLIP.constant = WALL_CUT;
     const a = now / 9000; cam.position.set(5 + Math.cos(a) * 8, 7, 3.5 + Math.sin(a) * 8); cam.lookAt(5, 0, 3.5);
   }
   renderer.render(scene, cam);
 }
 
-window.__gra = {SEGS, RECTS, TRACKS, get car() { return car; }, get race() { return race; }, keys};   // podgląd do testów
+window.__gra = {SEGS, RECTS, TRACKS, get car() { return car; }, get race() { return race; }, get carMesh() { return carMesh; }, get cam() { return cam; }, setCam: m => camMode = m, keys};   // podgląd do testów
+TUNE = {...TUNE0, ...(LS('gra.tune') || {})}; applyTune();
+const TROWS = [['v', 'Prędkość maks.'], ['acc', 'Przyspieszanie i hamowanie'], ['st', 'Skręt'], ['dr', 'Siła driftu (kąt i ciasność)']];
+function renderTune() {
+  $('#tunRows').innerHTML = TROWS.map(([k, n]) => `<h3 style="display:flex;justify-content:space-between">${n}<span id="tv_${k}">${Math.round(TUNE[k] * 100)}%</span></h3><input type="range" min="50" max="150" step="5" value="${Math.round(TUNE[k] * 100)}" data-k="${k}" style="width:100%">`).join('');
+  $('#tunRows').querySelectorAll('input').forEach(i => i.oninput = () => { TUNE[i.dataset.k] = +i.value / 100; $('#tv_' + i.dataset.k).textContent = i.value + '%'; applyTune(); LS('gra.tune', TUNE); });
+  $('#tAuto').checked = TUNE.auto;
+}
+$('#tAuto').onchange = () => { TUNE.auto = $('#tAuto').checked; LS('gra.tune', TUNE); };
+$('#bTun').onclick = () => { renderTune(); $('#tun').hidden = false; };
+$('#tDef').onclick = () => { TUNE = {...TUNE0}; applyTune(); LS('gra.tune', TUNE); renderTune(); };
+$('#tOk').onclick = () => { $('#tun').hidden = true; };
 (async () => {
   if (!D) { $('#lstat').innerHTML = 'Brak planu mieszkania na tym urządzeniu. Otwórz grę z Planownika: <b>Plik → Wyścig RC</b>.'; return; }
   $('#pnm').textContent = ' · ' + (HOME.name || '');

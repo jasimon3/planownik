@@ -131,7 +131,7 @@ function roomSVG(r,o,local){
     s+=`<line class="og" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;
     if(op.t==='win'){let A=a,B=b;if(op.nd>0){const k=-Math.min(op.nd,.6);A=[a[0]+nx*k,a[1]+ny*k];B=[b[0]+nx*k,b[1]+ny*k];
         s+=`<polygon class="fl" points="${a.join(',')} ${b.join(',')} ${B.join(',')} ${A.join(',')}"/><line class="w" x1="${a[0]}" y1="${a[1]}" x2="${A[0]}" y2="${A[1]}"/><line class="w" x1="${b[0]}" y1="${b[1]}" x2="${B[0]}" y2="${B[1]}"/>`}
-      s+=winSym(A,ux,uy,nx,ny,op.wd,op.sk||1)}
+      s+=winSym(A,ux,uy,nx,ny,op.wd,op.sk||1);if(!o.thumb)s+=winSwing(A,ux,uy,nx,ny,op.wd,op.sk||1)}
     else{const rgt=g.sgn>0?b:a,lft=g.sgn>0?a:b,H=op.hg==='R'?rgt:lft,Ee=op.hg==='R'?lft:rgt,k=op.out?-1:1,
       lf=[H[0]+nx*op.wd*k,H[1]+ny*op.wd*k],lx=lf[0]-H[0],ly=lf[1]-H[1],ex=Ee[0]-H[0],ey=Ee[1]-H[1],cr=lx*ey-ly*ex;
       const dp=`M${H[0]} ${H[1]}L${lf[0]} ${lf[1]}A${op.wd} ${op.wd} 0 0 ${cr>0?1:0} ${Ee[0]} ${Ee[1]}`;
@@ -280,14 +280,14 @@ function furnSVG(f,r,local,o){const c=catOf(f),T=tf(r,local),p=T([f.x,f.y]),ang=
       +`<path class="fb" d="M${-bw/2} ${by0}L${bw/2} ${by0}L${bw/2} ${y1-r0}A${r0} ${bl-r0>0?r0*1.15:r0} 0 0 1 ${-bw/2} ${y1-r0}Z"/>`
       +`<path class="fd" d="M${-bw/2+.05} ${by0+.07}L${bw/2-.05} ${by0+.07}L${bw/2-.05} ${y1-r0}A${r0-.05} ${(r0-.05)*1.15} 0 0 1 ${-bw/2+.05} ${y1-r0}Z"/>`;break}
    case'bidet':g=`<path class="fb" d="M${x0} ${y0}L${x1} ${y0}L${x1} ${y1-w/2}A${w/2} ${w/2} 0 0 1 ${x0} ${y1-w/2}Z"/><path class="fd" d="M${x0+.06} ${y0+.07}L${x1-.06} ${y0+.07}L${x1-.06} ${y1-w/2}A${w/2-.06} ${w/2-.06} 0 0 1 ${x0+.06} ${y1-w/2}Z"/>`+Ci(0,y0+.035,.012,'fd')+Ci(0,y1-w/2,.012,'fd');break;
-   case'shower':g=Rc(x0,y0,w,d,'fb',.03)+Rc(x0+.04,y0+.04,w-.08,d-.08,'fd',.02)+Ci(0,0,.035,'fd')+Ci(0,0,.015,'fd');break;
+   case'shower':g=Rc(x0,y0,w,d,'fb',.03)+Rc(x0+.04,y0+.04,w-.08,d-.08,'fd',.02)+Ci(x0+.13,0,.035,'fd')+Ci(x0+.13,0,.015,'fd');break;
    case'bath':g=Rc(x0,y0,w,d,'fb',.04)+Rc(x0+.06,y0+.06,w-.12,d-.12,'fd',.08)+Ln(x0+.1,-.06,x0+.1,.06)+Ln(x0+.1,0,x0+.16,0)+Ci(x0+.28,0,.02,'fd');break;
    case'bathc':{const i=.07;g=`<path class="fb" d="M${x0} ${y0}L${x1} ${y0}L${x1} ${y1}A${w} ${d} 0 0 1 ${x0} ${y0}Z"/><path class="fd" d="M${x0+i*1.8} ${y0+i}L${x1-i} ${y0+i}L${x1-i} ${y1-i*1.8}A${w-i*1.5} ${d-i*1.5} 0 0 1 ${x0+i*1.8} ${y0+i}Z"/>`+Ln(x1-.08,y0+.12,x1-.08,y0+.2)+`<ellipse class="fd" cx="${x1-.2}" cy="${y0+d*.45}" rx=".04" ry=".02"/>`;break}
    case'rtv':{const tw=Math.min(w*.8,1.4),sz=Math.min(.13,d*.32,w*.18);g=Rc(x0,y0,w,d)+Rc(-tw/2,y0+.04,tw,.05,'fwall',.01)+Ln(-.12,y0+.09,-.12,y0+.13)+Ln(.12,y0+.09,.12,y0+.13)+Tx('RTV',sz,(y1+y0+.13)/2);break}
    case'shelf':{// regał widziany z góry: rama, słupki co ok. 80 cm, grzbiety książek o różnej grubości
      g=Rc(x0,y0,w,d);const n=Math.max(1,Math.round(w/.8)),bk=[.03,.022,.035,.026,.04,.02,.03,.028,.024,.036,.018,.032];let k=0;
      for(let i=1;i<n;i++){const xx=x0+w*i/n;g+=Ln(xx,y0,xx,y1)}
-     for(let i=0;i<n;i++){let x=x0+w*i/n+.015;const e=x0+w*(i+1)/n-.015;while(x<e-.02){const bw=Math.min(bk[k%bk.length],e-x),bd=d*(.62+((k*7)%5)*.05);g+=Rc(x,y0+.015,bw,Math.min(bd,d-.03),'fd');x+=bw+.002;k++;if(k%9===4)x+=.035}}
+     for(let i=0;i<n;i++){let x=x0+w*i/n+.015;const e=x0+w*(i+1)/n-.015;while(x<e-.02){const bw=Math.min(bk[k%bk.length],e-x),bd=d*(.62+((k*7)%5)*.05);g+=Rc(x,y0+.015,bw,Math.min(bd,d-.03),'fd');x+=bw+.002;k++;if(k%7===0)x+=.05+((k*3)%3)*.025}}
      break}
    case'chest':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+(w>1?Ln(0,y1-.03,0,y1):'')+Tx(Math.round(w*100),Math.min(.14,w*.3));break;
    case'cab':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+(w>=.3?Tx(Math.round(w*100),Math.min(.14,w*.45)):'');break;
@@ -341,6 +341,11 @@ function winSym(A,ux,uy,nx,ny,L,sk){const P=(t,q)=>[A[0]+ux*t+nx*q,A[1]+uy*t+ny*
   for(let i=0;i<sk;i++){const t0=L*i/sk+(i?m/2:0)+.03,t1=L*(i+1)/sk-(i<sk-1?m/2:0)-.03;if(t1>t0)s+=poly('wg',[P(t0,-.022),P(t1,-.022),P(t1,.022),P(t0,.022)])}
   for(let i=1;i<sk;i++){const t=L*i/sk;s+=poly('wm2',[P(t-m/2,-F),P(t+m/2,-F),P(t+m/2,F),P(t-m/2,F)])}
   return s}
+// linie otwarcia skrzydeł okna (do środka pokoju): 1 skrzydło z lewej, 2 skrzydła na zewnętrznych krawędziach, 3: lewe, środkowe, prawe
+function winSwing(A,ux,uy,nx,ny,L,sk){sk=Math.max(1,Math.min(3,sk|0));const P=t=>[A[0]+ux*t,A[1]+uy*t];let s='';
+  const arc=(h,e)=>{const H=P(h),Ee=P(e),r=Math.abs(e-h),lf=[H[0]+nx*r,H[1]+ny*r],lx=lf[0]-H[0],ly=lf[1]-H[1],ex=Ee[0]-H[0],ey=Ee[1]-H[1],cr=lx*ey-ly*ex;
+    return`<path class="wsw" d="M${H[0]} ${H[1]}L${lf[0]} ${lf[1]}A${r} ${r} 0 0 ${cr>0?1:0} ${Ee[0]} ${Ee[1]}"/>`};
+  const w=L/sk;if(sk===1)s+=arc(0,L);else if(sk===2)s+=arc(0,w)+arc(L,w);else s+=arc(0,w)+arc(w,2*w)+arc(L,2*w);return s}
 function findFu(id){for(const r of P.rooms)for(const f of r.furn||[])if(f.id===id)return{r,f};return null}
 const NOSNAP=new Set(['tsq','tround','dsq','dround']);
 function snapFu(r,f){const thr=SNAP/V.s,b=fuBox(f);if(!b.ax||NOSNAP.has(catOf(f).t)){f.x=Math.round(f.x*100)/100;f.y=Math.round(f.y*100)/100;clampFu(r,f);return}

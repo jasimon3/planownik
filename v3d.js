@@ -145,9 +145,14 @@ export function open3D(D) {
     // krzesło w miejscu (lx, lz) mebla, obrócone o a stopni (oparcie od strony stołu na zewnątrz), jak na planie 2D
     const chairAt = (lx, lz, ad) => { const ar = ad * Math.PI / 180, cr = rotY - ar, p = P(lx, lz), bk = P(lx + .2 * Math.sin(ar), lz - .2 * Math.cos(ar));
       boxAt(p[0], .45, p[1], .42, .05, .42, cr); boxAt(p[0], .21, p[1], .36, .42, .36, cr); boxAt(bk[0], .72, bk[1], .42, .5, .04, cr); };
+    const IN = -.04;   // środek krzesła 4 cm pod krawędzią blatu (krzesła wsunięte), tak jak w 2D
     const tableChairs = () => { const nx = Math.max(1, Math.floor(w / .6 + 1e-6)), nz = Math.max(1, Math.floor(d / .6 + 1e-6));
-      for (let i = 0; i < nx; i++) { const cx = -w / 2 + w * (i + .5) / nx; chairAt(cx, -d / 2 - .07, 0); chairAt(cx, d / 2 + .07, 180); }
-      for (let i = 0; i < nz; i++) { const cz = -d / 2 + d * (i + .5) / nz; chairAt(w / 2 + .07, cz, 90); chairAt(-w / 2 - .07, cz, 270); } };
+      for (let i = 0; i < nx; i++) { const cx = -w / 2 + w * (i + .5) / nx; chairAt(cx, -d / 2 - IN, 0); chairAt(cx, d / 2 + IN, 180); }
+      for (let i = 0; i < nz; i++) { const cz = -d / 2 + d * (i + .5) / nz; chairAt(w / 2 + IN, cz, 90); chairAt(-w / 2 - IN, cz, 270); } };
+    // fotel biurowy: podstawa z 5 ramion, kolumna, siedzisko, oparcie
+    const officeAt = (lx, lz, ad) => { const ar = ad * Math.PI / 180, cr = rotY - ar, p = P(lx, lz), bk = P(lx + .22 * Math.sin(ar), lz - .22 * Math.cos(ar));
+      for (let i = 0; i < 5; i++) { const t = (i * 72 + 36) * Math.PI / 180, q = P(lx + .15 * Math.sin(t), lz - .15 * Math.cos(t)); boxAt(q[0], .04, q[1], .05, .04, .3, rotY - t); }
+      cylAt(p[0], .25, p[1], .03, .42); boxAt(p[0], .48, p[1], .48, .08, .46, cr); boxAt(bk[0], .82, bk[1], .46, .55, .06, cr); };
     const shp = (fn) => { const sh = new THREE.Shape(); fn(sh); return sh; };
     const base = f.t === 'tv' && f.host ? (HT[f.host] || .8) : 0;
     switch (f.t) {
@@ -161,7 +166,7 @@ export function open3D(D) {
       case 'tsq': B(0, .42, 0, w, .05, d); B(0, .2, 0, w * .8, .35, d * .8); break;
       case 'tround': { const p = P(0, 0); cylAt(p[0], .42, p[1], w / 2, .05); cylAt(p[0], .2, p[1], .06, .38); break; }
       case 'desk': B(0, .73, 0, w, .04, d); B(-w / 2 + .03, .36, 0, .04, .7, d - .04); B(w / 2 - .03, .36, 0, .04, .7, d - .04);
-        chairAt(0, d / 2 + .07, 180); break;
+        officeAt(0, d / 2 + IN, 180); break;
       case 'chair': B(0, .45, 0, w, .05, d); B(0, .2, 0, w * .9, .4, d * .9); B(0, .7, -d / 2 + .02, w, .45, .04); break;
       case 'tv': B(0, base + .36, -d / 2 + .05, w, .7, .04, mDark); B(0, base + .01, 0, w * .3, .02, d * .6); break;
       case 'wc': B(0, .55, -d / 2 + .1, w, 1.1, .2); B(0, .4 - .1, .1, w * .7, .3, d - .3); break;

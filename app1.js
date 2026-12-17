@@ -129,7 +129,10 @@ function roomSVG(r,o,local){
     const ux=(q[0]-p[0])/L0,uy=(q[1]-p[1])/L0,a=[p[0]+ux*op.o,p[1]+uy*op.o],b=[p[0]+ux*(op.o+op.wd),p[1]+uy*(op.o+op.wd)];
     const nx=-uy*g.sgn,ny=ux*g.sgn; // do środka
     s+=`<line class="og" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;
-    if(op.t==='win'){const d=0.05;s+=`<line class="wi" x1="${a[0]+nx*d}" y1="${a[1]+ny*d}" x2="${b[0]+nx*d}" y2="${b[1]+ny*d}"/><line class="wi" x1="${a[0]-nx*d}" y1="${a[1]-ny*d}" x2="${b[0]-nx*d}" y2="${b[1]-ny*d}"/>`}
+    if(op.t==='win'&&op.nd>0){const k=-Math.min(op.nd,.6),A=[a[0]+nx*k,a[1]+ny*k],B=[b[0]+nx*k,b[1]+ny*k],d=0.05;
+      s+=`<polygon class="fl" points="${a.join(',')} ${b.join(',')} ${B.join(',')} ${A.join(',')}"/><line class="w" x1="${a[0]}" y1="${a[1]}" x2="${A[0]}" y2="${A[1]}"/><line class="w" x1="${b[0]}" y1="${b[1]}" x2="${B[0]}" y2="${B[1]}"/>`;
+      s+=`<line class="wi" x1="${A[0]+nx*d}" y1="${A[1]+ny*d}" x2="${B[0]+nx*d}" y2="${B[1]+ny*d}"/><line class="wi" x1="${A[0]-nx*d}" y1="${A[1]-ny*d}" x2="${B[0]-nx*d}" y2="${B[1]-ny*d}"/>`}
+    else if(op.t==='win'){const d=0.05;s+=`<line class="wi" x1="${a[0]+nx*d}" y1="${a[1]+ny*d}" x2="${b[0]+nx*d}" y2="${b[1]+ny*d}"/><line class="wi" x1="${a[0]-nx*d}" y1="${a[1]-ny*d}" x2="${b[0]-nx*d}" y2="${b[1]-ny*d}"/>`}
     else{const rgt=g.sgn>0?b:a,lft=g.sgn>0?a:b,H=op.hg==='R'?rgt:lft,Ee=op.hg==='R'?lft:rgt,k=op.out?-1:1,
       lf=[H[0]+nx*op.wd*k,H[1]+ny*op.wd*k],lx=lf[0]-H[0],ly=lf[1]-H[1],ex=Ee[0]-H[0],ey=Ee[1]-H[1],cr=lx*ey-ly*ex;
       const dp=`M${H[0]} ${H[1]}L${lf[0]} ${lf[1]}A${op.wd} ${op.wd} 0 0 ${cr>0?1:0} ${Ee[0]} ${Ee[1]}`;
@@ -148,6 +151,7 @@ function roomSVG(r,o,local){
     s+=`<text class="nm" font-size="${fs*1.15*k1}" x="${c[0]}" y="${c[1]}" text-anchor="middle" dominant-baseline="middle" transform="rotate(-90 ${c[0]} ${c[1]})">${esc(r.name)}<tspan class="ar" font-size="${fs*0.95*k1}" dx="${fs*0.6*k1}">${at}</tspan></text>`}
   else{s+=`<text class="nm" font-size="${fs*1.15*k}" x="${c[0]}" y="${c[1]-fs*0.2*k}" text-anchor="middle">${esc(r.name)}</text>`;
     s+=`<text class="ar" font-size="${fs*0.95*k}" x="${c[0]}" y="${c[1]+fs*1.05*k}" text-anchor="middle">${at}</text>`}
+  if(!o.thumb&&!o.print&&selFu){const sf=(r.furn||[]).find(x=>x.id===selFu);if(sf)s+=fuDims(r,sf,f,fsS)}
   return s+'</g>';
 }
 // powierzchnia po obrysie: pokoje + ściany działowe między nimi (domknięcie morfologiczne na siatce 1 cm)
@@ -179,6 +183,7 @@ const CAT=[
  {g:'Szafy PAX',k:'pax50-35',n:'PAX 50, głęb. 35',w:.5,d:.35,t:'pax'},
  {g:'Szafy PAX',k:'pax75-35',n:'PAX 75, głęb. 35',w:.75,d:.35,t:'pax'},
  {g:'Szafy PAX',k:'pax100-35',n:'PAX 100, głęb. 35',w:1,d:.35,t:'pax'},
+ {g:'Sypialnia',k:'night',n:'Szafka nocna',w:.45,d:.4,t:'night'},
  {g:'Salon',k:'sofa',n:'Sofa',w:2.1,d:.9,t:'sofa'},
  {g:'Salon',k:'sofaL',n:'Narożnik z szezlongiem',w:2.6,d:1.6,t:'sofaL'},
  {g:'Salon',k:'arm',n:'Fotel',w:.8,d:.8,t:'arm'},
@@ -259,6 +264,7 @@ function furnSVG(f,r,local,o){const c=catOf(f),T=tf(r,local),p=T([f.x,f.y]),ang=
      const k=Math.min(1,w/1.2,d/.6),lw=.34*k,lh=.24*k,lx=x0+.06*k+lw/2,ly=y0+d*.55,lr=.09*k,px=x1-.06*k-lr,py=y0+.06*k+lr;
      g+=Rc(lx-lw/2,ly-lh/2,lw,lh*.4,'fd',.01)+Rc(lx-lw/2,ly-lh/2+lh*.45,lw,lh*.55,'fd',.01)+Rc(lx-lw*.18,ly+lh*.3,lw*.36,lh*.14,'fd',.005)
        +Ci(px,py,lr,'fd')+Ci(px,py,lr*.35,'fd')+Ln(px,py+lr,px,py+lr*1.5);break}
+   case'night':{const lr=Math.min(.08,w*.18);g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+Ci(0,(y0+y1)/2-.02,lr,'fd')+Ci(0,(y0+y1)/2-.02,lr*.35,'fd');break}
    case'rtv':{const tw=Math.min(w*.8,1.4),sz=Math.min(.13,d*.32,w*.18);g=Rc(x0,y0,w,d)+Rc(-tw/2,y0+.04,tw,.05,'fwall',.01)+Ln(-.12,y0+.09,-.12,y0+.13)+Ln(.12,y0+.09,.12,y0+.13)+Tx('RTV',sz,(y1+y0+.13)/2);break}
    case'shelf':{const n=Math.max(1,Math.round(w/.4));g=Rc(x0,y0,w,d);for(let i=1;i<n;i++){const xx=x0+w*i/n;g+=Ln(xx,y0,xx,y1)}g+=Ln(x0,y0,x1,y1)+Ln(x1,y0,x0,y1);break}
    case'chest':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+(w>1?Ln(0,y1-.03,0,y1):'')+Tx(Math.round(w*100),Math.min(.14,w*.3));break;
@@ -277,7 +283,35 @@ function furnSVG(f,r,local,o){const c=catOf(f),T=tf(r,local),p=T([f.x,f.y]),ang=
    case'fridge':g=Rc(x0,y0,w,d)+Ln(x0,y1-.05,x1,y1-.05)+Tx('LOD',.13);break;
    default:g=Rc(x0,y0,w,d)}
   const sel=!o.print&&f.id===selFu;
+  if(sel){const zn=fuZone(c.t,w,d);if(zn){const bad=zoneBad(r,f,zn)?' bad':'';
+    if(zn.arcs)for(const[hx,dir,rr]of zn.arcs){const ex=hx+dir*rr;g+=`<path class="fzone${bad}" d="M${hx} ${y1}L${hx} ${y1+rr}A${rr} ${rr} 0 0 ${dir>0?0:1} ${ex} ${y1}"/>`}
+    else g+=`<rect class="fzone${bad}" x="${x0}" y="${y1}" width="${w}" height="${zn.z}"/>`}}
   return`<g class="fu${sel?' fsel':''}" transform="translate(${p[0]} ${p[1]}) rotate(${ang})">${g}${o.print?'':`<rect class="fhit" data-fu="${f.id}" data-fr="${r.id}" x="${x0}" y="${y0}" width="${w}" height="${d}"/>`}</g>`}
+// strefa otwierania przed frontem mebla (lokalnie: przód = y1): łuki drzwi albo prostokąt wysuwu szuflad / klapy
+function fuZone(t,w,d){
+  if(t==='pax'||t==='fridge'){if(t==='pax'&&w>.76){const h=w/2;return{arcs:[[-w/2,1,h],[w/2,-1,h]],z:h}}return{arcs:[[-w/2,1,w]],z:w}}
+  if(t==='cab'||t==='sink'||t==='cabcor')return{z:.55};
+  if(t==='dw'||t==='dwf')return{z:Math.max(.5,d)};
+  if(t==='wm'||t==='wmb')return{z:.55};
+  if(t==='chest'||t==='night'||t==='rtv')return{z:Math.max(.35,Math.min(.55,d*.9))};
+  return null}
+function zoneBad(r,f,zn){const a=(f.rot||0)*Math.PI/180,c=Math.cos(a),sn=Math.sin(a),T=(x,y)=>[f.x+x*c-y*sn,f.y+x*sn+y*c],y1=f.d/2,z=zn.z,
+    pts=[T(-f.w/2,y1+z),T(f.w/2,y1+z),T(-f.w/2,y1+.01),T(f.w/2,y1+.01),T(0,y1+z)],poly=nxOutline(r);
+  const inside=(q)=>{let k=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[xi,yi]=poly[i],[xj,yj]=poly[j];if((yi>q[1])!==(yj>q[1])&&q[0]<(xj-xi)*(q[1]-yi)/(yj-yi)+xi)k=!k}return k};
+  if(pts.some(q=>!inside(q)))return true;
+  const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]),zx0=Math.min(...xs)+.005,zx1=Math.max(...xs)-.005,zy0=Math.min(...ys)+.005,zy1=Math.max(...ys)-.005;
+  return(r.furn||[]).some(o=>{if(o===f)return false;const b=fuBox(o);return b.x0<zx1&&b.x1>zx0&&b.y0<zy1&&b.y1>zy0})}
+// odległości zaznaczonego mebla do ścian i najbliższych mebli (4 kierunki)
+function fuDims(r,f,T,fs){const b=fuBox(f);if(!b.ax)return'';const poly=nxOutline(r),segs=[];
+  for(let i=0;i<poly.length;i++)segs.push([poly[i],poly[(i+1)%poly.length]]);
+  for(const o of r.furn||[]){if(o===f)continue;const c=fuBox(o);if(!c.ax)continue;segs.push([[c.x0,c.y0],[c.x1,c.y0]],[[c.x1,c.y0],[c.x1,c.y1]],[[c.x1,c.y1],[c.x0,c.y1]],[[c.x0,c.y1],[c.x0,c.y0]])}
+  const cast=(p,dx,dy)=>{let best=1e9;for(const[a,q]of segs){const ex=q[0]-a[0],ey=q[1]-a[1],den=dx*ey-dy*ex;if(Math.abs(den)<1e-9)continue;
+    const t=((a[0]-p[0])*ey-(a[1]-p[1])*ex)/den,u=((a[0]-p[0])*dy-(a[1]-p[1])*dx)/den;if(t>1e-4&&u>=-1e-6&&u<=1+1e-6&&t<best)best=t}return best};
+  const mx=(b.x0+b.x1)/2,my=(b.y0+b.y1)/2;let s='';
+  for(const[p,dx,dy]of[[[b.x0,my],-1,0],[[b.x1,my],1,0],[[mx,b.y0],0,-1],[[mx,b.y1],0,1]]){const t=cast(p,dx,dy);if(!(t<20)||t<.005)continue;
+    const q=[p[0]+dx*t,p[1]+dy*t],A=T(p),B=T(q),M=T([(p[0]+q[0])/2,(p[1]+q[1])/2]);
+    s+=`<line class="fdl" x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}"/><text class="fdt" font-size="${fs}" stroke-width="${fs*.35}" x="${M[0]}" y="${M[1]}" text-anchor="middle" dominant-baseline="middle">${Math.round(t*100)}</text>`}
+  return s}
 function findFu(id){for(const r of P.rooms)for(const f of r.furn||[])if(f.id===id)return{r,f};return null}
 const NOSNAP=new Set(['tsq','tround','dsq','dround']);
 function snapFu(r,f){const thr=SNAP/V.s,b=fuBox(f);if(!b.ax||NOSNAP.has(catOf(f).t)){f.x=Math.round(f.x*100)/100;f.y=Math.round(f.y*100)/100;clampFu(r,f);return}
@@ -364,7 +398,7 @@ function ed(){
   ${r.open.map((o,j)=>`<tr><td><select data-oj="${j}" data-k="w">${r.walls.map((_,i)=>`<option value="${i}" ${i===o.w?'selected':''}>${L(i)}</option>`).join('')}</select></td>
   <td><select data-oj="${j}" data-k="t"><option value="door" ${o.t==='door'?'selected':''}>Drzwi</option><option value="win" ${o.t==='win'?'selected':''}>Okno</option></select></td>
   <td><input data-oj="${j}" data-k="o" value="${fm(o.o)}" inputmode="decimal"></td><td><input data-oj="${j}" data-k="wd" value="${fm(o.wd)}" inputmode="decimal"></td><td><input data-oj="${j}" data-k="ht" value="${fm(o.ht)}" inputmode="decimal"></td>
-  <td><button class="x" data-do="${j}" title="Usuń">×</button></td></tr>${o.t==='door'?`<tr class="sub"><td></td><td colspan="5"><div class="row"><select data-oj="${j}" data-k="hg" aria-label="Zawias"><option value="L" ${o.hg!=='R'?'selected':''}>Zawias z lewej</option><option value="R" ${o.hg==='R'?'selected':''}>Zawias z prawej</option></select><select data-oj="${j}" data-k="out" aria-label="Kierunek"><option value="0" ${!o.out?'selected':''}>Do środka</option><option value="1" ${o.out?'selected':''}>Na zewnątrz</option></select></div></td></tr>`:''}`).join('')}</tbody></table>
+  <td><button class="x" data-do="${j}" title="Usuń">×</button></td></tr>${o.t==='door'?`<tr class="sub"><td></td><td colspan="5"><div class="row"><select data-oj="${j}" data-k="hg" aria-label="Zawias"><option value="L" ${o.hg!=='R'?'selected':''}>Zawias z lewej</option><option value="R" ${o.hg==='R'?'selected':''}>Zawias z prawej</option></select><select data-oj="${j}" data-k="out" aria-label="Kierunek"><option value="0" ${!o.out?'selected':''}>Do środka</option><option value="1" ${o.out?'selected':''}>Na zewnątrz</option></select></div></td></tr>`:`<tr class="sub"><td></td><td colspan="5"><div class="row" style="align-items:center;gap:8px;font-size:13px"><span class="mut">Wnęka okienna, głęb. [m]</span><input data-oj="${j}" data-k="nd" value="${fm(o.nd||0)}" inputmode="decimal" style="width:80px"><span class="mut">0 = brak</span></div></td></tr>`}`).join('')}</tbody></table>
   <p class="mut" style="font-size:12px;margin:4px 0 0">Drzwi i okna możesz przesuwać myszką na planie. Lewa i prawa strona: patrząc z wnętrza pokoju na ścianę.</p>`:'<p class="mut" style="margin:4px 0">Brak.</p>'}
   <div class="row" style="margin-top:6px"><button id="bDoor">+ Drzwi</button><button id="bWin">+ Okno</button></div></div>
   <div><h3>Meble <span class="mut">przesuwasz je na planie, obracasz przyciskiem</span></h3>

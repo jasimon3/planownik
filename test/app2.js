@@ -220,7 +220,13 @@ function parse(){const b=bt.buf;
     if(b[2]===0x10){if(b.length<11)return;if(b[3]===0x06){const m=new DataView(new Uint8Array(b.slice(7,11)).buffer).getFloat32(0,true);if(m>0&&m<300)measure(m);else btLog('Odrzucona wartość: '+m)}}
     b.splice(0,2)}}
 function measure(m){m=Math.round(m*1000)/1000;bt.last=m;const v=$('#btVal');v.textContent=fm(m,3)+' m';v.classList.add('flash');setTimeout(()=>v.classList.remove('flash'),600);
-  const r=cur();
+  const r=cur(),ae=document.activeElement;
+  // pomiar do pola, w którym stoi kursor (okna, drzwi, wnęki, odcinki, meble); pole w cm przelicza na centymetry
+  if(ae&&ae.tagName==='INPUT'&&(ae.closest('#ed')||ae.closest('#futb'))&&/^(decimal|numeric)$/.test(ae.inputMode)&&!ae.classList.contains('wl')&&!ae.classList.contains('sgv')){
+    const cm=!!(ae.closest('table.fut')||ae.closest('#futb')),txt=cm?String(Math.round(m*1000)/10).replace('.',','):fm(m,3);
+    const sel=[...ae.attributes].filter(x=>x.name.startsWith('data-')||x.name==='id').map(x=>`[${x.name}="${CSS.escape(x.value)}"]`).join('');
+    ae.value=txt;ae.dispatchEvent(new Event('change',{bubbles:true}));toast('Wpisano pomiar: '+txt+(cm?' cm':' m'));
+    setTimeout(()=>{const n=sel&&document.querySelector('input'+sel);if(n&&document.activeElement!==n){n.focus({preventScroll:true});try{n.select()}catch(e){}}},50);$('#bIns').hidden=true;return}
   if($('#auto').checked&&r&&r.walls.length){mark();const msg=laserApply(r,m);save();all();toast(msg);$('#bIns').hidden=true}
   else{$('#bIns').hidden=!r;$('#bIns').textContent=r?`Wstaw do ściany ${L(selWall)}`:'Wstaw ostatni pomiar'}}
 $('#bIns').onclick=()=>{const r=cur();if(!r||bt.last==null)return;mark();toast(laserApply(r,bt.last));save();all();$('#bIns').hidden=true};

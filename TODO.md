@@ -37,7 +37,7 @@ Synchronizacja: https://sync.simon.vot.pl/planownik_sync/sync.php (klucz tylko w
 - [x] 6.2: link przywracania synchronizacji (#sync=…), okno synchronizacji po utracie danych przeglądarki
 - [x] 6.3: wybór wielu mebli naraz (pola wyboru, liczba sztuk, wyszukiwarka); komody HEMNES 8 szuflad, LILLBERGET 3 i 6 szuflad; stoły bez przyciągania; krzesła o stałym rozmiarze (dłuższy stół = więcej krzeseł), biurko z krzesłem stałej wielkości
 
-- [x] 6.4: komody w Salonie, szafka RTV, regał (książki z góry), szafka nocna, biurko z laptopem i lampką; łazienka (szafka z umywalką 120×40, umywalka, WC ze stelażem, bidet, kabina 80×80, wanny); okna 1–3 skrzydłowe z linią otwarcia i wnęką okienną; pomiar dalmierzem do zaznaczonego pola; odległości mebla do ścian; strefy otwierania mebli; lista mebli bez wyszukiwarki; sw v9 (zawsze najnowsze pliki)
+- [x] 6.4: komody w Salonie, szafka RTV, regał (książki z góry), szafka nocna, biurko z laptopem i lampką; łazienka (szafka z umywalką 120×40, umywalka, WC ze stelażem, bidet, kabina 80×80, wanny); okna 1–3 skrzydłowe z linią otwarcia i wnęką okienną; pomiar dalmierzem do zaznaczonego pola; odległości mebla do ścian; strefy otwierania mebli; lista mebli bez wyszukiwarki; sw v9 (zawsze najnowsze pliki); kolejne: krzesło, telewizor na meblu, własny mebel, kabina półokrągła, 1–2 komory/umywalki, wyszukiwarka mebli, globalna wnęka okienna 20 cm, edycja okna po stuknięciu, drzwi balkonowe, parapet, Widok 3D (test) w menu Plik
 
 ## Pomysły do rozważenia
 
@@ -48,3 +48,5 @@ Synchronizacja: https://sync.simon.vot.pl/planownik_sync/sync.php (klucz tylko w
 - Krótki samouczek przy pierwszym uruchomieniu
 - Drzwi bezpośrednio na ścianie wnęki (teraz: „Zamień na zwykłe ściany” i drzwi na nowej ścianie)
 - Ponowne złączenie rozbitych ścian w wnękę (teraz tylko Cofnij)
+- Widok 3D – wersja finalna: przycisk „3D” obok „Całe mieszkanie / Pomieszczenie / Rysuj” (w trybie pokoju 3D od razu na tym pokoju); sofa z szezlongiem w kształcie L; krzesła przy stołach; dokładne kształty wanny i kabiny narożnej; jednakowa grubość ścian z wnękami okiennymi; biblioteka 3D w aplikacji (bez internetu od początku)
+- Spacer po mieszkaniu w 3D (joystick + rozglądanie się palcem)

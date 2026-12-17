@@ -23,7 +23,11 @@ function sample(){return{id:uid(),name:'Przykładowe mieszkanie',h:2.6,wt:0.12,r
  {id:uid(),name:'Łazienka',x:2.92,y:4.22,rot:0,walls:rect(2.4,1.8),open:[{w:0,t:'door',o:1.3,wd:0.8,ht:2.0}]}
 ],sel:null,sample:true}}
 // projekt: wysokość wspólna (p.h), grubość ścian działowych w metrach (p.wt); pokój może mieć własne r.h
-function normProj(p){if(!p.id)p.id=uid();if(!Array.isArray(p.rooms))p.rooms=[];
+function migFu(p){for(const r of p.rooms||[])for(const f of r.furn||[]){if(f.tb)continue;f.tb=1;
+  if(f.k==='dsq'&&Math.abs(f.w-1.4)<.005&&Math.abs(f.d-1.4)<.005){f.w=.8;f.d=.8}
+  else if(f.k==='dround'&&Math.abs(f.w-1.6)<.005&&Math.abs(f.d-1.6)<.005){f.w=1;f.d=1}
+  else if(f.k==='desk'&&f.d>.75){const a=(f.rot||0)*Math.PI/180,sh=(f.d-Math.max(.3,f.d-.45))/2;f.d=Math.round(Math.max(.3,f.d-.45)*100)/100;f.x=Math.round((f.x+sh*Math.sin(a))*100)/100;f.y=Math.round((f.y-sh*Math.cos(a))*100)/100}}}
+function normProj(p){if(!p.id)p.id=uid();migFu(p);if(!Array.isArray(p.rooms))p.rooms=[];
   if(p.h===undefined){const c={};p.rooms.forEach(r=>{if(r.h>0)c[r.h]=(c[r.h]||0)+1});const top=Object.keys(c).sort((x,y)=>c[y]-c[x])[0];p.h=top?+top:2.6;p.rooms.forEach(r=>{if(r.h!==undefined&&Math.abs(r.h-p.h)<0.0005)delete r.h})}
   if(p.wt===undefined)p.wt=0.12;if(!p.sel&&p.rooms[0])p.sel=p.rooms[0].id;return p}
 function normStore(d){if(d&&Array.isArray(d.projects)){d.projects.forEach(normProj);if(!d.deleted||Array.isArray(d.deleted))d.deleted={};return d}
@@ -183,9 +187,9 @@ const CAT=[
  {g:'Salon',k:'arm',n:'Fotel',w:.8,d:.8,t:'arm'},
  {g:'Salon',k:'ctsq',n:'Stolik kawowy kwadratowy',w:.7,d:.7,t:'tsq'},
  {g:'Salon',k:'ctr',n:'Stolik kawowy okrągły',w:.7,d:.7,t:'tround'},
- {g:'Jadalnia',k:'dsq',n:'Stół kwadratowy z 4 krzesłami',w:1.4,d:1.4,t:'dsq',tw:.8},
- {g:'Jadalnia',k:'dround',n:'Stół okrągły z 4 krzesłami',w:1.6,d:1.6,t:'dround',tw:1},
- {g:'Biuro',k:'desk',n:'Biurko z krzesłem',w:1.2,d:1.05,t:'desk'},
+ {g:'Jadalnia',k:'dsq',n:'Stół prostokątny z krzesłami',w:.8,d:.8,t:'dsq'},
+ {g:'Jadalnia',k:'dround',n:'Stół okrągły z krzesłami',w:1,d:1,t:'dround'},
+ {g:'Biuro',k:'desk',n:'Biurko z krzesłem',w:1.2,d:.6,t:'desk'},
  {g:'Kuchnia METOD (dolne)',k:'m20',n:'Szafka METOD 20',w:.2,d:.6,t:'cab'},
  {g:'Kuchnia METOD (dolne)',k:'m30',n:'Szafka METOD 30',w:.3,d:.6,t:'cab'},
  {g:'Kuchnia METOD (dolne)',k:'m40',n:'Szafka METOD 40',w:.4,d:.6,t:'cab'},
@@ -224,7 +228,7 @@ $('#fuOk').onclick=()=>{const r=cur();if(!r)return;const items=[];CAT.forEach(c=
   if(!items.length)return;mark();const g=geo(r),xs=g.pts.map(p=>p[0]),ys=g.pts.map(p=>p[1]),X0=Math.min(...xs)+.05,X1=Math.max(...xs)-.05,Y0=Math.min(...ys)+.05;
   let x=X0,y=Y0,rowD=0;r.furn=r.furn||[];let last=null;
   for(const c of items){const w=c.w,d=c.k==='wallp'?(P.wt||0.12):c.d;if(x+w>X1&&x>X0){x=X0;y+=rowD+.05;rowD=0}
-    const f={id:uid(),k:c.k,x:Math.round((x+w/2)*100)/100,y:Math.round((y+d/2)*100)/100,rot:0,w,d};clampFu(r,f);r.furn.push(f);last=f;x+=w+(c.t==='cab'||c.t==='pax'||c.t==='chest'?0:.05);rowD=Math.max(rowD,d)}
+    const f={id:uid(),tb:1,k:c.k,x:Math.round((x+w/2)*100)/100,y:Math.round((y+d/2)*100)/100,rot:0,w,d};clampFu(r,f);r.furn.push(f);last=f;x+=w+(c.t==='cab'||c.t==='pax'||c.t==='chest'?0:.05);rowD=Math.max(rowD,d)}
   selFu=last.id;$('#dFu').close();save();all();toast(items.length===1?'Dodano: '+items[0].n+'. Przeciągnij na miejsce.':'Dodano '+items.length+' mebli. Przeciągnij je na miejsce.')};
 const CATG=[...new Set(CAT.filter(c=>!c.hide).map(c=>c.g))];
 const catOf=f=>CAT.find(c=>c.k===f.k)||{n:'Mebel',t:'box'};
@@ -245,12 +249,12 @@ function furnSVG(f,r,local,o){const c=catOf(f),T=tf(r,local),p=T([f.x,f.y]),ang=
    case'arm':g=Rc(x0,y0,w,d,'fb',.06)+Rc(x0,y0,w,.2,'fd2')+Rc(x0,y0,.15,d,'fd2')+Rc(x1-.15,y0,.15,d,'fd2');break;
    case'tsq':g=Rc(x0,y0,w,d,'fb',.02);break;
    case'tround':g=Ci(0,0,Math.min(w,d)/2);break;
-   case'dsq':case'dround':{// krzesła mają stały, realny rozmiar; zmienia się tylko blat, a przy dłuższym blacie dochodzą krzesła
-     const tw=Math.max(.3,w-.6),td=Math.max(.3,d-.6),nx=Math.max(1,Math.floor(tw/.6+1e-6)),ny=Math.max(1,Math.floor(td/.6+1e-6));g='';
+   case'dsq':case'dround':{// wymiary = blat; krzesła (44×44 cm) stoją dookoła, przy dłuższym blacie dochodzą kolejne
+     const tw=w,td=d,nx=Math.max(1,Math.floor(tw/.6+1e-6)),ny=Math.max(1,Math.floor(td/.6+1e-6));g='';
      for(let i=0;i<nx;i++){const cx=-tw/2+tw*(i+.5)/nx;g+=chair(cx,-td/2-.07,0)+chair(cx,td/2+.07,180)}
      for(let i=0;i<ny;i++){const cy=-td/2+td*(i+.5)/ny;g+=chair(tw/2+.07,cy,90)+chair(-tw/2-.07,cy,270)}
-     g+=(c.t==='dsq'?Rc(-tw/2,-td/2,tw,td,'fb',.02):`<ellipse class="fb" cx="0" cy="0" rx="${tw/2}" ry="${td/2}"/>`)+Rc(x0,y0,w,d,'fghost');break}
-   case'desk':{const dd=Math.max(.3,d-.45);g=Rc(x0,y0,w,dd,'fb',.02)+chair(0,y0+dd+.15,180);break}
+     g+=(c.t==='dsq'?Rc(-tw/2,-td/2,tw,td,'fb',.02):`<ellipse class="fb" cx="0" cy="0" rx="${tw/2}" ry="${td/2}"/>`);break}
+   case'desk':g=Rc(x0,y0,w,d,'fb',.02)+chair(0,y1+.15,180);break;
    case'chest':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+(w>1?Ln(0,y1-.03,0,y1):'')+Tx(Math.round(w*100),Math.min(.14,w*.3));break;
    case'cab':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+(w>=.3?Tx(Math.round(w*100),Math.min(.14,w*.45)):'');break;
    case'cabcor':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+`<path class="fd" d="M${x0+.6} ${y0}V${y1}M${x0} ${y0}L${x0+.6} ${y1}"/>`+Tx('128',.14,0);break;

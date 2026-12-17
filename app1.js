@@ -214,14 +214,13 @@ const CAT=[
  {g:'Sypialnia',k:'bed130',n:'Łóżko 130×200',w:1.3,d:2.05,t:'bed',hide:true}];
 // ---------- wybór wielu mebli naraz (pola wyboru + liczba sztuk) ----------
 let FUSEL={};
-function fuPickRender(){const q=($('#fuQ').value||'').trim().toLowerCase(),L0=$('#fuList'),keep=FUSEL;
+function fuPickRender(){const q='',L0=$('#fuList'),keep=FUSEL;
   const fit=c=>!c.hide&&(!q||(c.n+' '+c.g).toLowerCase().includes(q));
   L0.innerHTML=CATG.filter(g=>CAT.some(c=>c.g===g&&fit(c))).map(g=>`<h4>${g}</h4>`+CAT.filter(c=>c.g===g&&fit(c)).map(c=>`<label data-k="${c.k}" class="${keep[c.k]?'ck':''}"><input type="checkbox" ${keep[c.k]?'checked':''}><span>${c.n}</span><input class="qty" type="number" min="1" max="20" value="${keep[c.k]||1}" inputmode="numeric" aria-label="Liczba sztuk"></label>`).join('')).join('')||'<p class="mut">Nic nie znaleziono.</p>';
   fuPickCount()}
 const fuQty=v=>Math.max(1,Math.min(20,Math.round(+v)||1));
 function fuPickCount(){const n=Object.values(FUSEL).reduce((s,v)=>s+fuQty(v),0);$('#fuOk').disabled=!n;$('#fuOk').textContent=n?`Dodaj zaznaczone (${n})`:'Dodaj zaznaczone'}
-function openFuPick(){if(!cur())return;FUSEL={};$('#fuQ').value='';$('#fuList').innerHTML='';fuPickRender();$('#dFu').showModal()}
-$('#fuQ').addEventListener('input',fuPickRender);
+function openFuPick(){if(!cur())return;FUSEL={};$('#fuList').innerHTML='';fuPickRender();$('#dFu').showModal();try{document.activeElement.blur()}catch(e){}$('#fuList').scrollTop=0}
 $('#fuList').addEventListener('change',e=>{const l=e.target.closest('label');if(!l)return;if(e.target.type==='checkbox'){l.classList.toggle('ck',e.target.checked);if(e.target.checked)FUSEL[l.dataset.k]=fuQty(l.querySelector('.qty').value);else delete FUSEL[l.dataset.k]}else if(l.classList.contains('ck'))FUSEL[l.dataset.k]=fuQty(e.target.value);fuPickCount()});
 $('#fuList').addEventListener('input',e=>{const l=e.target.closest('label');if(e.target.classList.contains('qty')&&l&&l.classList.contains('ck')){FUSEL[l.dataset.k]=fuQty(e.target.value);fuPickCount()}});
 $('#fuList').addEventListener('click',e=>{if(e.target.classList.contains('qty'))e.preventDefault()});

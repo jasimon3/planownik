@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Planownik: Wyścig RC</title>
+<link rel="icon" href="../icons/icon-192.png">
+<style>
+  :root{--acc:#007bc0;--ink:#1f2937;--mut:#6b7280;--bg:#eef0f3}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font:15px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none}
+  #cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+  .hud{position:fixed;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:flex-start;pointer-events:none;z-index:5}
+  .pill{background:#fffe;border:1px solid #c8ced6;border-radius:10px;padding:6px 10px;font-weight:600;box-shadow:0 2px 8px #0001}
+  .pill small{font-weight:500;color:var(--mut)}
+  #tm{font-size:22px;font-variant-numeric:tabular-nums;min-width:110px}
+  .sp{flex:1}
+  .hbtn{pointer-events:auto;background:#fff;border:1px solid #9aa3b0;border-radius:10px;padding:7px 11px;font:600 14px system-ui,sans-serif;color:var(--ink)}
+  #big{position:fixed;left:0;right:0;top:32%;text-align:center;font-size:84px;font-weight:800;color:#fff;text-shadow:0 3px 14px #0007;pointer-events:none;z-index:6}
+  .lbl{position:fixed;transform:translate(-50%,-100%);font:700 12px system-ui,sans-serif;padding:1px 6px;border-radius:6px;color:#fff;white-space:nowrap;pointer-events:none;z-index:4}
+  .panel{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0006;z-index:20;padding:12px}
+  .panel[hidden]{display:none}
+  .card{background:#fff;border-radius:14px;max-width:520px;width:100%;max-height:94vh;overflow:auto;padding:16px 18px;box-shadow:0 10px 40px #0004}
+  .card h2{margin:0 0 4px;font-size:22px}
+  .card h3{margin:14px 0 6px;font-size:15px}
+  .mut{color:var(--mut);font-size:13px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  input[type=text],input[type=password]{font:inherit;padding:8px 10px;border:1px solid #c8ced6;border-radius:8px;width:100%}
+  .btn{font:600 15px system-ui,sans-serif;padding:10px 14px;border-radius:10px;border:1px solid #9aa3b0;background:#fff;color:var(--ink);cursor:pointer}
+  .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+  .trk{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .trk .btn{text-align:left;padding:10px 12px}
+  .trk .btn.on{outline:3px solid var(--acc)}
+  .trk .btn b{display:block}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td,th{padding:5px 6px;border-bottom:1px solid #e5e7eb;text-align:left}
+  td.t{text-align:right;font-variant-numeric:tabular-nums}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+  /* sterowanie dotykowe */
+  #touch{position:fixed;left:0;right:0;bottom:0;height:42%;z-index:8;display:none}
+  .tb{position:absolute;bottom:18px;width:84px;height:84px;border-radius:50%;background:#ffffffb8;border:2px solid #9aa3b0;display:flex;align-items:center;justify-content:center;font:800 26px system-ui;color:#374151}
+  .tb.on{background:#007bc0cc;color:#fff;border-color:#007bc0}
+  #tL{left:16px}#tR{left:112px}#tG{right:16px;bottom:112px}#tB{right:16px}#tH{right:112px;width:72px;height:72px;font-size:14px}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="hud">
+  <div class="pill" id="tm">0,00</div>
+  <div class="pill" id="cp">Bramka 0/0</div>
+  <div class="pill" id="bst"><small>Rekord</small> –</div>
+  <span class="sp"></span>
+  <button class="hbtn" id="bCam" title="Kamera (C)">Kamera</button>
+  <button class="hbtn" id="bMenu" title="Menu (Esc)">Menu</button>
+</div>
+<div id="big"></div>
+<div id="labels"></div>
+<div id="touch"><div class="tb" id="tL">◀</div><div class="tb" id="tR">▶</div><div class="tb" id="tG">▲</div><div class="tb" id="tB">▼</div><div class="tb" id="tH">DRIFT</div></div>
+
+<div class="panel" id="menu">
+  <div class="card">
+    <h2>Wyścig RC<span id="pnm" class="mut" style="font-size:16px"></span></h2>
+    <div class="mut" id="lstat">Wczytywanie…</div>
+    <h3>Gracz</h3>
+    <input type="text" id="pname" maxlength="20" placeholder="Twoje imię">
+    <h3>Tor</h3>
+    <div class="trk" id="trks"></div>
+    <h3>Rekordy na tym torze</h3>
+    <table id="tbl"><tbody></tbody></table>
+    <div class="mut" id="sync" style="margin-top:6px"></div>
+    <div class="row" style="margin-top:14px;justify-content:space-between">
+      <button class="btn" id="bSet">Synchronizacja…</button>
+      <button class="btn pri" id="bGo" disabled>Start</button>
+    </div>
+    <p class="mut" style="margin:12px 0 0">Klawiatura: ↑/W gaz, ↓/S hamulec i wsteczny, ←→/AD skręt, spacja = ręczny (drift), R = od nowa, C = kamera, Esc = menu.
+    Przejedź przez wszystkie bramki po kolei. Ścigasz się z duchami najlepszych przejazdów graczy.</p>
+  </div>
+</div>
+
+<div class="panel" id="res" hidden>
+  <div class="card">
+    <h2 id="rT">Meta!</h2>
+    <div class="mut" id="rS"></div>
+    <table id="rtbl" style="margin-top:8px"><tbody></tbody></table>
+    <div class="row" style="margin-top:14px;justify-content:space-between">
+      <button class="btn" id="rMenu">Menu</button>
+      <button class="btn pri" id="rAgain">Jeszcze raz (R)</button>
+    </div>
+  </div>
+</div>
+
+<div class="panel" id="set" hidden>
+  <div class="card">
+    <h2>Synchronizacja wyników</h2>
+    <p class="mut">Rekordy i duchy wymieniają się przez Twój serwer, tak jak projekty w Planowniku (plik gra.php obok sync.php, ten sam klucz). Jeśli Planownik na tym urządzeniu ma włączoną synchronizację, gra użyje jej ustawień sama.</p>
+    <h3>Adres</h3><input type="text" id="sUrl" placeholder="https://sync.simon.vot.pl/planownik_sync/gra.php">
+    <h3>Klucz</h3><input type="password" id="sKey" placeholder="klucz synchronizacji">
+    <div class="row" style="margin-top:14px;justify-content:space-between">
+      <button class="btn" id="sOff">Wyłącz</button>
+      <div class="row"><button class="btn" id="sCancel">Anuluj</button><button class="btn pri" id="sOk">Zapisz</button></div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+// ======================================================================
+// Mieszkanie: gra nie zawiera żadnych danych o mieszkaniu. Planownik (Plik → Wyścig RC) zapisuje plan bieżącego projektu
+// w pamięci tego urządzenia (gra.dom) albo – z pliku na komputerze – podaje go w adresie po znaku # (nie trafia na serwer).
+// Współrzędne w metrach; plan x→, y↓; w 3D: x, wysokość, z=y.
+// ======================================================================
+function loadHome() {
+  try { const m = location.hash.match(/[#&]d=([^&]+)/); if (m) { const j = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
+      localStorage.setItem('gra.dom', JSON.stringify(j)); history.replaceState(null, '', location.pathname + location.search); return j; } } catch (e) { console.warn(e); }
+  try { return JSON.parse(localStorage.getItem('gra.dom') || 'null'); } catch (e) { return null; }
+}
+const HOME = loadHome(), D = HOME && HOME.D;
+
+// Tory: start, kierunek startu (radiany, 0 = w prawo na planie), bramki po kolei, ostatnia = meta
+const TRACKS_ALL = [
+  {proj: 'chqup4p', id: 'salon-sypialnia', n: 'Salon i sypialnia', d: 'Krótki: przez drzwi do sypialni, dookoła łóżka i z powrotem.',
+    start: [2.9, 1.0, 0], gates: [[5.55, 1.24], [6.6, 0.55], [7.3, -0.95], [9.45, -0.9], [9.45, 0.5], [7.3, -0.95], [5.55, 1.24], [3.0, 1.0]]},
+  {proj: 'chqup4p', id: 'cale-mieszkanie', n: 'Całe mieszkanie', d: 'Długi: przedpokój, drugi pokój, łazienka i z powrotem do salonu.',
+    start: [3.0, 1.0, 0.5], gates: [[4.9, 2.85], [4.93, 3.42], [4.85, 4.7], [4.17, 6.05], [2.6, 5.25], [0.6, 4.6], [2.6, 5.25], [4.17, 6.05], [4.55, 6.85],
+      [4.07, 7.42], [4.1, 7.85], [4.07, 7.42], [4.85, 4.7], [4.93, 3.42], [3.0, 1.0]]},
+];
+const TRACKS = TRACKS_ALL.filter(t => HOME && t.proj === HOME.id);
+const GATE_R = .34;            // promień zaliczenia bramki [m]
+const WALL_CUT = .5;           // ściany obniżone do 50 cm, żeby widzieć tor zza autka
+const COLORS = ['#e03b3b', '#2f7de1', '#20a35a', '#e08a1e', '#8b5cf6', '#0ea5a5', '#d6409f', '#6b7280'];
+
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const fmtT = t => t == null ? '–' : (t / 1000).toFixed(2).replace('.', ',') + ' s';
+const isTouch = matchMedia('(pointer:coarse)').matches;
+
+// ======================================================================
+// Wczytanie biblioteki 3D (te same części co w Planowniku) i budowania mieszkania
+// ======================================================================
+const BASE = location.protocol === 'file:' ? 'https://planownik.simon.vot.pl/' : '../';
+async function loadLib() {
+  if (!globalThis.__THREE) {
+    try {
+      const ix = await (await fetch(BASE + 'v3d/index.json')).json();
+      const parts = await Promise.all(Array.from({length: ix.n}, (_, i) => fetch(BASE + 'v3d/part' + i + '.js').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })));
+      const url = URL.createObjectURL(new Blob(parts, {type: 'text/javascript'}));
+      try { globalThis.__THREE = await import(url); } finally { URL.revokeObjectURL(url); }
+    } catch (e) { console.warn('Biblioteka z części niedostępna, wczytuję z internetu', e);
+      globalThis.__THREE = await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js'); }
+  }
+  return import(BASE + 'v3d.js');
+}
+
+// ======================================================================
+// Kolizje: ściany (wewnętrzne lica, z przerwami na przejezdne drzwi) i meble (obrócone prostokąty)
+// ======================================================================
+function inPoly(q, poly) { let k = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j];
+  if ((yi > q[1]) !== (yj > q[1]) && q[0] < (xj - xi) * (q[1] - yi) / (yj - yi) + xi) k = !k; } return k; }
+const onFloor = q => D.rooms.some(r => inPoly(q, r.floor));
+const SEGS = [], RECTS = [];
+function buildCollision() {
+  const T = D.t;
+  for (const r of D.rooms) for (const e of r.edges) {
+    const ax = e.a[0], ay = e.a[1], dx = e.b[0] - ax, dy = e.b[1] - ay, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, nx = e.n[0], ny = e.n[1];
+    const holes = [];
+    const tryHole = (s0, s1) => { const m = (s0 + s1) / 2, q = [ax + ux * m + nx * (T + .25), ay + uy * m + ny * (T + .25)]; if (onFloor(q)) holes.push([Math.max(0, s0), Math.min(len, s1)]); };
+    for (const o of e.ops) if (o.t !== 'win') tryHole(o.s0, o.s1);
+    for (const q of D.ops) { if (q.lo > .01) continue;   // tylko otwory od podłogi (drzwi, drzwi balkonowe)
+      const d0 = (q.p0[0] - ax) * nx + (q.p0[1] - ay) * ny, d1 = (q.p1[0] - ax) * nx + (q.p1[1] - ay) * ny;
+      if (!(d0 > .005 && d0 < T + .15 && Math.abs(d0 - d1) < .01)) continue;
+      let s0 = (q.p0[0] - ax) * ux + (q.p0[1] - ay) * uy, s1 = (q.p1[0] - ax) * ux + (q.p1[1] - ay) * uy; if (s0 > s1) [s0, s1] = [s1, s0]; if (s1 - s0 > .05) tryHole(s0, s1); }
+    holes.sort((a, b) => a[0] - b[0]);
+    let pos = 0; const seg = (s0, s1) => { if (s1 - s0 > .005) SEGS.push([ax + ux * s0, ay + uy * s0, ax + ux * s1, ay + uy * s1]); };
+    for (const [h0, h1] of holes) { seg(pos, h0); pos = Math.max(pos, h1); } seg(pos, len);
+  }
+  for (const r of D.rooms) for (const f of r.furn) {
+    if (f.t === 'tv') continue;
+    let w = f.w, d = f.d, ox = 0, oy = 0;
+    if (f.t === 'dsq' || f.t === 'dround') { w += .36; d += .36; }            // stół z krzesłami dookoła
+    if (f.t === 'desk') { d += .3; oy = .15; }                                // biurko z fotelem przed nim
+    const a = f.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    RECTS.push({x: f.c[0] + ox * c - oy * s, y: f.c[1] + ox * s + oy * c, c, s, hw: w / 2, hd: d / 2});
+  }
+}
+
+// ======================================================================
+// Autko: prosta fizyka zręcznościowa z poślizgiem i driftem
+// ======================================================================
+const CAR = {VMAX: 3.4, ACC: 4.6, BRK: 7.5, REV: 2.2, VREV: 1.3, DRAG: .55, STEER: 3.3, GRIP: 16, GRIP_SLIDE: 3.2, GRIP_HB: 1.6, SLIDE_AT: 6.8, R: .095, L: .1};
+function newCar(x, y, a) { return {x, y, a, vx: 0, vy: 0, yaw: 0, steer: 0, slide: 0}; }
+function stepCar(c, inp, dt) {
+  const fx = Math.cos(c.a), fy = Math.sin(c.a), rx = -fy, ry = fx;
+  let vl = c.vx * fx + c.vy * fy, vt = c.vx * rx + c.vy * ry;
+  c.steer += ((inp.l ? -1 : 0) + (inp.r ? 1 : 0) - c.steer) * Math.min(1, dt * 10);
+  if (inp.g) vl += (vl < -.05 ? CAR.BRK : CAR.ACC) * dt;
+  if (inp.b) { if (vl > .05) vl -= CAR.BRK * dt; else vl = Math.max(-CAR.VREV, vl - CAR.REV * dt); }
+  vl -= vl * CAR.DRAG * dt; if (!inp.g && !inp.b && Math.abs(vl) < .03) vl = 0;
+  vl = Math.max(-CAR.VREV, Math.min(CAR.VMAX, vl));
+  const sp = Math.abs(vl), k = Math.max(-1, Math.min(1, vl / 1.1));
+  let yawT = c.steer * CAR.STEER * k * (1 - .3 * Math.min(1, sp / CAR.VMAX));
+  const demand = Math.abs(vl * yawT);
+  let grip = CAR.GRIP;
+  if (inp.h && sp > .8) { grip = CAR.GRIP_HB; yawT *= 1.45; vl -= vl * 1.1 * dt; }              // ręczny: tył ucieka, drift
+  else if (demand > CAR.SLIDE_AT) { grip = CAR.GRIP_SLIDE; yawT *= 1.12; }                     // za szybko w zakręt: poślizg
+  c.yaw += (yawT - c.yaw) * Math.min(1, dt * (grip < CAR.GRIP ? 5 : 12));
+  vt *= Math.exp(-grip * dt);
+  c.slide = Math.min(1, Math.abs(vt) / 1.2);
+  c.a += c.yaw * dt;
+  const nfx = Math.cos(c.a), nfy = Math.sin(c.a);
+  c.vx = nfx * vl + -nfy * vt; c.vy = nfy * vl + nfx * vt;
+  c.x += c.vx * dt; c.y += c.vy * dt;
+  collide(c);
+}
+function pushOut(c, px, py, qx, qy, r) {   // okrąg w (px,py) kontra najbliższy punkt (qx,qy)
+  let dx = px - qx, dy = py - qy, d = Math.hypot(dx, dy); if (d >= r) return false;
+  if (d < 1e-6) { dx = 1; dy = 0; d = 1e-6; }
+  const nx = dx / d, ny = dy / d, p = r - d; c.x += nx * p; c.y += ny * p;
+  const vn = c.vx * nx + c.vy * ny; if (vn < 0) { c.vx -= nx * vn * 1.3; c.vy -= ny * vn * 1.3; c.vx *= .85; c.vy *= .85; c.yaw *= .7; }
+  return true;
+}
+function collide(c) {   // autko = dwa okręgi (przód i tył); kilka przejść wypychania od ścian i mebli
+  for (let it = 0; it < 4; it++) for (const off of [CAR.L, -CAR.L]) {
+    const r = CAR.R;
+    for (const [x0, y0, x1, y1] of SEGS) { const px = c.x + Math.cos(c.a) * off, py = c.y + Math.sin(c.a) * off, ex = x1 - x0, ey = y1 - y0, L2 = ex * ex + ey * ey;
+      const t = Math.max(0, Math.min(1, ((px - x0) * ex + (py - y0) * ey) / L2)); pushOut(c, px, py, x0 + ex * t, y0 + ey * t, r); }
+    for (const q of RECTS) { const px = c.x + Math.cos(c.a) * off, py = c.y + Math.sin(c.a) * off, dx = px - q.x, dy = py - q.y, lx = dx * q.c + dy * q.s, ly = -dx * q.s + dy * q.c;
+      if (Math.abs(lx) > q.hw + r || Math.abs(ly) > q.hd + r) continue;
+      let cx = Math.max(-q.hw, Math.min(q.hw, lx)), cy = Math.max(-q.hd, Math.min(q.hd, ly)), inside = Math.abs(lx) < q.hw && Math.abs(ly) < q.hd;
+      if (inside) { if (q.hw - Math.abs(lx) < q.hd - Math.abs(ly)) cx = Math.sign(lx || 1) * q.hw; else cy = Math.sign(ly || 1) * q.hd; }
+      const wx = q.x + cx * q.c - cy * q.s, wy = q.y + cx * q.s + cy * q.c;
+      if (inside) { const ox = (wx - px), oy = (wy - py), d = Math.hypot(ox, oy) || 1e-6; c.x += ox / d * (d + r); c.y += oy / d * (d + r); c.vx *= -.3; c.vy *= -.3; }
+      else pushOut(c, px, py, wx, wy, r); }
+  }
+}
+
+// ======================================================================
+// Dane graczy: rekordy i duchy lokalnie + synchronizacja przez gra.php (jak Planownik)
+// ======================================================================
+const LS = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
+let BEST = LS('gra.best') || {};   // {tor: {gracz: {t, g, ts}}}
+function syncCfg() {
+  const own = LS('gra.sync'); if (own) return own.off ? null : own;
+  const p = LS('planownik.sync'); if (p && p.key && p.url) return {url: p.url.replace(/sync\.php(\?.*)?$/, 'gra.php'), key: p.key};
+  return null;
+}
+async function api(body) {
+  const c = syncCfg(); if (!c) throw new Error('brak');
+  const r = await fetch(c.url, {method: 'POST', headers: {'Content-Type': 'text/plain'}, body: JSON.stringify({...body, key: c.key})});
+  const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error || 'HTTP ' + r.status); return j;
+}
+function mergeBest(track, list) { BEST[track] = BEST[track] || {}; for (const [n, v] of Object.entries(list || {})) { const o = BEST[track][n]; if (!o || v.t < o.t || (v.t === o.t && !o.g)) BEST[track][n] = v; } LS('gra.best', BEST); }
+let syncMsg = '';
+async function pull(track) {
+  if (!syncCfg()) { syncMsg = 'Synchronizacja wyłączona: rekordy tylko na tym urządzeniu.'; return; }
+  try { const j = await api({op: 'get', track}); mergeBest(track, j.best); syncMsg = 'Rekordy zsynchronizowane z serwerem.'; }
+  catch (e) { syncMsg = 'Brak połączenia z serwerem gry (' + e.message + '). Rekordy z tego urządzenia.'; }
+}
+async function push(track, name, rec) {
+  if (!syncCfg()) return;
+  try { const j = await api({op: 'put', track, name, t: rec.t, g: rec.g}); mergeBest(track, j.best); } catch (e) { console.warn('Nie wysłano rekordu', e); }
+}
+// zapis ducha: [x, y, kąt] co 50 ms, liczby całkowite (mm i setne radiana)
+const encG = arr => arr.map(v => Math.round(v));
+const ghostAt = (g, t) => { const i = t / 50, k = Math.floor(i), n = g.length / 3; if (k >= n - 1) { const j = (n - 1) * 3; return [g[j] / 1000, g[j + 1] / 1000, g[j + 2] / 100]; }
+  const f = i - k, a = k * 3, b = a + 3; let da = g[b + 2] - g[a + 2]; if (da > 314) da -= 628; if (da < -314) da += 628;
+  return [(g[a] + (g[b] - g[a]) * f) / 1000, (g[a + 1] + (g[b + 1] - g[a + 1]) * f) / 1000, (g[a + 2] + da * f) / 100]; };
+
+// ======================================================================
+// Scena 3D
+// ======================================================================
+let THREE, scene, cam, renderer, carMesh, gateGrp, arrow, ghostMeshes = [];
+function carModel(color, ghost) {
+  const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({color, roughness: .5, transparent: ghost, opacity: ghost ? .38 : 1, depthWrite: !ghost});
+  const dark = new THREE.MeshStandardMaterial({color: 0x23272e, roughness: .8, transparent: ghost, opacity: ghost ? .3 : 1, depthWrite: !ghost});
+  const add = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = !ghost; g.add(o); return o; };
+  add(new THREE.BoxGeometry(.38, .06, .2), m, 0, .075, 0);           // podwozie
+  add(new THREE.BoxGeometry(.17, .06, .15), m, -.03, .13, 0);        // kabina
+  add(new THREE.BoxGeometry(.05, .015, .2), m, -.18, .15, 0);        // spojler
+  g.userData.wheels = [];
+  for (const [x, z] of [[.12, .11], [.12, -.11], [-.12, .11], [-.12, -.11]]) {
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .035, 16), dark); w.rotation.x = Math.PI / 2; const piv = new THREE.Group(); piv.position.set(x, .045, z); piv.add(w); g.add(piv); g.userData.wheels.push(piv); }
+  return g;
+}
+async function init3D() {
+  const v3d = await loadLib(); THREE = globalThis.__THREE;
+  renderer = new THREE.WebGLRenderer({canvas: $('#cv'), antialias: true});
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.localClippingEnabled = true;
+  scene = new THREE.Scene(); scene.background = new THREE.Color(0xeef0f3);
+  cam = new THREE.PerspectiveCamera(62, 1, .03, 200);
+  const {grp, clip} = v3d.buildScene(D); clip.constant = WALL_CUT; scene.add(grp);
+  const bb = new THREE.Box3().setFromObject(grp), ctr = bb.getCenter(new THREE.Vector3()), R0 = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xb8bcc2, 1.9), new THREE.AmbientLight(0xffffff, .9));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.2); sun.position.set(ctr.x - R0 * .5, R0, ctr.z - R0 * .7); sun.target.position.copy(ctr);
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = sc.bottom = -R0 * .7; sc.right = sc.top = R0 * .7; sc.far = R0 * 4; sun.shadow.bias = -.0005;
+  scene.add(sun, sun.target);
+  gateGrp = new THREE.Group(); scene.add(gateGrp);
+  carMesh = carModel(0xe03b3b, false); scene.add(carMesh);
+  arrow = new THREE.Mesh(new THREE.CylinderGeometry(0, .05, .14, 3), new THREE.MeshStandardMaterial({color: 0x007bc0}));
+  arrow.rotation.z = -Math.PI / 2; const ag = new THREE.Group(); ag.add(arrow); arrow = ag; scene.add(arrow);
+  addEventListener('resize', resize); resize();
+}
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+// bramka: dwa słupki i poprzeczka, ustawiona w poprzek kierunku jazdy
+const gateMat = {next: null, later: null};
+function buildGates(tr) {
+  while (gateGrp.children.length) gateGrp.remove(gateGrp.children[0]);
+  gateMat.next = new THREE.MeshStandardMaterial({color: 0x22c55e, emissive: 0x0a5a2a, roughness: .4});
+  gateMat.later = new THREE.MeshStandardMaterial({color: 0x9aa3b0, transparent: true, opacity: .35, depthWrite: false});
+  gateMat.fin = new THREE.MeshStandardMaterial({color: 0x111827, emissive: 0x111111});
+  const pts = [tr.start, ...tr.gates];
+  tr.gates.forEach((g, i) => {
+    const p = pts[i], q = tr.gates[i + 1] || g; let dx = (q[0] - p[0]), dy = (q[1] - p[1]); if (i === tr.gates.length - 1) { dx = g[0] - p[0]; dy = g[1] - p[1]; }
+    const a = Math.atan2(dy, dx), grp = new THREE.Group(), W = .52, Hh = .36;
+    for (const s of [-1, 1]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, Hh, 8), gateMat.later); post.position.set(0, Hh / 2, s * W / 2); grp.add(post); }
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(.02, .03, W), gateMat.later); bar.position.set(0, Hh, 0); grp.add(bar);
+    grp.position.set(g[0], 0, g[1]); grp.rotation.y = -a; grp.userData.i = i; gateGrp.add(grp);
+  });
+}
+function paintGates(next, n) { gateGrp.children.forEach(g => { const i = g.userData.i; g.visible = i >= next; const m = i === next ? (i === n - 1 ? gateMat.fin : gateMat.next) : gateMat.later; g.children.forEach(o => o.material = m); }); }
+
+// ======================================================================
+// Gra
+// ======================================================================
+const keys = {}; let tIdx = LS('gra.track') | 0; if (!TRACKS[tIdx]) tIdx = 0;
+let state = 'menu', car, race = null, camMode = 0, camPos = null, lastFrame = 0, acc = 0;
+const inp = () => ({g: keys.g || keys.ArrowUp || keys.KeyW, b: keys.b || keys.ArrowDown || keys.KeyS, l: keys.l || keys.ArrowLeft || keys.KeyA, r: keys.r || keys.ArrowRight || keys.KeyD, h: keys.h || keys.Space});
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; keys[e.code] = true;
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+  if (e.code === 'KeyR' && state !== 'menu') startRace(); if (e.code === 'KeyC') camMode = (camMode + 1) % 2; if (e.code === 'Escape') openMenu(); });
+addEventListener('keyup', e => { keys[e.code] = false; });
+for (const [id, k] of [['tL', 'l'], ['tR', 'r'], ['tG', 'g'], ['tB', 'b'], ['tH', 'h']]) { const el = $('#' + id);
+  const on = e => { e.preventDefault(); keys[k] = true; el.classList.add('on'); }, off = e => { e.preventDefault(); keys[k] = false; el.classList.remove('on'); };
+  el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off); }
+$('#bCam').onclick = () => camMode = (camMode + 1) % 2; $('#bMenu').onclick = () => openMenu();
+
+const me = () => ($('#pname').value || '').trim().slice(0, 20) || 'Gracz';
+function ghostsFor(track) {   // najlepsze przejazdy wszystkich graczy (także Twój), każdy w innym kolorze
+  const b = BEST[track] || {}, names = Object.keys(b).filter(n => b[n].g && b[n].g.length).sort((x, y) => b[x].t - b[y].t).slice(0, 6);
+  return names.map((n, i) => ({name: n, rec: b[n], color: COLORS[(i + 1) % COLORS.length]}));
+}
+function startRace() {
+  const tr = TRACKS[tIdx]; $('#menu').hidden = true; $('#res').hidden = true;
+  car = newCar(tr.start[0], tr.start[1], tr.start[2]); camPos = null;
+  ghostMeshes.forEach(g => scene.remove(g.mesh)); $('#labels').innerHTML = '';
+  ghostMeshes = ghostsFor(tr.id).map(g => { const mesh = carModel(new THREE.Color(g.color), true); scene.add(mesh);
+    const lb = document.createElement('div'); lb.className = 'lbl'; lb.style.background = g.color; lb.textContent = g.name === me() ? g.name + ' (rekord)' : g.name; $('#labels').appendChild(lb);
+    return {...g, mesh, lb}; });
+  race = {tr, next: 0, t0: performance.now() + 3000, rec: [], recT: 0, done: false};
+  buildGates(tr); paintGates(0, tr.gates.length);
+  $('#bst').innerHTML = '<small>Rekord</small> ' + fmtT((BEST[tr.id] || {})[me()]?.t);
+  state = 'count'; $('#touch').style.display = isTouch ? 'block' : 'none';
+}
+async function finish(t) {
+  state = 'done'; const tr = race.tr, name = me(); race.done = true;
+  BEST[tr.id] = BEST[tr.id] || {}; const old = BEST[tr.id][name], rec = {t: Math.round(t), g: encG(race.rec), ts: Date.now()};
+  const better = !old || rec.t < old.t; if (better) { BEST[tr.id][name] = rec; LS('gra.best', BEST); }
+  $('#rT').textContent = better ? (old ? 'Nowy rekord!' : 'Pierwszy przejazd zapisany!') : 'Meta!';
+  $('#rS').textContent = name + ': ' + fmtT(rec.t) + (old ? ' · poprzedni rekord ' + fmtT(old.t) : '');
+  showTable($('#rtbl'), tr.id, name, rec.t); $('#res').hidden = false; $('#touch').style.display = 'none';
+  if (better) { await push(tr.id, name, rec); showTable($('#rtbl'), tr.id, name, rec.t); }
+}
+function showTable(el, track, hi, cur) {
+  const b = BEST[track] || {}, rows = Object.entries(b).sort((x, y) => x[1].t - y[1].t);
+  el.querySelector('tbody').innerHTML = rows.length ? rows.map(([n, v], i) => `<tr${n === hi ? ' style="font-weight:700"' : ''}><td>${i + 1}.</td><td><span class="dot" style="background:${COLORS[(i + 1) % COLORS.length]}"></span>${n.replace(/</g, '&lt;')}</td><td class="t">${fmtT(v.t)}</td></tr>`).join('')
+    + (cur != null && b[hi] && cur > b[hi].t ? `<tr><td></td><td class="mut">Ten przejazd</td><td class="t mut">${fmtT(cur)}</td></tr>` : '')
+    : '<tr><td class="mut">Brak przejazdów na tym torze. Bądź pierwszy!</td></tr>';
+}
+function renderTracks() {
+  $('#trks').innerHTML = TRACKS.map((t, i) => `<button class="btn${i === tIdx ? ' on' : ''}" data-i="${i}"><b>${t.n}</b><span class="mut">${t.d}</span></button>`).join('');
+  $('#trks').querySelectorAll('button').forEach(b => b.onclick = async () => { tIdx = +b.dataset.i; LS('gra.track', tIdx); renderTracks(); showTable($('#tbl'), TRACKS[tIdx].id, me()); await pull(TRACKS[tIdx].id); $('#sync').textContent = syncMsg; showTable($('#tbl'), TRACKS[tIdx].id, me()); });
+}
+async function openMenu() {
+  state = 'menu'; $('#res').hidden = true; $('#menu').hidden = false; $('#touch').style.display = 'none'; renderTracks();
+  showTable($('#tbl'), TRACKS[tIdx].id, me()); await pull(TRACKS[tIdx].id); $('#sync').textContent = syncMsg; showTable($('#tbl'), TRACKS[tIdx].id, me());
+}
+$('#pname').value = LS('gra.name') || ''; $('#pname').oninput = () => { LS('gra.name', $('#pname').value.trim()); showTable($('#tbl'), TRACKS[tIdx].id, me()); };
+$('#bGo').onclick = () => { if (!$('#pname').value.trim()) { $('#pname').focus(); $('#pname').placeholder = 'Najpierw wpisz imię'; return; } startRace(); };
+$('#rAgain').onclick = startRace; $('#rMenu').onclick = openMenu;
+// ustawienia synchronizacji
+$('#bSet').onclick = () => { const c = syncCfg() || {}; $('#sUrl').value = c.url || 'https://sync.simon.vot.pl/planownik_sync/gra.php'; $('#sKey').value = c.key || ''; $('#set').hidden = false; };
+$('#sCancel').onclick = () => $('#set').hidden = true;
+$('#sOff').onclick = () => { LS('gra.sync', {off: true}); $('#set').hidden = true; openMenu(); };
+$('#sOk').onclick = () => { const url = $('#sUrl').value.trim(), key = $('#sKey').value.trim(); if (!/^https:\/\//.test(url) || key.length < 12) return alert('Podaj adres https i klucz (co najmniej 12 znaków).'); LS('gra.sync', {url, key}); $('#set').hidden = true; openMenu(); };
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!renderer) return;
+  const dtF = Math.min(.05, (now - (lastFrame || now)) / 1000); lastFrame = now;
+  if (race && car) {
+    const t = now - race.t0;
+    if (state === 'count') { const s = Math.ceil(-t / 1000); $('#big').textContent = s > 0 ? s : ''; if (t >= 0) { state = 'race'; $('#big').textContent = 'START!'; setTimeout(() => { if ($('#big').textContent === 'START!') $('#big').textContent = ''; }, 700); } }
+    if (state === 'race') {
+      acc += dtF; const step = 1 / 120;
+      while (acc >= step) { stepCar(car, inp(), step); acc -= step; }
+      // zapis ducha co 50 ms
+      while (race.recT <= t) { race.rec.push(car.x * 1000, car.y * 1000, car.a * 100); race.recT += 50; }
+      const g = race.tr.gates[race.next];
+      if (Math.hypot(car.x - g[0], car.y - g[1]) < GATE_R) { race.next++; paintGates(race.next, race.tr.gates.length); if (race.next >= race.tr.gates.length) finish(t); }
+      $('#tm').textContent = fmtT(t).replace(' s', '');
+    } else if (state === 'count') $('#tm').textContent = '0,00';
+    $('#cp').textContent = 'Bramka ' + Math.min(race.next + (state === 'done' ? 0 : 1), race.tr.gates.length) + '/' + race.tr.gates.length;
+    // autko
+    carMesh.position.set(car.x, 0, car.y); carMesh.rotation.y = -car.a;
+    const wh = carMesh.userData.wheels; wh[0].rotation.y = wh[1].rotation.y = -car.steer * .45;
+    // strzałka do następnej bramki
+    const g = race.tr.gates[Math.min(race.next, race.tr.gates.length - 1)];
+    arrow.visible = state !== 'done'; arrow.position.set(car.x, .34, car.y); arrow.rotation.y = -Math.atan2(g[1] - car.y, g[0] - car.x);
+    // duchy
+    const tg = Math.max(0, t);
+    for (const gh of ghostMeshes) { const [x, y, a] = ghostAt(gh.rec.g, tg); gh.mesh.position.set(x, 0, y); gh.mesh.rotation.y = -a;
+      const v = new THREE.Vector3(x, .32, y).project(cam), vis = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
+      gh.lb.style.display = vis ? 'block' : 'none'; if (vis) { gh.lb.style.left = (v.x + 1) / 2 * innerWidth + 'px'; gh.lb.style.top = (1 - v.y) / 2 * innerHeight + 'px'; } }
+    // kamera: za autkiem (0) albo z góry (1)
+    const fx = Math.cos(car.a), fy = Math.sin(car.a);
+    const want = camMode === 0 ? new THREE.Vector3(car.x - fx * 1.1, .95, car.y - fy * 1.1) : new THREE.Vector3(car.x - fx * .3, 2.6, car.y - fy * .3 + .01);
+    if (!camPos) camPos = want.clone(); camPos.lerp(want, Math.min(1, dtF * (camMode ? 4 : 6)));
+    cam.position.copy(camPos); cam.lookAt(car.x + fx * .55, 0, car.y + fy * .55);
+  } else { // menu: kamera krąży nad mieszkaniem
+    const a = now / 9000; cam.position.set(5 + Math.cos(a) * 8, 7, 3.5 + Math.sin(a) * 8); cam.lookAt(5, 0, 3.5);
+  }
+  renderer.render(scene, cam);
+}
+
+window.__gra = {SEGS, RECTS, TRACKS, get car() { return car; }, get race() { return race; }, keys};   // podgląd do testów
+(async () => {
+  if (!D) { $('#lstat').innerHTML = 'Brak planu mieszkania na tym urządzeniu. Otwórz grę z Planownika: <b>Plik → Wyścig RC</b>.'; return; }
+  $('#pnm').textContent = ' · ' + (HOME.name || '');
+  if (!TRACKS.length) { $('#lstat').textContent = 'Dla projektu „' + (HOME.name || '') + '” nie ma jeszcze przygotowanych torów.'; return; }
+  try {
+    buildCollision(); await init3D(); requestAnimationFrame(frame);
+    $('#lstat').textContent = 'Wybierz tor, wpisz imię i naciśnij Start.'; $('#bGo').disabled = false; openMenu();
+  } catch (e) { console.error(e); $('#lstat').textContent = 'Nie udało się wczytać gry: ' + e.message; }
+})();
+</script>
+</body>
+</html>

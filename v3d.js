@@ -7,31 +7,10 @@ const HT = {pax:2.36, bed:.45, sofa:.42, sofaL:.42, arm:.42, cab:.88, sink:.88, 
   chest:.96, cart:.84, night:.55, rtv:.5, shelf:1.8, desk:.75, dsq:.75, dround:.75, tsq:.45, tround:.45, chair:.9, tv:.72, wc:.4, bidet:.4,
   basin:.85, vanity:.85, shower:2.0, showerq:2.0, bath:.56, bathc:.56, col:9, shaft:9, wallp:9, custom:.9};
 
-export function open3D(D) {
+// Buduje mieszkanie (podłogi, ściany z otworami, meble) jako grupę Three.js; używane przez widok 3D i grę.
+// clip = płaszczyzna obniżania ścian (constant = wysokość cięcia, 99 = bez cięcia).
+export function buildScene(D) {
   const H = D.H, T0 = D.t;
-  // ---------- okno na pełnym ekranie ----------
-  const box = document.createElement('div');
-  box.style.cssText = 'position:fixed;inset:0;z-index:1000;background:#eef0f3;touch-action:none;user-select:none';
-  box.innerHTML = `<div style="position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;z-index:2;font:14px system-ui,sans-serif">
-    <b style="background:#fff;color:#1f2937;padding:6px 10px;border-radius:8px;border:1px solid #9aa3b0">Widok 3D</b>
-    <button data-a="cut" style="padding:8px 12px;border-radius:8px;border:1px solid #9aa3b0;background:#fff;color:#1f2937;font:600 14px system-ui,sans-serif">${D.focus >= 0 ? 'Ściany: obniżone' : 'Ściany: pełne'}</button>
-    <button data-a="top" style="padding:8px 12px;border-radius:8px;border:1px solid #9aa3b0;background:#fff;color:#1f2937;font:600 14px system-ui,sans-serif">Z góry</button>
-    <button data-a="reset" style="padding:8px 12px;border-radius:8px;border:1px solid #9aa3b0;background:#fff;color:#1f2937;font:600 14px system-ui,sans-serif">Widok ogólny</button>
-    <span style="flex:1"></span>
-    <button data-a="close" style="padding:8px 14px;border-radius:8px;border:1px solid #007bc0;background:#007bc0;color:#fff;font:600 14px system-ui,sans-serif">Zamknij</button></div>
-    <div style="position:absolute;bottom:10px;left:10px;right:10px;text-align:center;font:12px system-ui,sans-serif;color:#4b5563">1 palec: przesuwanie · 2 palce: obrót, przybliżenie, pochylenie</div>`;
-  document.body.appendChild(box);
-  const renderer = new THREE.WebGLRenderer({antialias: true});
-  renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.localClippingEnabled = true;
-  box.appendChild(renderer.domElement);
-  renderer.domElement.style.cssText = 'display:block;width:100%;height:100%';
-
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xeef0f3);
-  const cam = new THREE.PerspectiveCamera(50, 1, 0.05, 500);
-
   // ---------- materiały: jednolite, jasne, z ciemnymi krawędziami ----------
   const clip = new THREE.Plane(new THREE.Vector3(0, -1, 0), 99);
   const M = (c, o = {}) => new THREE.MeshStandardMaterial({color: c, roughness: .9, metalness: 0, clippingPlanes: [clip], ...o});
@@ -43,7 +22,7 @@ export function open3D(D) {
     mGlassF = Mf(0xbcd6e6, {transparent: true, opacity: .35, depthWrite: false, side: THREE.DoubleSide});
   const mEdge = new THREE.LineBasicMaterial({color: 0x6b7280, clippingPlanes: [clip]}), mEdgeF = new THREE.LineBasicMaterial({color: 0x6b7280});
   const edgeOf = mat => mat.clippingPlanes && mat.clippingPlanes.length ? mEdge : mEdgeF;
-  const grp = new THREE.Group(); scene.add(grp);
+  const grp = new THREE.Group();
 
   // prostopadłościan: środek (x, y, z), wymiary (sx, sy, sz), obrót wokół osi pionowej
   function boxAt(x, y, z, sx, sy, sz, rotY, mat = mFurn, edges = true) {
@@ -316,6 +295,36 @@ export function open3D(D) {
       default: B(0, base + h / 2, 0, w, h, d);
     }
   }
+
+  return {grp, clip};
+}
+
+export function open3D(D) {
+  const H = D.H, T0 = D.t;
+  // ---------- okno na pełnym ekranie ----------
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;inset:0;z-index:1000;background:#eef0f3;touch-action:none;user-select:none';
+  box.innerHTML = `<div style="position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;z-index:2;font:14px system-ui,sans-serif">
+    <b style="background:#fff;color:#1f2937;padding:6px 10px;border-radius:8px;border:1px solid #9aa3b0">Widok 3D</b>
+    <button data-a="cut" style="padding:8px 12px;border-radius:8px;border:1px solid #9aa3b0;background:#fff;color:#1f2937;font:600 14px system-ui,sans-serif">${D.focus >= 0 ? 'Ściany: obniżone' : 'Ściany: pełne'}</button>
+    <button data-a="top" style="padding:8px 12px;border-radius:8px;border:1px solid #9aa3b0;background:#fff;color:#1f2937;font:600 14px system-ui,sans-serif">Z góry</button>
+    <button data-a="reset" style="padding:8px 12px;border-radius:8px;border:1px solid #9aa3b0;background:#fff;color:#1f2937;font:600 14px system-ui,sans-serif">Widok ogólny</button>
+    <span style="flex:1"></span>
+    <button data-a="close" style="padding:8px 14px;border-radius:8px;border:1px solid #007bc0;background:#007bc0;color:#fff;font:600 14px system-ui,sans-serif">Zamknij</button></div>
+    <div style="position:absolute;bottom:10px;left:10px;right:10px;text-align:center;font:12px system-ui,sans-serif;color:#4b5563">1 palec: przesuwanie · 2 palce: obrót, przybliżenie, pochylenie</div>`;
+  document.body.appendChild(box);
+  const renderer = new THREE.WebGLRenderer({antialias: true});
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.localClippingEnabled = true;
+  box.appendChild(renderer.domElement);
+  renderer.domElement.style.cssText = 'display:block;width:100%;height:100%';
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xeef0f3);
+  const cam = new THREE.PerspectiveCamera(50, 1, 0.05, 500);
+
+  const {grp, clip} = buildScene(D); scene.add(grp);
 
   // ---------- światło ----------
   const bb = new THREE.Box3().setFromObject(grp), ctr = bb.getCenter(new THREE.Vector3()), size = bb.getSize(new THREE.Vector3());

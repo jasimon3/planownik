@@ -1,30 +1,4 @@
 
-// ---------- strona główna: lista projektów ----------
-function thumb(p){const list=p.rooms.map(r=>({r}));if(!list.length)return'<svg></svg>';const b=bounds(list),bw=b[2]-b[0],bh=b[3]-b[1],pad=Math.max(bw,bh)*0.08+0.3,vb=[b[0]-pad,b[1]-pad,bw+2*pad,bh+2*pad];
-  const keep=P;P=p;const out=`<svg viewBox="${vb.join(' ')}" preserveAspectRatio="xMidYMid meet">${bands(list,p.wt)}${list.map(({r})=>roomSVG(r,{px:300/vb[2],fpx:10,mode:'flat',sel:null,selWall:-1,print:true,thumb:true},false)).join('')}</svg>`;P=keep;return out}
-function home(){const pl=[...S.projects].sort((a,b)=>(b.ts||0)-(a.ts||0));
-  $('#plist').innerHTML=pl.map(p=>{const a=p.rooms.reduce((s,r)=>s+geo(r).area,0),d=p.ts?new Date(p.ts).toLocaleString('pl-PL',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
-    return`<div class="pc${p.id===P?.id?' cur':''}"><a class="th" data-open="${p.id}" title="Otwórz">${thumb(p)}</a><div class="bd"><h3>${esc(p.name)}</h3>
-    <div class="mt">${p.rooms.length} ${plural(p.rooms.length)} · ${fm(a)} m² · wys. ${fm(p.h)} m</div>${d?`<div class="mt">Zmieniono ${d}</div>`:''}${p.sample?'<div class="mt">Przykład</div>':''}</div>
-    <div class="bt2"><button class="open" data-open="${p.id}">Otwórz</button><button data-dup="${p.id}">Duplikuj</button><button data-delp="${p.id}" class="danger">Usuń</button></div></div>`}).join('')+
-    `<button class="pc new" id="pNew">+ Nowy projekt</button>`}
-function plural(n){return n===1?'pomieszczenie':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'pomieszczenia':'pomieszczeń'}
-function go(v,id){if(id){const p=S.projects.find(x=>x.id===id);if(p&&p!==P){P=p;undo=[];redo=[];selWall=0;mode='flat'}}
-  view=v;if(P){S.cur=P.id}persist(true);if(typeof sheet==='function')sheet('');document.body.classList.toggle('home',v==='home');$('#home').hidden=v!=='home';document.querySelector('main').hidden=v==='home';
-  if(v==='home')home();else{all();requestAnimationFrame(()=>{fit();draw()})}}
-$('#home').addEventListener('click',e=>{const t=e.target.closest('[data-open],[data-dup],[data-delp],#pNew');if(!t)return;
-  if(t.id==='pNew')return newProj();
-  if(t.dataset.open)return go('proj',t.dataset.open);
-  if(t.dataset.dup){const p=S.projects.find(x=>x.id===t.dataset.dup),c=JSON.parse(JSON.stringify(p));c.id=uid();c.name=p.name+' (kopia)';c.sample=false;c.ts=Date.now();S.projects.push(c);S.ts=Date.now();persist();home();return}
-  if(t.dataset.delp){const p=S.projects.find(x=>x.id===t.dataset.delp);if(!confirm(`Usunąć projekt „${p.name}” razem z całym planem? Tego nie da się cofnąć.`))return;
-    S.projects=S.projects.filter(x=>x!==p);if(!p.sample){S.deleted=S.deleted||{};S.deleted[p.id]=Date.now()}if(!S.projects.length){const n=sample();S.projects.push(n)}if(P===p){P=S.projects[0];undo=[];redo=[]}S.ts=Date.now();persist();home()}});
-function newProj(){$('#npN').value='Nowe mieszkanie';$('#npH').value=fm(P?.h||2.6);$('#npT').value=fm((P?.wt??0.12)*100,1).replace(/,0$/,'');$('#dNP').showModal();setTimeout(()=>$('#npN').select(),0)}
-$('#npC').onclick=()=>$('#dNP').close();
-$('#npGo').onclick=()=>{const h=pn($('#npH').value),t=pn($('#npT').value);const p={id:uid(),name:$('#npN').value.trim()||'Nowe mieszkanie',h:h>0?h:2.6,wt:t>=0?t/100:0.12,rooms:[],sel:null,ts:Date.now()};
-  S.projects.push(p);S.ts=Date.now();$('#dNP').close();go('proj',p.id);toast('Utworzono projekt. Dodaj pierwsze pomieszczenie.')};
-$('#bHome').onclick=()=>go('home');
-function setMode(m,doFit=true){mode=m;side();if(doFit)fit();draw()}
-
 // ---------- zdarzenia: lista, zakładki ----------
 $('#rlist').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;if(P.sel!==b.dataset.id){P.sel=b.dataset.id;selWall=0;save()}all();
   if(MOB.matches){sheet('');setMode('room');return}if(e.detail>=2)setMode('room');else if(mode==='room'){fit();draw()}});
@@ -39,6 +13,25 @@ document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setMode(b.dataset
 $('#bFit').onclick=()=>{fit();draw()};
 $('#pname').onchange=e=>{mark();P.name=e.target.value.trim()||'Mieszkanie';save()};
 $('#pH').onchange=e=>{const v=pn(e.target.value);if(!(v>0))return side();mark();P.h=v;save();all()};
+// ---------- widok 3D (test): dane w metrach, współrzędne świata (x w prawo, y w dół planu) ----------
+function data3D(){const rooms=[],ops=[];
+  for(const r of P.rooms){const g=geo(r),T=tf(r,false),poly=nxOutline(r),n=poly.length,edges=[];
+    const inside=q=>{let k=false;for(let i=0,j=n-1;i<n;j=i++){const[xi,yi]=poly[i],[xj,yj]=poly[j];if((yi>q[1])!==(yj>q[1])&&q[0]<(xj-xi)*(q[1]-yi)/(yj-yi)+xi)k=!k}return k};
+    for(let i=0;i<n;i++){const a=poly[i],b=poly[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);if(len<1e-4)continue;const ux=dx/len,uy=dy/len,mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+      let nx=uy,ny=-ux;if(inside([mid[0]+nx*.01,mid[1]+ny*.01])){nx=-nx;ny=-ny}
+      const eo=[];r.open.forEach(op=>{const P0=g.pts[op.w],Q=g.pts[op.w+1]||g.pts[0];if(!P0||!Q)return;const Lw=Math.hypot(Q[0]-P0[0],Q[1]-P0[1]),wx=(Q[0]-P0[0])/Lw,wy=(Q[1]-P0[1])/Lw;
+        const off=p=>Math.abs((p[0]-P0[0])*wy-(p[1]-P0[1])*wx);if(off(a)>2e-3||off(b)>2e-3)return;const ta=(a[0]-P0[0])*wx+(a[1]-P0[1])*wy,tb=(b[0]-P0[0])*wx+(b[1]-P0[1])*wy;
+        const lo=Math.min(ta,tb),hi=Math.max(ta,tb);if(op.o<lo-1e-3||op.o+op.wd>hi+1e-3)return;const s0=ta<tb?op.o-ta:ta-(op.o+op.wd);
+        eo.push({s0,s1:s0+op.wd,t:op.t,sk:op.sk||1,hs:op.hs==='R'?(ta<tb?'R':'L'):(ta<tb?'L':'R'),hg:op.hg==='R'?(ta<tb?'R':'L'):(ta<tb?'L':'R'),out:!!op.out,nd:op.t==='door'?0:ndOf(op),ht:op.ht||2,sl:slOf(op)})});
+      const A=T(a),B=T(b),c=Math.cos(r.rot*Math.PI/180),sn=Math.sin(r.rot*Math.PI/180);
+      edges.push({a:A,b:B,n:[nx*c-ny*sn,nx*sn+ny*c],ops:eo});
+      for(const o of eo){const P1=[A[0]+(B[0]-A[0])*o.s0/len,A[1]+(B[1]-A[1])*o.s0/len],P2=[A[0]+(B[0]-A[0])*o.s1/len,A[1]+(B[1]-A[1])*o.s1/len];ops.push({p0:P1,p1:P2,lo:o.t==='win'?o.sl:0,hi:o.sl+o.ht})}}
+    const furn=(r.furn||[]).map(f=>{const c=catOf(f),h=isTV(f)&&tvHost(r,f);return{t:c.t,k:f.k,w:f.w,d:f.d,c:T([f.x,f.y]),rot:(r.rot||0)+(f.rot||0),host:h?catOf(h).t:null,hostK:h?h.k:null,nb:f.nb,side:f.side}});
+    rooms.push({name:r.name,out:isOut(r),floor:poly.map(T),edges,furn})}
+  return{H:P.h||2.6,t:P.wt||.12,rooms,ops}}
+$('#b3d').onclick=async()=>{document.querySelectorAll('details.menu').forEach(d=>d.open=false);if(!P||!P.rooms.length)return toast('Brak pokoi do pokazania');toast('Wczytywanie widoku 3D…');
+  try{const base=location.protocol==='file:'?'https://planownik.simon.vot.pl/':location.pathname.includes('/test/')?'../':'./';const m=await import(base+'v3d.js?v=1');m.open3D(data3D())}
+  catch(e){console.error(e);toast('Nie udało się wczytać widoku 3D. Za pierwszym razem potrzebny jest internet.')}};
 $('#pWn').onchange=e=>{const v=pn(e.target.value);if(!(v>=0&&v<100))return side();mark();P.wnd=v/100;save();all()};
 $('#pT').onchange=e=>{const v=pn(e.target.value);if(!(v>=0&&v<100))return side();mark();P.wt=v/100;save();all()};
 $('#bAddOut').onclick=()=>addRoom(true);
@@ -84,7 +77,7 @@ E.addEventListener('click',e=>{const r=cur();if(!r)return;const tr=e.target.clos
   else if(id==='bLink'){if(linked(r))r.link=false;else{r.link=true;r.walls[2].l=r.walls[0].l;r.walls[3].l=r.walls[1].l}}
   else if(b.dataset.tpl==='rect'){const a=r.walls[0]?.l||4,c=r.walls[1]?.l||3;r.walls=rect(a,c);r.link=true;r.open=r.open.filter(o=>o.w<4);selWall=0}
   else if(b.dataset.tpl==='L'){const a=r.walls[0]?.l||5,c=r.walls[1]?.l||4;r.walls=[{l:a,a:90},{l:c/2,a:90},{l:a/2,a:270},{l:c/2,a:90},{l:a/2,a:90},{l:c,a:90}];r.open=r.open.filter(o=>o.w<6);selWall=0}
-  else if(id==='bDoor'||id==='bWin'){const w=r.walls[selWall]||r.walls[0],wd=id==='bDoor'?0.9:1.2;r.open.push({w:selWall,t:id==='bDoor'?'door':'win',o:Math.round(Math.max(0,(w.l-wd)/2)*100)/100,wd,ht:id==='bDoor'?2.0:1.5,hg:'L',out:false})}
+  else if(id==='bDoor'||id==='bWin'||id==='bBdoor'){const w=r.walls[selWall]||r.walls[0],wd=id==='bDoor'?0.9:id==='bBdoor'?0.9:1.2;r.open.push({w:selWall,t:id==='bDoor'?'door':id==='bBdoor'?'bdoor':'win',o:Math.round(Math.max(0,(w.l-wd)/2)*100)/100,wd,ht:id==='bDoor'||id==='bBdoor'?2.1:1.5,hg:'L',out:false})}
   else if(b.dataset.do!==undefined){r.open.splice(+b.dataset.do,1)}
   else if(id==='bRotL'||id==='bRotR'){r.rot=((r.rot+(id==='bRotR'?90:-90))%360+360)%360;if(mode==='room')setMode('flat',false)}
   else if(id==='bClose'){closeRoom(r)}
@@ -240,7 +233,7 @@ function buildPrint(m){const d=new Date().toLocaleDateString('pl-PL'),IR=inRooms
   for(const r of rs){const s=stats(r);h+=`<section class="pg"><h2>${esc(r.name)}</h2><p class="meta">${esc(P.name)} · ${d} · podłoga ${fm(s.area)} m² · obwód ${fm(s.per)} m ${isOut(r)?' · balkon, taras lub ogród':` · wysokość ${fm(Hh(r))} m · ściany netto ${fm(s.wallA)} m² · kubatura ${fm(s.vol)} m³`}${s.gap>0.005?` · obrys niedomknięty o ${fm(s.gap*100,1)} cm`:''}</p>
     ${printSVG([{r,local:true}],'room')}
     <table><thead><tr><th>Ściana</th><th class="r">Długość [m]</th><th class="r">Kąt [°]</th><th class="r">Powierzchnia brutto [m²]</th></tr></thead><tbody>${r.walls.map((w,i)=>`<tr><td>${L(i)}</td><td class="r">${fm(w.l,3)}</td><td class="r">${fm(w.a,1)}</td><td class="r">${isOut(r)?'–':fm(w.l*Hh(r))}</td></tr>`).join('')}</tbody></table>
-    ${r.open.length?`<table><thead><tr><th>Element</th><th>Ściana</th><th class="r">Od początku [m]</th><th class="r">Szerokość [m]</th><th class="r">Wysokość [m]</th></tr></thead><tbody>${r.open.map(o=>`<tr><td>${o.t==='door'?'Drzwi':'Okno'}</td><td>${L(o.w)}</td><td class="r">${fm(o.o)}</td><td class="r">${fm(o.wd)}</td><td class="r">${fm(o.ht)}</td></tr>`).join('')}</tbody></table>`:''}</section>`}
+    ${r.open.length?`<table><thead><tr><th>Element</th><th>Ściana</th><th class="r">Od początku [m]</th><th class="r">Szerokość [m]</th><th class="r">Wysokość [m]</th></tr></thead><tbody>${r.open.map(o=>`<tr><td>${opName(o)}</td><td>${L(o.w)}</td><td class="r">${fm(o.o)}</td><td class="r">${fm(o.wd)}</td><td class="r">${fm(o.ht)}</td></tr>`).join('')}</tbody></table>`:''}</section>`}
   $('#print').innerHTML=h}
 
 // ---------- dalmierz Bosch (Web Bluetooth) ----------

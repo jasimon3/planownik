@@ -195,6 +195,9 @@ const CAT=[
  {g:'Salon',k:'shelf',n:'Regał',w:.8,d:.28,t:'shelf'},
  {g:'Jadalnia',k:'dsq',n:'Stół prostokątny z krzesłami',w:.8,d:.8,t:'dsq'},
  {g:'Jadalnia',k:'dround',n:'Stół okrągły z krzesłami',w:1,d:1,t:'dround'},
+ {g:'Jadalnia',k:'chair',n:'Krzesło',w:.45,d:.5,t:'chair'},
+ {g:'Salon',k:'tv',n:'Telewizor 55" (połóż na meblu)',w:1.23,d:.25,t:'tv'},
+ {g:'Inne',k:'custom',n:'Własny mebel',w:.6,d:.6,t:'custom'},
  {g:'Biuro',k:'desk',n:'Biurko z krzesłem',w:1.2,d:.6,t:'desk'},
  {g:'Kuchnia METOD (dolne)',k:'m20',n:'Szafka METOD 20',w:.2,d:.6,t:'cab'},
  {g:'Kuchnia METOD (dolne)',k:'m30',n:'Szafka METOD 30',w:.3,d:.6,t:'cab'},
@@ -212,6 +215,7 @@ const CAT=[
  {g:'Łazienka',k:'basin',n:'Umywalka 60',w:.6,d:.45,t:'basin'},
  {g:'Łazienka',k:'wc',n:'WC podwieszane ze stelażem',w:.5,d:.74,t:'wc'},
  {g:'Łazienka',k:'bidet',n:'Bidet',w:.38,d:.55,t:'bidet'},
+ {g:'Łazienka',k:'showerq',n:'Kabina narożna półokrągła 80×80',w:.8,d:.8,t:'showerq'},
  {g:'Łazienka',k:'shower',n:'Kabina prysznicowa 80×80',w:.8,d:.8,t:'shower'},
  {g:'Łazienka',k:'bath',n:'Wanna 170×75',w:1.7,d:.75,t:'bath'},
  {g:'Łazienka',k:'bathc',n:'Wanna narożna 140×140',w:1.4,d:1.4,t:'bathc'},
@@ -225,16 +229,19 @@ const CAT=[
  {g:'Sypialnia',k:'bed130',n:'Łóżko 130×200',w:1.3,d:2.05,t:'bed',hide:true}];
 // ---------- wybór wielu mebli naraz (pola wyboru + liczba sztuk) ----------
 let FUSEL={};
-function fuPickRender(){const q='',L0=$('#fuList'),keep=FUSEL;
+function fuPickRender(){const q=($('#fuQ').value||'').trim().toLowerCase(),L0=$('#fuList'),keep=FUSEL;
   const fit=c=>!c.hide&&(!q||(c.n+' '+c.g).toLowerCase().includes(q));
   L0.innerHTML=CATG.filter(g=>CAT.some(c=>c.g===g&&fit(c))).map(g=>`<h4>${g}</h4>`+CAT.filter(c=>c.g===g&&fit(c)).map(c=>`<label data-k="${c.k}" class="${keep[c.k]?'ck':''}"><input type="checkbox" ${keep[c.k]?'checked':''}><span>${c.n}</span><input class="qty" type="number" min="1" max="20" value="${keep[c.k]||1}" inputmode="numeric" aria-label="Liczba sztuk"></label>`).join('')).join('')||'<p class="mut">Nic nie znaleziono.</p>';
   fuPickCount()}
 const fuQty=v=>Math.max(1,Math.min(20,Math.round(+v)||1));
 function fuPickCount(){const n=Object.values(FUSEL).reduce((s,v)=>s+fuQty(v),0);$('#fuOk').disabled=!n;$('#fuOk').textContent=n?`Dodaj zaznaczone (${n})`:'Dodaj zaznaczone'}
-function openFuPick(){if(!cur())return;FUSEL={};$('#fuList').innerHTML='';fuPickRender();$('#dFu').showModal();try{document.activeElement.blur()}catch(e){}$('#fuList').scrollTop=0}
+function openFuPick(){if(!cur())return;FUSEL={};$('#fuQ').value='';$('#fuList').innerHTML='';fuPickRender();$('#dFu').showModal();try{document.activeElement.blur()}catch(e){}$('#fuList').scrollTop=0}
 $('#fuList').addEventListener('change',e=>{const l=e.target.closest('label');if(!l)return;if(e.target.type==='checkbox'){l.classList.toggle('ck',e.target.checked);if(e.target.checked)FUSEL[l.dataset.k]=fuQty(l.querySelector('.qty').value);else delete FUSEL[l.dataset.k]}else if(l.classList.contains('ck'))FUSEL[l.dataset.k]=fuQty(e.target.value);fuPickCount()});
 $('#fuList').addEventListener('input',e=>{const l=e.target.closest('label');if(e.target.classList.contains('qty')&&l&&l.classList.contains('ck')){FUSEL[l.dataset.k]=fuQty(e.target.value);fuPickCount()}});
 $('#fuList').addEventListener('click',e=>{if(e.target.classList.contains('qty'))e.preventDefault()});
+$('#fuQ').addEventListener('input',fuPickRender);
+// przy otwartej klawiaturze okno mebli kurczy się do widocznej części ekranu, lista dalej się przewija
+if(window.visualViewport){const vv=()=>{$('#dFu').style.maxHeight=Math.round(visualViewport.height*.92)+'px'};visualViewport.addEventListener('resize',vv);vv()}
 $('#fuCancel').onclick=()=>$('#dFu').close();
 $('#fuOk').onclick=()=>{const r=cur();if(!r)return;const items=[];CAT.forEach(c=>{if(FUSEL[c.k])for(let i=0;i<fuQty(FUSEL[c.k]);i++)items.push(c)});
   if(!items.length)return;mark();const g=geo(r),xs=g.pts.map(p=>p[0]),ys=g.pts.map(p=>p[1]),X0=Math.min(...xs)+.05,X1=Math.max(...xs)-.05,Y0=Math.min(...ys)+.05;
@@ -250,7 +257,7 @@ function fuBox(f){const q=rq(f.rot||0),sw=q===90||q===270,w=sw?f.d:f.w,d=sw?f.w:
 function furnSVG(f,r,local,o){const c=catOf(f),T=tf(r,local),p=T([f.x,f.y]),ang=(local?0:r.rot)+(f.rot||0),w=f.w,d=f.d,x0=-w/2,y0=-d/2,x1=w/2,y1=d/2;
   const Rc=(x,y,ww,hh,cl='fb',rx=0)=>`<rect class="${cl}" x="${x}" y="${y}" width="${Math.max(ww,0.001)}" height="${Math.max(hh,0.001)}"${rx?` rx="${rx}"`:''}/>`;
   const Ci=(cx,cy,rr,cl='fb')=>`<circle class="${cl}" cx="${cx}" cy="${cy}" r="${rr}"/>`,Ln=(a,b,c2,d2)=>`<line class="fd" x1="${a}" y1="${b}" x2="${c2}" y2="${d2}"/>`;
-  const Tx=(t,sz,yy=0)=>`<text class="ftx" x="0" y="${yy}" font-size="${sz}" text-anchor="middle" dominant-baseline="middle">${t}</text>`;
+  const flip=(((ang%360)+360)%360)>90&&(((ang%360)+360)%360)<=270,Tx=(t,sz,yy=0)=>`<text class="ftx" x="0" y="${yy}" font-size="${sz}" text-anchor="middle" dominant-baseline="middle"${flip?` transform="rotate(180 0 ${yy})"`:''}>${t}</text>`;
   const chair=(cx,cy,a)=>`<g transform="translate(${cx} ${cy}) rotate(${a})">${Rc(-.22,-.22,.44,.44,'fb',.05)}${Ln(-.2,-.17,.2,-.17)}</g>`;
   let g='';
   switch(c.t){
@@ -271,8 +278,9 @@ function furnSVG(f,r,local,o){const c=catOf(f),T=tf(r,local),p=T([f.x,f.y]),ang=
      g+=Rc(lx-lw/2,ly-lh/2,lw,lh*.4,'fd',.01)+Rc(lx-lw/2,ly-lh/2+lh*.45,lw,lh*.55,'fd',.01)+Rc(lx-lw*.18,ly+lh*.3,lw*.36,lh*.14,'fd',.005)
        +Ci(px,py,lr,'fd')+Ci(px,py,lr*.35,'fd')+Ln(px,py+lr,px,py+lr*1.5);break}
    case'night':{const lr=Math.min(.08,w*.18);g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+Ci(0,(y0+y1)/2-.02,lr,'fd')+Ci(0,(y0+y1)/2-.02,lr*.35,'fd');break}
-   case'vanity':{// umywalka prostokątna na środku, bateria wycentrowana za zlewem
-     const bw=Math.min(.6,w*.5),bd=Math.min(d*.58,d-.13),by=y0+.1;g=Rc(x0,y0,w,d,'fb',.02)+Rc(-bw/2,by,bw,bd,'fd',.05)+Ci(0,by+bd/2,.012,'fd')+Rc(-.02,y0+.02,.04,.05,'fd',.01)+Ln(0,y0+.07,0,by+.04);break}
+   case'vanity':{// umywalka (1 lub 2) prostokątna, bateria wycentrowana za każdą
+     const n=f.nb===2?2:1,bw=Math.min(n===2?.45:.6,w*(n===2?.36:.5)),bd=Math.min(d*.58,d-.13),by=y0+.1;g=Rc(x0,y0,w,d,'fb',.02);
+     for(let i=0;i<n;i++){const cx=n===2?(i?w/4:-w/4):0;g+=Rc(cx-bw/2,by,bw,bd,'fd',.05)+Ci(cx,by+bd/2,.012,'fd')+Rc(cx-.02,y0+.02,.04,.05,'fd',.01)+Ln(cx,y0+.07,cx,by+.04)}break}
    case'basin':{const r0=Math.min(w,d)*.2;g=`<path class="fb" d="M${x0} ${y0}L${x1} ${y0}L${x1} ${y1-r0}Q${x1} ${y1} ${x1-r0} ${y1}L${x0+r0} ${y1}Q${x0} ${y1} ${x0} ${y1-r0}Z"/><ellipse class="fd" cx="0" cy="${y0+d*.58}" rx="${w*.36}" ry="${d*.3}"/>`+Ci(0,y0+d*.58,.012,'fd')+Ci(0,y0+.05,.015,'fd');break}
    case'wc':{// stelaż podtynkowy (prostokąt z przyciskiem) + podwieszana miska przyklejona do zabudowy
      const fh=Math.min(.2,d*.3),bw=Math.min(.36,w*.9),by0=y0+fh,bl=d-fh,r0=bw/2;
@@ -283,6 +291,10 @@ function furnSVG(f,r,local,o){const c=catOf(f),T=tf(r,local),p=T([f.x,f.y]),ang=
    case'shower':g=Rc(x0,y0,w,d,'fb',.03)+Rc(x0+.04,y0+.04,w-.08,d-.08,'fd',.02)+Ci(x0+.13,0,.035,'fd')+Ci(x0+.13,0,.015,'fd');break;
    case'bath':g=Rc(x0,y0,w,d,'fb',.04)+Rc(x0+.06,y0+.06,w-.12,d-.12,'fd',.08)+Ln(x0+.1,-.06,x0+.1,.06)+Ln(x0+.1,0,x0+.16,0)+Ci(x0+.28,0,.02,'fd');break;
    case'bathc':{const i=.07;g=`<path class="fb" d="M${x0} ${y0}L${x1} ${y0}L${x1} ${y1}A${w} ${d} 0 0 1 ${x0} ${y0}Z"/><path class="fd" d="M${x0+i*1.8} ${y0+i}L${x1-i} ${y0+i}L${x1-i} ${y1-i*1.8}A${w-i*1.5} ${d-i*1.5} 0 0 1 ${x0+i*1.8} ${y0+i}Z"/>`+Ln(x1-.08,y0+.12,x1-.08,y0+.2)+`<ellipse class="fd" cx="${x1-.2}" cy="${y0+d*.45}" rx=".04" ry=".02"/>`;break}
+   case'chair':g=`<g transform="scale(${w/.44} ${d/.44})">${chair(0,0,180)}</g>`;break;
+   case'showerq':g=`<path class="fb" d="M${x0} ${y0}L${x1} ${y0}L${x1} ${y1}A${w} ${d} 0 0 1 ${x0} ${y0}Z"/><path class="fd" d="M${x0+.07} ${y0+.04}L${x1-.04} ${y0+.04}L${x1-.04} ${y1-.07}A${w-.08} ${d-.08} 0 0 1 ${x0+.07} ${y0+.04}Z"/>`+Ci(x1-.13,0,.035,'fd')+Ci(x1-.13,0,.015,'fd');break;
+   case'tv':{const sw=Math.min(w*.35,.4),sd=Math.max(.06,d*.55);g=Rc(-sw/2,-sd/2,sw,sd,'fb',.02)+Rc(x0,y0+.02,w,.05,'fwall',.01);break}
+   case'custom':g=Rc(x0,y0,w,d)+Tx(esc(f.lab||'Mebel'),Math.max(.05,Math.min(.14,w/Math.max(4,(f.lab||'Mebel').length)*1.6,d*.35)));break;
    case'rtv':{const tw=Math.min(w*.8,1.4),sz=Math.min(.13,d*.32,w*.18);g=Rc(x0,y0,w,d)+Rc(-tw/2,y0+.04,tw,.05,'fwall',.01)+Ln(-.12,y0+.09,-.12,y0+.13)+Ln(.12,y0+.09,.12,y0+.13)+Tx('RTV',sz,(y1+y0+.13)/2);break}
    case'shelf':{// regał widziany z góry: rama, słupki co ok. 80 cm, grzbiety książek o różnej grubości
      g=Rc(x0,y0,w,d);const n=Math.max(1,Math.round(w/.8)),bk=[.03,.022,.035,.026,.04,.02,.03,.028,.024,.036,.018,.032];let k=0;
@@ -293,7 +305,7 @@ function furnSVG(f,r,local,o){const c=catOf(f),T=tf(r,local),p=T([f.x,f.y]),ang=
    case'cab':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+(w>=.3?Tx(Math.round(w*100),Math.min(.14,w*.45)):'');break;
    case'cabcor':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+`<path class="fd" d="M${x0+.6} ${y0}V${y1}M${x0} ${y0}L${x0+.6} ${y1}"/>`+Tx('128',.14,0);break;
    case'top':g=Rc(x0,y0,w,d,'ftop');break;
-   case'sink':g=Rc(x0,y0,w,d)+Rc(x0+.08,y0+.12,w-.16,d-.2,'fd2',.06)+Ci(0,y0+.12+(d-.2)/2,.03,'fd')+Ci(0,y0+.06,.025,'fd');break;
+   case'sink':{g=Rc(x0,y0,w,d);const n=f.nb===2?2:1,iw=(w-.16-(n-1)*.04)/n;for(let i=0;i<n;i++){const bx=x0+.08+i*(iw+.04);g+=Rc(bx,y0+.12,iw,d-.2,'fd2',.06)+Ci(bx+iw/2,y0+.12+(d-.2)/2,.03,'fd')}g+=Ci(0,y0+.06,.025,'fd');break}
    case'hob':{g=Rc(x0,y0,w,d);const ox=w/4,oy=d/4;g+=Ci(-ox,-oy,.09,'fd')+Ci(ox,-oy,.07,'fd')+Ci(-ox,oy,.07,'fd')+Ci(ox,oy,.09,'fd');break}
    case'dw':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+Tx('ZM',.14);break;
    case'wmb':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+Ci(0,.02,.2,'fd')+Tx('PR',.12,.02);break;
@@ -322,11 +334,11 @@ function zoneBad(r,f,zn){const a=(f.rot||0)*Math.PI/180,c=Math.cos(a),sn=Math.si
   const inside=(q)=>{let k=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[xi,yi]=poly[i],[xj,yj]=poly[j];if((yi>q[1])!==(yj>q[1])&&q[0]<(xj-xi)*(q[1]-yi)/(yj-yi)+xi)k=!k}return k};
   if(pts.some(q=>!inside(q)))return true;
   const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]),zx0=Math.min(...xs)+.005,zx1=Math.max(...xs)-.005,zy0=Math.min(...ys)+.005,zy1=Math.max(...ys)-.005;
-  return(r.furn||[]).some(o=>{if(o===f)return false;const b=fuBox(o);return b.x0<zx1&&b.x1>zx0&&b.y0<zy1&&b.y1>zy0})}
+  return(r.furn||[]).some(o=>{if(o===f||isTV(o))return false;const b=fuBox(o);return b.x0<zx1&&b.x1>zx0&&b.y0<zy1&&b.y1>zy0})}
 // odległości zaznaczonego mebla do ścian i najbliższych mebli (4 kierunki)
 function fuDims(r,f,T,fs){const b=fuBox(f);if(!b.ax)return'';const poly=nxOutline(r),segs=[];
   for(let i=0;i<poly.length;i++)segs.push([poly[i],poly[(i+1)%poly.length]]);
-  for(const o of r.furn||[]){if(o===f)continue;const c=fuBox(o);if(!c.ax)continue;segs.push([[c.x0,c.y0],[c.x1,c.y0]],[[c.x1,c.y0],[c.x1,c.y1]],[[c.x1,c.y1],[c.x0,c.y1]],[[c.x0,c.y1],[c.x0,c.y0]])}
+  for(const o of r.furn||[]){if(o===f||isTV(o))continue;const c=fuBox(o);if(!c.ax)continue;segs.push([[c.x0,c.y0],[c.x1,c.y0]],[[c.x1,c.y0],[c.x1,c.y1]],[[c.x1,c.y1],[c.x0,c.y1]],[[c.x0,c.y1],[c.x0,c.y0]])}
   const cast=(p,dx,dy)=>{let best=1e9;for(const[a,q]of segs){const ex=q[0]-a[0],ey=q[1]-a[1],den=dx*ey-dy*ex;if(Math.abs(den)<1e-9)continue;
     const t=((a[0]-p[0])*ey-(a[1]-p[1])*ex)/den,u=((a[0]-p[0])*dy-(a[1]-p[1])*dx)/den;if(t>1e-4&&u>=-1e-6&&u<=1+1e-6&&t<best)best=t}return best};
   const mx=(b.x0+b.x1)/2,my=(b.y0+b.y1)/2;let s='';
@@ -346,23 +358,31 @@ function winSwing(A,ux,uy,nx,ny,L,sk){sk=Math.max(1,Math.min(3,sk|0));const P=t=
   const arc=(h,e)=>{const H=P(h),Ee=P(e),r=Math.abs(e-h),lf=[H[0]+nx*r,H[1]+ny*r],lx=lf[0]-H[0],ly=lf[1]-H[1],ex=Ee[0]-H[0],ey=Ee[1]-H[1],cr=lx*ey-ly*ex;
     return`<path class="wsw" d="M${H[0]} ${H[1]}L${lf[0]} ${lf[1]}A${r} ${r} 0 0 ${cr>0?1:0} ${Ee[0]} ${Ee[1]}"/>`};
   const w=L/sk;if(sk===1)s+=arc(0,L);else if(sk===2)s+=arc(0,w)+arc(L,w);else s+=arc(0,w)+arc(w,2*w)+arc(L,2*w);return s}
+const fuName=f=>catOf(f).t==='custom'&&f.lab?f.lab:catOf(f).n;
+const isTV=f=>catOf(f).t==='tv';
+// telewizor położony na meblu: środek na środku mebla, ten sam obrót, rysowany nad nim
+function tvHost(r,f){return(r.furn||[]).find(o=>o!==f&&!isTV(o)&&(()=>{const b=fuBox(o);return f.x>b.x0&&f.x<b.x1&&f.y>b.y0&&f.y<b.y1})())}
+function tvsOn(r,h){return(r.furn||[]).filter(o=>isTV(o)&&Math.abs(o.x-h.x)<.01&&Math.abs(o.y-h.y)<.01)}
 function findFu(id){for(const r of P.rooms)for(const f of r.furn||[])if(f.id===id)return{r,f};return null}
 const NOSNAP=new Set(['tsq','tround','dsq','dround']);
-function snapFu(r,f){const thr=SNAP/V.s,b=fuBox(f);if(!b.ax||NOSNAP.has(catOf(f).t)){f.x=Math.round(f.x*100)/100;f.y=Math.round(f.y*100)/100;clampFu(r,f);return}
+function snapFu(r,f){if(isTV(f)){const h=tvHost(r,f);if(h){f.x=h.x;f.y=h.y;f.rot=h.rot||0;const i=r.furn.indexOf(f);if(i>=0&&i<r.furn.length-1){r.furn.splice(i,1);r.furn.push(f)}return}}
+  const thr=SNAP/V.s,b=fuBox(f);if(!b.ax||NOSNAP.has(catOf(f).t)){f.x=Math.round(f.x*100)/100;f.y=Math.round(f.y*100)/100;clampFu(r,f);return}
   const g=geo(r),n=r.walls.length,bx={v:null,e:thr},by={v:null,e:thr},tryX=(dlt)=>{if(Math.abs(dlt)<bx.e){bx.e=Math.abs(dlt);bx.v=dlt}},tryY=(dlt)=>{if(Math.abs(dlt)<by.e){by.e=Math.abs(dlt);by.v=dlt}};
   const ov=(a0,a1,b0,b1)=>Math.min(a1,b1)-Math.max(a0,b0)>-thr;
   for(let i=0;i<n;i++){const p=g.pts[i],q=g.pts[i+1];
     if(Math.abs(p[0]-q[0])<1e-6&&ov(b.y0,b.y1,Math.min(p[1],q[1]),Math.max(p[1],q[1]))){tryX(p[0]-b.x0);tryX(p[0]-b.x1)}
     if(Math.abs(p[1]-q[1])<1e-6&&ov(b.x0,b.x1,Math.min(p[0],q[0]),Math.max(p[0],q[0]))){tryY(p[1]-b.y0);tryY(p[1]-b.y1)}}
-  for(const o of r.furn||[]){if(o===f)continue;const c=fuBox(o);if(!c.ax)continue;
+  for(const o of r.furn||[]){if(o===f||isTV(o))continue;const c=fuBox(o);if(!c.ax)continue;
     if(ov(b.y0,b.y1,c.y0,c.y1)){tryX(c.x1-b.x0);tryX(c.x0-b.x1);tryX(c.x0-b.x0);tryX(c.x1-b.x1)}
     if(ov(b.x0,b.x1,c.x0,c.x1)){tryY(c.y1-b.y0);tryY(c.y0-b.y1);tryY(c.y0-b.y0);tryY(c.y1-b.y1)}}
   f.x=bx.v!==null?Math.round((f.x+bx.v)*1000)/1000:Math.round(f.x*100)/100;f.y=by.v!==null?Math.round((f.y+by.v)*1000)/1000:Math.round(f.y*100)/100;clampFu(r,f)}
 function clampFu(r,f){const g=geo(r),xs=g.pts.map(p=>p[0]),ys=g.pts.map(p=>p[1]),b=fuBox(f),mx=Math.min(...xs),Mx=Math.max(...xs),my=Math.min(...ys),My=Math.max(...ys);
   if(b.x1-b.x0<=Mx-mx){if(b.x0<mx)f.x+=mx-b.x0;else if(b.x1>Mx)f.x-=b.x1-Mx}if(b.y1-b.y0<=My-my){if(b.y0<my)f.y+=my-b.y0;else if(b.y1>My)f.y-=b.y1-My}f.x=r3(f.x);f.y=r3(f.y)}
 function futb(){const t=$('#futb'),h=selFu&&findFu(selFu);t.hidden=!h||view!=='proj';if(t.hidden)return;
-  $('#futbN').textContent=catOf(h.f).n;$('#futbDel').hidden=mode!=='room';
+  $('#futbN').textContent=fuName(h.f);$('#futbDel').hidden=mode!=='room';
   for(const[id,k]of[['#futbW','w'],['#futbD','d']]){const i=$(id);if(document.activeElement!==i)i.value=Math.round(h.f[k]*100)}
+  const ct=catOf(h.f).t,nbOk=ct==='sink'||ct==='vanity';$('#futbNb').hidden=!nbOk;if(nbOk)$('#futbNb').textContent=(ct==='sink'?'Komory: ':'Umywalki: ')+(h.f.nb===2?2:1);
+  $('#futbLw').hidden=ct!=='custom';if(ct==='custom'&&document.activeElement!==$('#futbL'))$('#futbL').value=h.f.lab||'';
   const sl=catOf(h.f).t==='sofaL';$('#futbSide').hidden=!sl;if(sl)$('#futbSide').textContent='Szezlong: '+(h.f.side==='L'?'L':'P')}
 // zmiana głębokości nie odsuwa mebla od ściany (tył zostaje na miejscu)
 function setFuSize(f,k,v){if(k==='d'){const dd=(v-f.d)/2,a=(f.rot||0)*Math.PI/180;f.x=r3(f.x-dd*Math.sin(a));f.y=r3(f.y+dd*Math.cos(a))}f[k]=v}
@@ -437,7 +457,7 @@ function ed(){
   <div class="row" style="margin-top:6px"><button id="bDoor">+ Drzwi</button><button id="bWin">+ Okno</button></div></div>
   <div><h3>Meble <span class="mut">przesuwasz je na planie, obracasz przyciskiem</span></h3>
   <div class="row" style="margin:6px 0"><button id="bFuPick" class="btnp" style="flex:1">+ Dodaj meble…</button></div>
-  ${(r.furn||[]).length?`<table class="fut"><thead><tr><th>Mebel</th><th>Szer. [cm]</th><th>Gł. [cm]</th><th></th><th></th></tr></thead><tbody>${r.furn.map(f=>`<tr data-fid="${f.id}" class="${f.id===selFu?'on':''}"><td style="font-size:13px">${esc(catOf(f).n)}${catOf(f).t==='sofaL'?` <select data-fside="${f.id}" style="padding:2px 4px;min-height:28px"><option value="R" ${f.side!=='L'?'selected':''}>szezlong P</option><option value="L" ${f.side==='L'?'selected':''}>szezlong L</option></select>`:''}</td><td><input class="num" data-fk="w" data-fid="${f.id}" value="${Math.round(f.w*100)}" inputmode="numeric"></td><td><input class="num" data-fk="d" data-fid="${f.id}" value="${Math.round(f.d*100)}" inputmode="numeric"></td><td><button class="x" data-frot="${f.id}" title="Obróć o 90°">⟳</button></td><td><button class="x" data-fdel="${f.id}" title="Usuń">×</button></td></tr>`).join('')}</tbody></table>`:'<p class="mut" style="margin:4px 0">Brak mebli.</p>'}</div>
+  ${(r.furn||[]).length?`<table class="fut"><thead><tr><th>Mebel</th><th>Szer. [cm]</th><th>Gł. [cm]</th><th></th><th></th></tr></thead><tbody>${r.furn.map(f=>`<tr data-fid="${f.id}" class="${f.id===selFu?'on':''}"><td style="font-size:13px">${esc(fuName(f))}${catOf(f).t==='sofaL'?` <select data-fside="${f.id}" style="padding:2px 4px;min-height:28px"><option value="R" ${f.side!=='L'?'selected':''}>szezlong P</option><option value="L" ${f.side==='L'?'selected':''}>szezlong L</option></select>`:''}</td><td><input class="num" data-fk="w" data-fid="${f.id}" value="${Math.round(f.w*100)}" inputmode="numeric"></td><td><input class="num" data-fk="d" data-fid="${f.id}" value="${Math.round(f.d*100)}" inputmode="numeric"></td><td><button class="x" data-frot="${f.id}" title="Obróć o 90°">⟳</button></td><td><button class="x" data-fdel="${f.id}" title="Usuń">×</button></td></tr>`).join('')}</tbody></table>`:'<p class="mut" style="margin:4px 0">Brak mebli.</p>'}</div>
   <div><h3>Ułożenie na planie mieszkania</h3><div class="row" style="margin-top:6px"><button id="bRotL">Obróć w lewo</button><button id="bRotR">Obróć w prawo</button></div></div>`;
 }
 function all(){if(view==='home'){futb();return home()}clampWall();side();ed();draw();futb()}

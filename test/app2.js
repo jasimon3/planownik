@@ -1,4 +1,23 @@
 
+// ---------- telefon: panele wysuwane od dołu ----------
+const MOB=matchMedia('(max-width:820px)');
+function sheet(n){const was=document.querySelector('#side.open,#ed.open')?.id||'';if(was!==n)setTimeout(()=>{fit();draw()},260);$('#side').classList.toggle('open',n==='side');$('#ed').classList.toggle('open',n==='ed');document.querySelectorAll('#mnav [data-sh]').forEach(b=>b.classList.toggle('on',b.dataset.sh===n))}
+$('#mnav').addEventListener('click',e=>{const b=e.target.closest('[data-sh]');if(!b)return;const n=b.dataset.sh;sheet(b.classList.contains('on')&&n?'':n)});
+$('#bBt2').onclick=()=>{sheet('');serConnect()};
+$('#bBt3').onclick=()=>serConnect();
+$('#bPrint2').onclick=()=>{$('.menu').open=false;$('#bPrint').click()};
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setMode(b.dataset.v));
+$('#bFit').onclick=()=>{fit();draw()};
+$('#pname').onchange=e=>{mark();P.name=e.target.value.trim()||'Mieszkanie';save()};
+$('#pH').onchange=e=>{const v=pn(e.target.value);if(!(v>0))return side();mark();P.h=v;save();all()};
+$('#pT').onchange=e=>{const v=pn(e.target.value);if(!(v>=0&&v<100))return side();mark();P.wt=v/100;save();all()};
+$('#bAddOut').onclick=()=>addRoom(true);
+$('#bAdd').onclick=()=>addRoom(false);
+function addRoom(out){mark();const b=bounds(listFor('flat'));const r={id:uid(),name:out?'Balkon':'Pokój '+(P.rooms.length+1),x:b?b[2]+0.5:0,y:b?b[1]:0,rot:0,walls:out?rect(3,1.5):rect(4,3),link:true,open:[]};if(out)r.kind='out';
+  P.rooms.push(r);P.sel=r.id;selWall=0;save();all();setMode('room');if(MOB.matches)sheet('ed');setTimeout(()=>{const i=document.querySelector('.wl');i&&i.select()},MOB.matches?250:0)};
+$('#bUndo').onclick=()=>{if(!undo.length)return toast('Nic do cofnięcia');redo.push(JSON.stringify(P));restore(undo.pop())};
+$('#bRedo').onclick=()=>{if(!redo.length)return;undo.push(JSON.stringify(P));restore(redo.pop())};
+
 // ---------- edytor ----------
 const E=$('#ed');
 E.addEventListener('change',e=>{const r=cur();if(!r)return;const t=e.target,v=pn(t.value);
@@ -13,7 +32,7 @@ E.addEventListener('change',e=>{const r=cur();if(!r)return;const t=e.target,v=pn
   else if(t.classList.contains('wa')){if(!(v>0&&v<360))return all();mark();r.walls[+t.dataset.i].a=v}
   else if(t.dataset.fside){const f=(r.furn||[]).find(x=>x.id===t.dataset.fside);if(!f)return;mark();f.side=t.value}
   else if(t.dataset.fk){const f=(r.furn||[]).find(x=>x.id===t.dataset.fid);if(!f||!(v>=5&&v<=1000))return all();mark();setFuSize(f,t.dataset.fk,v/100);clampFu(r,f)}
-  else if(t.dataset.oj){const o=r.open[+t.dataset.oj],k=t.dataset.k;mark();if(k==='t')o.t=t.value;else if(k==='w')o.w=+t.value;else if(k==='hg')o.hg=t.value;else if(k==='out')o.out=t.value==='1';else{if(!(v>=0))return all();o[k]=v}}
+  else if(t.dataset.oj){const o=r.open[+t.dataset.oj],k=t.dataset.k;mark();if(k==='t')o.t=t.value;else if(k==='w')o.w=+t.value;else if(k==='hg')o.hg=t.value;else if(k==='out')o.out=t.value==='1';else if(k==='sk')o.sk=+t.value;else{if(!(v>=0))return all();o[k]=v}}
   else return;
   save();all();
 });

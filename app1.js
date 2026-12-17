@@ -210,7 +210,7 @@ const CAT=[
  {g:'Kuchnia METOD (dolne)',k:'wmb',n:'Pralka w zabudowie 60',w:.6,d:.6,t:'wmb'},
  {g:'Łazienka',k:'vanity',n:'Szafka z umywalką 120×40',w:1.2,d:.4,t:'vanity'},
  {g:'Łazienka',k:'basin',n:'Umywalka 60',w:.6,d:.45,t:'basin'},
- {g:'Łazienka',k:'wc',n:'Muszla klozetowa',w:.38,d:.6,t:'wc'},
+ {g:'Łazienka',k:'wc',n:'WC podwieszane ze stelażem',w:.5,d:.74,t:'wc'},
  {g:'Łazienka',k:'bidet',n:'Bidet',w:.38,d:.55,t:'bidet'},
  {g:'Łazienka',k:'shower',n:'Kabina prysznicowa 80×80',w:.8,d:.8,t:'shower'},
  {g:'Łazienka',k:'bath',n:'Wanna 170×75',w:1.7,d:.75,t:'bath'},
@@ -271,11 +271,16 @@ function furnSVG(f,r,local,o){const c=catOf(f),T=tf(r,local),p=T([f.x,f.y]),ang=
      g+=Rc(lx-lw/2,ly-lh/2,lw,lh*.4,'fd',.01)+Rc(lx-lw/2,ly-lh/2+lh*.45,lw,lh*.55,'fd',.01)+Rc(lx-lw*.18,ly+lh*.3,lw*.36,lh*.14,'fd',.005)
        +Ci(px,py,lr,'fd')+Ci(px,py,lr*.35,'fd')+Ln(px,py+lr,px,py+lr*1.5);break}
    case'night':{const lr=Math.min(.08,w*.18);g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+Ci(0,(y0+y1)/2-.02,lr,'fd')+Ci(0,(y0+y1)/2-.02,lr*.35,'fd');break}
-   case'vanity':{const bx=x0+w*.42,bw=Math.min(.5,w*.4),bd=d*.55,cy=y0+d*.5;g=Rc(x0,y0,w,d,'fb',.02)+`<ellipse class="fd" cx="${bx}" cy="${cy}" rx="${bw/2}" ry="${bd/2}"/>`+Ci(bx,cy,.012,'fd')+Ln(bx,y0+.03,bx,y0+.07)+Ln(bx-.025,y0+.03,bx+.025,y0+.03);break}
+   case'vanity':{// umywalka prostokątna na środku, bateria wycentrowana za zlewem
+     const bw=Math.min(.6,w*.5),bd=Math.min(d*.58,d-.13),by=y0+.1;g=Rc(x0,y0,w,d,'fb',.02)+Rc(-bw/2,by,bw,bd,'fd',.05)+Ci(0,by+bd/2,.012,'fd')+Rc(-.02,y0+.02,.04,.05,'fd',.01)+Ln(0,y0+.07,0,by+.04);break}
    case'basin':{const r0=Math.min(w,d)*.2;g=`<path class="fb" d="M${x0} ${y0}L${x1} ${y0}L${x1} ${y1-r0}Q${x1} ${y1} ${x1-r0} ${y1}L${x0+r0} ${y1}Q${x0} ${y1} ${x0} ${y1-r0}Z"/><ellipse class="fd" cx="0" cy="${y0+d*.58}" rx="${w*.36}" ry="${d*.3}"/>`+Ci(0,y0+d*.58,.012,'fd')+Ci(0,y0+.05,.015,'fd');break}
-   case'wc':{const th=Math.min(.18,d*.3);g=Rc(x0,y0,w,th,'fb',.03)+Ci(0,y0+th/2,.012,'fd')+`<ellipse class="fb" cx="0" cy="${y0+th+(d-th)/2}" rx="${w*.42}" ry="${(d-th)/2}"/>`;break}
+   case'wc':{// stelaż podtynkowy (prostokąt z przyciskiem) + podwieszana miska przyklejona do zabudowy
+     const fh=Math.min(.2,d*.3),bw=Math.min(.36,w*.9),by0=y0+fh,bl=d-fh,r0=bw/2;
+     g=Rc(x0,y0,w,fh,'fb',.01)+Rc(-Math.min(.12,w*.3),y0+fh*.3,Math.min(.24,w*.6),fh*.4,'fd',.01)+Ln(0,y0+fh*.3,0,y0+fh*.7)
+      +`<path class="fb" d="M${-bw/2} ${by0}L${bw/2} ${by0}L${bw/2} ${y1-r0}A${r0} ${bl-r0>0?r0*1.15:r0} 0 0 1 ${-bw/2} ${y1-r0}Z"/>`
+      +`<path class="fd" d="M${-bw/2+.05} ${by0+.07}L${bw/2-.05} ${by0+.07}L${bw/2-.05} ${y1-r0}A${r0-.05} ${(r0-.05)*1.15} 0 0 1 ${-bw/2+.05} ${y1-r0}Z"/>`;break}
    case'bidet':g=`<path class="fb" d="M${x0} ${y0}L${x1} ${y0}L${x1} ${y1-w/2}A${w/2} ${w/2} 0 0 1 ${x0} ${y1-w/2}Z"/><path class="fd" d="M${x0+.06} ${y0+.07}L${x1-.06} ${y0+.07}L${x1-.06} ${y1-w/2}A${w/2-.06} ${w/2-.06} 0 0 1 ${x0+.06} ${y1-w/2}Z"/>`+Ci(0,y0+.035,.012,'fd')+Ci(0,y1-w/2,.012,'fd');break;
-   case'shower':g=Rc(x0,y0,w,d,'fb',.03)+Rc(x0+.04,y0+.04,w-.08,d-.08,'fd',.02)+Ci(x0+.14,y0+.14,.025,'fd');break;
+   case'shower':g=Rc(x0,y0,w,d,'fb',.03)+Rc(x0+.04,y0+.04,w-.08,d-.08,'fd',.02)+Ci(0,0,.035,'fd')+Ci(0,0,.015,'fd');break;
    case'bath':g=Rc(x0,y0,w,d,'fb',.04)+Rc(x0+.06,y0+.06,w-.12,d-.12,'fd',.08)+Ln(x0+.1,-.06,x0+.1,.06)+Ln(x0+.1,0,x0+.16,0)+Ci(x0+.28,0,.02,'fd');break;
    case'bathc':{const i=.07;g=`<path class="fb" d="M${x0} ${y0}L${x1} ${y0}L${x1} ${y1}A${w} ${d} 0 0 1 ${x0} ${y0}Z"/><path class="fd" d="M${x0+i*1.8} ${y0+i}L${x1-i} ${y0+i}L${x1-i} ${y1-i*1.8}A${w-i*1.5} ${d-i*1.5} 0 0 1 ${x0+i*1.8} ${y0+i}Z"/>`+Ln(x1-.08,y0+.12,x1-.08,y0+.2)+`<ellipse class="fd" cx="${x1-.2}" cy="${y0+d*.45}" rx=".04" ry=".02"/>`;break}
    case'rtv':{const tw=Math.min(w*.8,1.4),sz=Math.min(.13,d*.32,w*.18);g=Rc(x0,y0,w,d)+Rc(-tw/2,y0+.04,tw,.05,'fwall',.01)+Ln(-.12,y0+.09,-.12,y0+.13)+Ln(.12,y0+.09,.12,y0+.13)+Tx('RTV',sz,(y1+y0+.13)/2);break}
@@ -456,7 +461,3 @@ $('#npGo').onclick=()=>{const h=pn($('#npH').value),t=pn($('#npT').value);const 
   S.projects.push(p);S.ts=Date.now();$('#dNP').close();go('proj',p.id);toast('Utworzono projekt. Dodaj pierwsze pomieszczenie.')};
 $('#bHome').onclick=()=>go('home');
 function setMode(m,doFit=true){mode=m;side();if(doFit)fit();draw()}
-
-// ---------- zdarzenia: lista, zakładki ----------
-$('#rlist').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;if(P.sel!==b.dataset.id){P.sel=b.dataset.id;selWall=0;save()}all();
-  if(MOB.matches){sheet('');setMode('room');return}if(e.detail>=2)setMode('room');else if(mode==='room'){fit();draw()}});

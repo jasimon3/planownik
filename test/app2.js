@@ -28,9 +28,10 @@ function data3D(){const rooms=[],ops=[];
       for(const o of eo){const P1=[A[0]+(B[0]-A[0])*o.s0/len,A[1]+(B[1]-A[1])*o.s0/len],P2=[A[0]+(B[0]-A[0])*o.s1/len,A[1]+(B[1]-A[1])*o.s1/len];ops.push({p0:P1,p1:P2,lo:o.t==='win'?o.sl:0,hi:o.sl+o.ht})}}
     const furn=(r.furn||[]).map(f=>{const c=catOf(f),h=isTV(f)&&tvHost(r,f);return{t:c.t,k:f.k,w:f.w,d:f.d,c:T([f.x,f.y]),rot:(r.rot||0)+(f.rot||0),host:h?catOf(h).t:null,hostK:h?h.k:null,nb:f.nb,side:f.side}});
     rooms.push({name:r.name,out:isOut(r),floor:poly.map(T),edges,furn})}
-  return{H:P.h||2.6,t:P.wt||.12,rooms,ops}}
+  const fi=mode==='room'&&cur()?P.rooms.indexOf(cur()):-1;
+  return{H:P.h||2.6,t:P.wt||.12,rooms,ops,focus:fi}}
 $('#b3d').onclick=async()=>{document.querySelectorAll('details.menu').forEach(d=>d.open=false);if(!P||!P.rooms.length)return toast('Brak pokoi do pokazania');toast('Wczytywanie widoku 3D…');
-  try{const base=location.protocol==='file:'?'https://planownik.simon.vot.pl/':location.pathname.includes('/test/')?'../':'./';const m=await import(base+'v3d.js?v=2');m.open3D(data3D())}
+  try{const base=location.protocol==='file:'?'https://planownik.simon.vot.pl/':location.pathname.includes('/test/')?'../':'./';const m=await import(base+'v3d.js?v=3');m.open3D(data3D())}
   catch(e){console.error(e);toast('Nie udało się wczytać widoku 3D. Za pierwszym razem potrzebny jest internet.')}};
 $('#pWn').onchange=e=>{const v=pn(e.target.value);if(!(v>=0&&v<100))return side();mark();P.wnd=v/100;save();all()};
 $('#pT').onchange=e=>{const v=pn(e.target.value);if(!(v>=0&&v<100))return side();mark();P.wt=v/100;save();all()};

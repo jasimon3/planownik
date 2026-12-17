@@ -1,4 +1,30 @@
 
+// ---------- strona główna: lista projektów ----------
+function thumb(p){const list=p.rooms.map(r=>({r}));if(!list.length)return'<svg></svg>';const b=bounds(list),bw=b[2]-b[0],bh=b[3]-b[1],pad=Math.max(bw,bh)*0.08+0.3,vb=[b[0]-pad,b[1]-pad,bw+2*pad,bh+2*pad];
+  const keep=P;P=p;const out=`<svg viewBox="${vb.join(' ')}" preserveAspectRatio="xMidYMid meet">${bands(list,p.wt)}${list.map(({r})=>roomSVG(r,{px:300/vb[2],fpx:10,mode:'flat',sel:null,selWall:-1,print:true,thumb:true},false)).join('')}</svg>`;P=keep;return out}
+function home(){const pl=[...S.projects].sort((a,b)=>(b.ts||0)-(a.ts||0));
+  $('#plist').innerHTML=pl.map(p=>{const a=p.rooms.reduce((s,r)=>s+geo(r).area,0),d=p.ts?new Date(p.ts).toLocaleString('pl-PL',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+    return`<div class="pc${p.id===P?.id?' cur':''}"><a class="th" data-open="${p.id}" title="Otwórz">${thumb(p)}</a><div class="bd"><h3>${esc(p.name)}</h3>
+    <div class="mt">${p.rooms.length} ${plural(p.rooms.length)} · ${fm(a)} m² · wys. ${fm(p.h)} m</div>${d?`<div class="mt">Zmieniono ${d}</div>`:''}${p.sample?'<div class="mt">Przykład</div>':''}</div>
+    <div class="bt2"><button class="open" data-open="${p.id}">Otwórz</button><button data-dup="${p.id}">Duplikuj</button><button data-delp="${p.id}" class="danger">Usuń</button></div></div>`}).join('')+
+    `<button class="pc new" id="pNew">+ Nowy projekt</button>`}
+function plural(n){return n===1?'pomieszczenie':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'pomieszczenia':'pomieszczeń'}
+function go(v,id){if(id){const p=S.projects.find(x=>x.id===id);if(p&&p!==P){P=p;undo=[];redo=[];selWall=0;mode='flat'}}
+  view=v;if(P){S.cur=P.id}persist(true);if(typeof sheet==='function')sheet('');document.body.classList.toggle('home',v==='home');$('#home').hidden=v!=='home';document.querySelector('main').hidden=v==='home';
+  if(v==='home')home();else{all();requestAnimationFrame(()=>{fit();draw()})}}
+$('#home').addEventListener('click',e=>{const t=e.target.closest('[data-open],[data-dup],[data-delp],#pNew');if(!t)return;
+  if(t.id==='pNew')return newProj();
+  if(t.dataset.open)return go('proj',t.dataset.open);
+  if(t.dataset.dup){const p=S.projects.find(x=>x.id===t.dataset.dup),c=JSON.parse(JSON.stringify(p));c.id=uid();c.name=p.name+' (kopia)';c.sample=false;c.ts=Date.now();S.projects.push(c);S.ts=Date.now();persist();home();return}
+  if(t.dataset.delp){const p=S.projects.find(x=>x.id===t.dataset.delp);if(!confirm(`Usunąć projekt „${p.name}” razem z całym planem? Tego nie da się cofnąć.`))return;
+    S.projects=S.projects.filter(x=>x!==p);if(!p.sample){S.deleted=S.deleted||{};S.deleted[p.id]=Date.now()}if(!S.projects.length){const n=sample();S.projects.push(n)}if(P===p){P=S.projects[0];undo=[];redo=[]}S.ts=Date.now();persist();home()}});
+function newProj(){$('#npN').value='Nowe mieszkanie';$('#npH').value=fm(P?.h||2.6);$('#npT').value=fm((P?.wt??0.12)*100,1).replace(/,0$/,'');$('#dNP').showModal();setTimeout(()=>$('#npN').select(),0)}
+$('#npC').onclick=()=>$('#dNP').close();
+$('#npGo').onclick=()=>{const h=pn($('#npH').value),t=pn($('#npT').value);const p={id:uid(),name:$('#npN').value.trim()||'Nowe mieszkanie',h:h>0?h:2.6,wt:t>=0?t/100:0.12,rooms:[],sel:null,ts:Date.now()};
+  S.projects.push(p);S.ts=Date.now();$('#dNP').close();go('proj',p.id);toast('Utworzono projekt. Dodaj pierwsze pomieszczenie.')};
+$('#bHome').onclick=()=>go('home');
+function setMode(m,doFit=true){mode=m;side();if(doFit)fit();draw()}
+
 // ---------- zdarzenia: lista, zakładki ----------
 $('#rlist').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;if(P.sel!==b.dataset.id){P.sel=b.dataset.id;selWall=0;save()}all();
   if(MOB.matches){sheet('');setMode('room');return}if(e.detail>=2)setMode('room');else if(mode==='room'){fit();draw()}});
@@ -13,6 +39,7 @@ document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setMode(b.dataset
 $('#bFit').onclick=()=>{fit();draw()};
 $('#pname').onchange=e=>{mark();P.name=e.target.value.trim()||'Mieszkanie';save()};
 $('#pH').onchange=e=>{const v=pn(e.target.value);if(!(v>0))return side();mark();P.h=v;save();all()};
+$('#pWn').onchange=e=>{const v=pn(e.target.value);if(!(v>=0&&v<100))return side();mark();P.wnd=v/100;save();all()};
 $('#pT').onchange=e=>{const v=pn(e.target.value);if(!(v>=0&&v<100))return side();mark();P.wt=v/100;save();all()};
 $('#bAddOut').onclick=()=>addRoom(true);
 $('#bAdd').onclick=()=>addRoom(false);
@@ -35,7 +62,7 @@ E.addEventListener('change',e=>{const r=cur();if(!r)return;const t=e.target,v=pn
   else if(t.classList.contains('wa')){if(!(v>0&&v<360))return all();mark();r.walls[+t.dataset.i].a=v}
   else if(t.dataset.fside){const f=(r.furn||[]).find(x=>x.id===t.dataset.fside);if(!f)return;mark();f.side=t.value}
   else if(t.dataset.fk){const f=(r.furn||[]).find(x=>x.id===t.dataset.fid);if(!f||!(v>=5&&v<=1000))return all();mark();setFuSize(f,t.dataset.fk,v/100);clampFu(r,f)}
-  else if(t.dataset.oj){const o=r.open[+t.dataset.oj],k=t.dataset.k;mark();if(k==='t')o.t=t.value;else if(k==='w')o.w=+t.value;else if(k==='hg')o.hg=t.value;else if(k==='out')o.out=t.value==='1';else if(k==='sk')o.sk=+t.value;else{if(!(v>=0))return all();o[k]=v}}
+  else if(t.dataset.oj){const o=r.open[+t.dataset.oj],k=t.dataset.k;mark();if(k==='t')o.t=t.value;else if(k==='w')o.w=+t.value;else if(k==='hg')o.hg=t.value;else if(k==='out')o.out=t.value==='1';else if(k==='sk')o.sk=+t.value;else if(k==='hs')o.hs=t.value;else if(k==='nd'&&t.value.trim()==='')delete o.nd;else{if(!(v>=0))return all();o[k]=v}}
   else return;
   save();all();
 });
@@ -168,6 +195,8 @@ cv.addEventListener('pointermove',e=>{if(PT.has(e.pointerId))PT.set(e.pointerId,
   draw()});
 const up=e=>{PT.delete(e.pointerId);if(drag&&drag.k==='pinch'){if(PT.size===0)drag=null;return}if(!drag)return;const d=drag;drag=null;cv.style.cursor='';
   if(d.k==='draw'){if(SK.cur&&SK.cur.length>=6){SK.strokes.push(SK.cur)}else if(SK.cur)toast('Za krótki szkic, narysuj cały obrys pokoju');SK.cur=null;drawbar();draw();return}
+  if(d.k==='op'&&!d.moved){selFu=null;selOp=d.j;selOpR=P.sel;all();return}
+  if(d.k==='pan'&&!d.pm&&selOp!=null){selOp=null;all();return}
   if(d.k==='pan'&&!d.pm&&selFu){selFu=null;all();return}
   if(d.k==='pan'&&!d.pm&&d.empty&&mode==='flat'&&P.sel){P.sel=null;selWall=0;all();return}
   if(d.k!=='pan'&&d.moved){undo.push(d.snap);if(undo.length>150)undo.shift();redo=[];P.sample=false;save();all()}};
@@ -244,8 +273,8 @@ function parse(){const b=bt.buf;
 function measure(m){m=Math.round(m*1000)/1000;bt.last=m;const v=$('#btVal');v.textContent=fm(m,3)+' m';v.classList.add('flash');setTimeout(()=>v.classList.remove('flash'),600);
   const r=cur(),ae=document.activeElement;
   // pomiar do pola, w którym stoi kursor (okna, drzwi, wnęki, odcinki, meble); pole w cm przelicza na centymetry
-  if(ae&&ae.tagName==='INPUT'&&(ae.closest('#ed')||ae.closest('#futb'))&&/^(decimal|numeric)$/.test(ae.inputMode)&&!ae.classList.contains('wl')&&!ae.classList.contains('sgv')){
-    const cm=!!(ae.closest('table.fut')||ae.closest('#futb')),txt=cm?String(Math.round(m*1000)/10).replace('.',','):fm(m,3);
+  if(ae&&ae.tagName==='INPUT'&&(ae.closest('#ed')||ae.closest('#futb')||ae.closest('#optb'))&&(/^(decimal|numeric)$/.test(ae.inputMode)||ae.closest('#optb'))&&!ae.classList.contains('wl')&&!ae.classList.contains('sgv')){
+    const cm=!!(ae.closest('table.fut')||ae.closest('#futb')||ae.closest('#optb')),txt=cm?String(Math.round(m*1000)/10).replace('.',','):fm(m,3);
     const sel=[...ae.attributes].filter(x=>x.name.startsWith('data-')||x.name==='id').map(x=>`[${x.name}="${CSS.escape(x.value)}"]`).join('');
     ae.value=txt;ae.dispatchEvent(new Event('change',{bubbles:true}));toast('Wpisano pomiar: '+txt+(cm?' cm':' m'));
     setTimeout(()=>{const n=sel&&document.querySelector('input'+sel);if(n&&document.activeElement!==n){n.focus({preventScroll:true});try{n.select()}catch(e){}}},50);$('#bIns').hidden=true;return}

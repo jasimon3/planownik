@@ -174,7 +174,24 @@ function crossed(gg, x0, y0, x1, y1) {   // czy odcinek ruchu przeciął linię 
 const WALL_CUT = .5;           // ściany obniżone do 50 cm tylko w widoku z góry i w menu; za autkiem pełne ściany i sufit
 const CAR_COLORS = [['#f2c200', 'żółty'], ['#e0312b', 'czerwony'], ['#21a04a', 'zielony'], ['#1f6fe0', 'niebieski']];
 const nameHash = n => { let h = 0; for (const ch of n) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 4; };
-const colOf = (name, rec) => { const own = (LS('gra.cols') || {})[name]; return own != null ? own : rec && rec.c != null ? rec.c : nameHash(name); };   // numer koloru gracza
+// kolor jest przypisany do gracza (imienia): wybór na tym urządzeniu → stały kolor gracza → kolor z jego rekordów (także z serwera) → z imienia
+const PLAYER_COLS = {szymon: 0};   // stałe przypisania: Szymon = żółty
+function fixCols() { try { if (!localStorage.getItem('gra.colfix1')) { const m = LS('gra.cols') || {}; for (const k of Object.keys(m)) if (PLAYER_COLS[k.toLowerCase()] != null) m[k] = PLAYER_COLS[k.toLowerCase()]; LS('gra.cols', m); localStorage.setItem('gra.colfix1', '1'); } } catch (e) {} }
+const colOf = (name, rec) => {
+  const m = LS('gra.cols') || {}, low = (name || '').toLowerCase();
+  const own = m[name] ?? Object.entries(m).find(([k]) => k.toLowerCase() === low)?.[1]; if (own != null) return own;
+  if (PLAYER_COLS[low] != null) return PLAYER_COLS[low];
+  if (rec && rec.c != null) return rec.c;
+  for (const tr of Object.values(BEST)) { const r = tr[name]; if (r && r.c != null) return r.c; }
+  return freeCol(name);
+};
+// nowy gracz: pierwszy kolor, którego nie ma jeszcze żaden znany gracz (nie zmienia się przy wpisywaniu kolejnych liter)
+function freeCol(name) {
+  const used = new Set(), m = LS('gra.cols') || {};
+  for (const n of knownNames()) if (n !== name) { const c = m[n] ?? PLAYER_COLS[n.toLowerCase()] ?? Object.values(BEST).map(t => t[n] && t[n].c).find(c => c != null); if (c != null) used.add(c); }
+  for (let i = 0; i < CAR_COLORS.length; i++) if (!used.has(i)) return i;
+  return 0;
+}
 const COLORS = CAR_COLORS.map(c => c[0]);
 
 const $ = s => document.querySelector(s);
@@ -534,7 +551,8 @@ function renderCols() {
   $('#pcols').innerHTML = CAR_COLORS.map(([hex, nm], i) => `<button class="chip${i === c ? ' on' : ''}" data-i="${i}" style="${i === c ? `background:${hex};border-color:${hex};color:${i ? '#fff' : '#222'}` : ''}"><span class="dot" style="background:${hex}"></span>${nm}</button>`).join('');
   $('#pcols').querySelectorAll('button').forEach(b => b.onclick = () => { const m = LS('gra.cols') || {}; m[me()] = +b.dataset.i; LS('gra.cols', m); renderCols(); });
 }
-function rememberName(n) { const a = (LS('gra.names') || []).filter(x => x !== n); a.unshift(n); LS('gra.names', a.slice(0, 8)); }
+function rememberName(n) { const m = LS('gra.cols') || {}; if (m[n] == null) { m[n] = colOf(n); LS('gra.cols', m); }   // kolor zostaje przypisany do gracza
+ const a = (LS('gra.names') || []).filter(x => x !== n); a.unshift(n); LS('gra.names', a.slice(0, 8)); }
 $('#bGo').onclick = () => { if (!$('#pname').value.trim()) { $('#pname').focus(); $('#pname').placeholder = 'Najpierw wpisz lub wybierz imię'; return; } rememberName(me()); startRace(); };
 $('#rAgain').onclick = startRace; $('#rMenu').onclick = openMenu;
 // ustawienia synchronizacji
@@ -626,7 +644,7 @@ function frame(now) {
 }
 
 window.__gra = {SEGS, RECTS, TRACKS, get car() { return car; }, get race() { return race; }, get carMesh() { return carMesh; }, get cam() { return cam; }, setCam: m => camMode = m, keys};   // podgląd do testów
-TUNE = {...TUNE0, ...(LS('gra.tune') || {})}; applyTune();
+fixCols(); TUNE = {...TUNE0, ...(LS('gra.tune') || {})}; applyTune();
 const TROWS = [['v', 'Prędkość maks.'], ['acc', 'Przyspieszanie i hamowanie'], ['st', 'Skręt'], ['dr', 'Siła driftu (kąt i ciasność)']];
 function renderTune() {
   $('#tunRows').innerHTML = TROWS.map(([k, n]) => `<h3 style="display:flex;justify-content:space-between">${n}<span id="tv_${k}">${Math.round(TUNE[k] * 100)}%</span></h3><input type="range" min="50" max="150" step="5" value="${Math.round(TUNE[k] * 100)}" data-k="${k}" style="width:100%">`).join('');

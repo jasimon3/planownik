@@ -256,7 +256,10 @@ function furnSVG(f,r,local,o){const c=catOf(f),T=tf(r,local),p=T([f.x,f.y]),ang=
      for(let i=0;i<nx;i++){const cx=-tw/2+tw*(i+.5)/nx;g+=chair(cx,-td/2-.07,0)+chair(cx,td/2+.07,180)}
      for(let i=0;i<ny;i++){const cy=-td/2+td*(i+.5)/ny;g+=chair(tw/2+.07,cy,90)+chair(-tw/2-.07,cy,270)}
      g+=(c.t==='dsq'?Rc(-tw/2,-td/2,tw,td,'fb',.02):`<ellipse class="fb" cx="0" cy="0" rx="${tw/2}" ry="${td/2}"/>`);break}
-   case'desk':g=chair(0,y1+.07,180)+Rc(x0,y0,w,d,'fb',.02);break;
+   case'desk':{g=chair(0,y1+.07,180)+Rc(x0,y0,w,d,'fb',.02);// na blacie: laptop z lewej, lampka z prawej
+     const k=Math.min(1,w/1.2,d/.6),lw=.34*k,lh=.24*k,lx=x0+.06*k+lw/2,ly=y0+d*.55,lr=.09*k,px=x1-.06*k-lr,py=y0+.06*k+lr;
+     g+=Rc(lx-lw/2,ly-lh/2,lw,lh*.4,'fd',.01)+Rc(lx-lw/2,ly-lh/2+lh*.45,lw,lh*.55,'fd',.01)+Rc(lx-lw*.18,ly+lh*.3,lw*.36,lh*.14,'fd',.005)
+       +Ci(px,py,lr,'fd')+Ci(px,py,lr*.35,'fd')+Ln(px,py+lr,px,py+lr*1.5);break}
    case'rtv':{const tw=Math.min(w*.8,1.4),sz=Math.min(.13,d*.32,w*.18);g=Rc(x0,y0,w,d)+Rc(-tw/2,y0+.04,tw,.05,'fwall',.01)+Ln(-.12,y0+.09,-.12,y0+.13)+Ln(.12,y0+.09,.12,y0+.13)+Tx('RTV',sz,(y1+y0+.13)/2);break}
    case'shelf':{const n=Math.max(1,Math.round(w/.4));g=Rc(x0,y0,w,d);for(let i=1;i<n;i++){const xx=x0+w*i/n;g+=Ln(xx,y0,xx,y1)}g+=Ln(x0,y0,x1,y1)+Ln(x1,y0,x0,y1);break}
    case'chest':g=Rc(x0,y0,w,d)+Ln(x0,y1-.03,x1,y1-.03)+(w>1?Ln(0,y1-.03,0,y1):'')+Tx(Math.round(w*100),Math.min(.14,w*.3));break;

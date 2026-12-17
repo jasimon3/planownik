@@ -13,8 +13,8 @@ export function open3D(D) {
   const box = document.createElement('div');
   box.style.cssText = 'position:fixed;inset:0;z-index:1000;background:#eef0f3;touch-action:none;user-select:none';
   box.innerHTML = `<div style="position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;z-index:2;font:14px system-ui,sans-serif">
-    <b style="background:#fff;padding:6px 10px;border-radius:8px;border:1px solid #ccd">Widok 3D · test</b>
-    <button data-a="cut" style="padding:8px 12px;border-radius:8px;border:1px solid #bbc;background:#fff">Obniż ściany</button>
+    <b style="background:#fff;padding:6px 10px;border-radius:8px;border:1px solid #ccd">Widok 3D</b>
+    <button data-a="cut" style="padding:8px 12px;border-radius:8px;border:1px solid #bbc;background:#fff">${D.focus >= 0 ? 'Pełne ściany' : 'Obniż ściany'}</button>
     <button data-a="top" style="padding:8px 12px;border-radius:8px;border:1px solid #bbc;background:#fff">Z góry</button>
     <button data-a="reset" style="padding:8px 12px;border-radius:8px;border:1px solid #bbc;background:#fff">Widok ogólny</button>
     <span style="flex:1"></span>
@@ -55,6 +55,20 @@ export function open3D(D) {
     m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), mEdge)); grp.add(m); return m;
   }
 
+  function extr(shape, h, y0, mat, px, pz, rotY) {
+    const g = new THREE.ExtrudeGeometry(shape, {depth: h, bevelEnabled: false, curveSegments: 32});
+    g.rotateX(Math.PI / 2); g.translate(0, y0 + h, 0);
+    const m = new THREE.Mesh(g, mat); m.position.set(px, 0, pz); m.rotation.y = rotY; m.castShadow = mat !== mGlass; m.receiveShadow = true;
+    if (mat !== mGlass) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), mEdge));
+    grp.add(m); return m;
+  }
+  // punkt w obrysie pokoju (do rozpoznania ścian zewnętrznych)
+  const inPoly = (q, poly) => { let k = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > q[1]) !== (yj > q[1]) && q[0] < (xj - xi) * (q[1] - yi) / (yj - yi) + xi) k = !k; } return k; };
+  // grubość ścian: wewnętrzne = ściany działowe; zewnętrzne jednakowe, grube na tyle, by zmieścić najgłębszą wnękę okienną
+  let maxNd = 0; for (const r of D.rooms) for (const e of r.edges) for (const o of e.ops) if (o.t !== 'door') maxNd = Math.max(maxNd, o.nd);
+  const TEXT = Math.max(T0, maxNd + .08);
+
   // ---------- podłogi ----------
   for (const r of D.rooms) {
     const sh = new THREE.Shape(r.floor.map(p => new THREE.Vector2(p[0], p[1])));
@@ -68,8 +82,9 @@ export function open3D(D) {
     if (r.out) continue;
     for (const e of r.edges) {
       const ax = e.a[0], az = e.a[1], dx = e.b[0] - ax, dz = e.b[1] - az, len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len, nx = e.n[0], nz = e.n[1];
-      const maxNd = Math.max(0, ...e.ops.filter(o => o.t !== 'door').map(o => o.nd));
-      const t = Math.max(T0, maxNd + .08), rotY = Math.atan2(-uz, ux);
+      const pr = [ax + dx / 2 + nx * (T0 + .04), az + dz / 2 + nz * (T0 + .04)];
+      const inner = D.rooms.some(o => o !== r && !o.out && inPoly(pr, o.floor));
+      const t = inner ? T0 : TEXT, rotY = Math.atan2(-uz, ux);
       const holes = e.ops.map(o => ({s0: o.s0, s1: o.s1, lo: o.t === 'win' ? o.sl : 0, hi: Math.min(H, o.sl + o.ht)}));
       for (const q of D.ops) {
         const d0 = (q.p0[0] - ax) * nx + (q.p0[1] - az) * nz, d1 = (q.p1[0] - ax) * nx + (q.p1[1] - az) * nz;
@@ -127,20 +142,35 @@ export function open3D(D) {
     const P = (lx, lz) => [f.c[0] + lx * ca - lz * sa, f.c[1] + lx * sa + lz * ca];   // lokalnie: x = szerokość, z = głębokość (tył = -d/2)
     const B = (lx, y, lz, sx, sy, sz, mat) => { const p = P(lx, lz); return boxAt(p[0], y, p[1], sx, sy, sz, rotY, mat); };
     const w = f.w, d = f.d, h = Math.min(H, HT[f.t] || .8);
+    // krzesło w miejscu (lx, lz) mebla, obrócone o a stopni (oparcie od strony stołu na zewnątrz), jak na planie 2D
+    const chairAt = (lx, lz, ad) => { const ar = ad * Math.PI / 180, cr = rotY - ar, p = P(lx, lz), bk = P(lx + .2 * Math.sin(ar), lz - .2 * Math.cos(ar));
+      boxAt(p[0], .45, p[1], .42, .05, .42, cr); boxAt(p[0], .21, p[1], .36, .42, .36, cr); boxAt(bk[0], .72, bk[1], .42, .5, .04, cr); };
+    const tableChairs = () => { const nx = Math.max(1, Math.floor(w / .6 + 1e-6)), nz = Math.max(1, Math.floor(d / .6 + 1e-6));
+      for (let i = 0; i < nx; i++) { const cx = -w / 2 + w * (i + .5) / nx; chairAt(cx, -d / 2 - .07, 0); chairAt(cx, d / 2 + .07, 180); }
+      for (let i = 0; i < nz; i++) { const cz = -d / 2 + d * (i + .5) / nz; chairAt(w / 2 + .07, cz, 90); chairAt(-w / 2 - .07, cz, 270); } };
+    const shp = (fn) => { const sh = new THREE.Shape(); fn(sh); return sh; };
     const base = f.t === 'tv' && f.host ? (HT[f.host] || .8) : 0;
     switch (f.t) {
       case 'bed': B(0, .2, .04, w, .4, d - .08); B(0, .5, -d / 2 + .04, w, 1.0, .08); break;
-      case 'sofa': case 'sofaL': case 'arm': B(0, .21, 0, w, .42, d); B(0, .4, -d / 2 + .1, w, .8, .2); break;
-      case 'dsq': B(0, .73, 0, w, .04, d); B(0, .36, 0, .08, .7, .08); break;
-      case 'dround': { const p = P(0, 0); const top = cylAt(p[0], .73, p[1], w / 2, .04); top.scale.z = d / w; cylAt(p[0], .36, p[1], .05, .7); break; }
+      case 'sofa': case 'arm': B(0, .21, 0, w, .42, d); B(0, .4, -d / 2 + .1, w, .8, .2); B(-w / 2 + .09, .3, .1, .18, .6, d - .2); B(w / 2 - .09, .3, .1, .18, .6, d - .2); break;
+      case 'sofaL': { const cw = .9, sx = f.side === 'L' ? -1 : 1;   // szezlong po prawej (P) albo lewej (L), jak na planie
+        B(0, .21, -d / 2 + .45, w, .42, .9); B(sx * (w / 2 - cw / 2), .21, .45, cw, .42, d - .9);
+        B(0, .4, -d / 2 + .1, w, .8, .2); B(-sx * (w / 2 - .09), .3, -d / 2 + .5, .18, .6, .8); B(sx * (w / 2 - .09), .3, .1, .18, .6, d - .2); break; }
+      case 'dsq': B(0, .73, 0, w, .04, d); B(0, .36, 0, .08, .7, .08); tableChairs(); break;
+      case 'dround': { const p = P(0, 0); const top = cylAt(p[0], .73, p[1], w / 2, .04); top.scale.z = d / w; top.rotation.y = rotY; cylAt(p[0], .36, p[1], .05, .7); tableChairs(); break; }
       case 'tsq': B(0, .42, 0, w, .05, d); B(0, .2, 0, w * .8, .35, d * .8); break;
       case 'tround': { const p = P(0, 0); cylAt(p[0], .42, p[1], w / 2, .05); cylAt(p[0], .2, p[1], .06, .38); break; }
       case 'desk': B(0, .73, 0, w, .04, d); B(-w / 2 + .03, .36, 0, .04, .7, d - .04); B(w / 2 - .03, .36, 0, .04, .7, d - .04);
-        B(0, .25, d / 2 + .12, .44, .05, .44); B(0, .62, d / 2 + .32, .44, .7, .04); break;
+        chairAt(0, d / 2 + .07, 180); break;
       case 'chair': B(0, .45, 0, w, .05, d); B(0, .2, 0, w * .9, .4, d * .9); B(0, .7, -d / 2 + .02, w, .45, .04); break;
       case 'tv': B(0, base + .36, -d / 2 + .05, w, .7, .04, mDark); B(0, base + .01, 0, w * .3, .02, d * .6); break;
       case 'wc': B(0, .55, -d / 2 + .1, w, 1.1, .2); B(0, .4 - .1, .1, w * .7, .3, d - .3); break;
-      case 'shower': case 'showerq': {
+      case 'bathc': case 'showerq': { // wanna / kabina narożna: dwa proste boki przy ścianach, front po łuku
+        const x0 = -w / 2, x1 = w / 2, y0 = -d / 2, y1 = d / 2, q = shp(sh => { sh.moveTo(x0, y0); sh.lineTo(x1, y0); sh.lineTo(x1, y1); sh.absellipse(x1, y0, w, d, Math.PI / 2, Math.PI, false); }), p = P(0, 0);
+        if (f.t === 'bathc') extr(q, .56, 0, mFurn, p[0], p[1], rotY); else { extr(q, .06, 0, mFurn, p[0], p[1], rotY); extr(q, 1.9, .06, mGlass, p[0], p[1], rotY); }
+        break; }
+      case 'bath': B(0, .28, 0, w, .56, d); break;
+      case 'shower': {
         B(0, .03, 0, w, .06, d);
         const g = new THREE.Mesh(new THREE.BoxGeometry(w - .02, 1.9, d - .02), mGlass), p = P(0, 0);
         g.position.set(p[0], 1.01, p[1]); g.rotation.y = rotY; grp.add(g); break; }
@@ -163,8 +193,12 @@ export function open3D(D) {
   scene.add(sun, sun.target);
 
   // ---------- sterowanie kamerą (obrót, przybliżanie, przesuwanie) ----------
-  const tgt = ctr.clone(); tgt.y = 0;
-  let th = -Math.PI / 4, ph = .95, rad = R0 * 1.35, cut = false;
+  // tryb pokoju: kamera od razu na wybranym pokoju, ściany obniżone
+  let fc = ctr.clone(), fR = R0, cut = false;
+  if (D.focus >= 0 && D.rooms[D.focus]) { const fl = D.rooms[D.focus].floor, xs = fl.map(p => p[0]), zs = fl.map(p => p[1]);
+    fc = new THREE.Vector3((Math.min(...xs) + Math.max(...xs)) / 2, 0, (Math.min(...zs) + Math.max(...zs)) / 2); fR = Math.max(2.5, Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)); cut = true; clip.constant = 1.1; }
+  const tgt = fc.clone(); tgt.y = 0;
+  let th = -Math.PI / 4, ph = .95, rad = fR * 1.35;
   const place = () => { ph = Math.max(.05, Math.min(1.53, ph)); rad = Math.max(.8, Math.min(R0 * 5, rad));
     cam.position.set(tgt.x + rad * Math.sin(ph) * Math.sin(th), tgt.y + rad * Math.cos(ph), tgt.z + rad * Math.sin(ph) * Math.cos(th)); cam.lookAt(tgt); };
   // przesunięcie: palec w prawo przesuwa plan w prawo, w dół przybliża dalszą część
@@ -194,12 +228,12 @@ export function open3D(D) {
   cv.addEventListener('wheel', e => { e.preventDefault(); rad *= Math.exp(e.deltaY * .0012); place(); draw(); }, {passive: false});
 
   // ---------- przyciski ----------
-  const reset = () => { tgt.copy(ctr); tgt.y = 0; th = -Math.PI / 4; ph = .95; rad = R0 * 1.35; place(); draw(); };
+  const reset = () => { tgt.copy(fc); tgt.y = 0; th = -Math.PI / 4; ph = .95; rad = fR * 1.35; place(); draw(); };
   box.addEventListener('click', e => {
     const a = e.target.dataset && e.target.dataset.a; if (!a) return;
     if (a === 'close') { close(); return; }
     if (a === 'cut') { cut = !cut; clip.constant = cut ? 1.1 : 99; e.target.textContent = cut ? 'Pełne ściany' : 'Obniż ściany'; draw(); }
-    if (a === 'top') { th = 0; ph = .05; rad = R0 * 1.4; tgt.copy(ctr); tgt.y = 0; place(); draw(); }
+    if (a === 'top') { th = 0; ph = .05; rad = fR * 1.4; tgt.copy(fc); tgt.y = 0; place(); draw(); }
     if (a === 'reset') reset();
   });
   const onKey = e => { if (e.key === 'Escape') close(); };

@@ -145,7 +145,7 @@ export function open3D(D) {
     const a = f.rot * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), rotY = -a;
     const P = (lx, lz) => [f.c[0] + lx * ca - lz * sa, f.c[1] + lx * sa + lz * ca];   // lokalnie: x = szerokość, z = głębokość (tył = -d/2)
     const B = (lx, y, lz, sx, sy, sz, mat) => { const p = P(lx, lz); return boxAt(p[0], y, p[1], sx, sy, sz, rotY, mat); };
-    const w = f.w, d = f.d, h = Math.min(H, HT[f.t] || .8);
+    const w = f.w, d = f.d, h = Math.min(H, f.k === 'malm4' ? 1.0 : (HT[f.t] || .8));
     // krzesło w miejscu (lx, lz) mebla, obrócone o a stopni (oparcie od strony stołu na zewnątrz), jak na planie 2D
     const chairAt = (lx, lz, ad) => { const ar = ad * Math.PI / 180, cr = rotY - ar, p = P(lx, lz), bk = P(lx + .2 * Math.sin(ar), lz - .2 * Math.cos(ar));
       boxAt(p[0], .45, p[1], .42, .05, .42, cr); boxAt(p[0], .21, p[1], .36, .42, .36, cr); boxAt(bk[0], .72, bk[1], .42, .5, .04, cr); };
@@ -215,9 +215,32 @@ export function open3D(D) {
           let x = -w / 2 + w * c / cols + t + .01; const e = -w / 2 + w * (c + 1) / cols - t - .01, y = i * h / nb + t, lim = h / nb - t - .02;
           while (x < e - .03) { const ww = Math.min(bw[k % 10], e - x), hh = Math.min(bh[k % 10], lim); B(x + ww / 2, y + hh / 2, .01, ww - .003, hh, d * .72, mBook); x += ww; k++; if (k % 8 === 0) x += .09; } }
         break; }
-      case 'pax': { B(0, h / 2, 0, w, h, d); const n = w > .76 ? 2 : 1; for (let i = 1; i < n; i++) seamV(0, .01, h - .01);
-        for (let i = 0; i < n; i++) handle(n === 2 ? (i ? .04 : -.04) : w / 2 - .06, 1.05, true); break; }
-      case 'chest': B(0, h / 2, 0, w, h, d); drawers(.08, h - .03, w > 1 ? 4 : 3, w > 1 ? 2 : 1); break;
+      case 'pax': { // korpus + drzwi BERGSBO: ramka (listwy) wokół płaskiego panelu, uchwyty przy styku drzwi
+        B(0, h / 2, -.01, w, h, d - .02); const n = w > .76 ? 2 : 1, dw = w / n, m = .075, sw = .045;
+        for (let i = 0; i < n; i++) { const cx = -w / 2 + dw * (i + .5), y0 = .03, y1 = h - .02, dh = y1 - y0;
+          B(cx, (y0 + y1) / 2, d / 2 - .01, dw - .004, dh, .02, mFurn);   // drzwi
+          const z = d / 2 + .006, iw = dw - 2 * m, ih = dh - 2 * m;
+          B(cx, y1 - m, z, iw + sw, sw, .012); B(cx, y0 + m, z, iw + sw, sw, .012); B(cx - iw / 2, (y0 + y1) / 2, z, sw, ih + sw, .012); B(cx + iw / 2, (y0 + y1) / 2, z, sw, ih + sw, .012);
+          const hx = n === 2 ? (i ? cx - dw / 2 + .035 : cx + dw / 2 - .035) : cx + dw / 2 - .035; B(hx, 1.05, d / 2 + .02, .015, .14, .02, mSeam); }
+        break; }
+      case 'chest': {
+        // fronty szuflad wystające z korpusu; (x0, x1, y0, y1) w układzie mebla
+        const front = (x0, x1, y0, y1) => B((x0 + x1) / 2, (y0 + y1) / 2, d / 2 + .006, x1 - x0 - .006, y1 - y0 - .006, .012);
+        const knob = (lx, y) => { const q = P(lx, d / 2 + .022), m = cylAt(q[0], y, q[1], .015, .026, mSeam); m.rotation.order = 'YXZ'; m.rotation.y = rotY; m.rotation.x = Math.PI / 2; };   // okrągła gałka
+        if (f.k === 'hemnes8') {   // HEMNES 8 szuflad: wystający blat, nóżki, 4 małe szuflady u góry + 2 rzędy po 2 duże, gałki
+          const top = h - .03, yb = .1, fr = .035;
+          B(0, top + .015, 0, w + .03, .03, d + .02); B(0, (yb + top) / 2, -.01, w, top - yb, d - .02);
+          for (const sx of [-1, 1]) for (const sz of [-1, 1]) B(sx * (w / 2 - .03), yb / 2, sz * (d / 2 - .03), .045, yb, .045);
+          B(0, yb + .02, d / 2 - .005, w - 2 * fr, .04, .01);   // listwa dolna
+          const x0 = -w / 2 + fr, x1 = w / 2 - fr, ya = yb + .05, yt = top - .02, rh = (yt - ya), r1 = ya + rh * .36, r2 = ya + rh * .72;
+          for (const [a, b] of [[ya, r1], [r1, r2]]) for (let c = 0; c < 2; c++) { const xa = x0 + (x1 - x0) * c / 2, xb = x0 + (x1 - x0) * (c + 1) / 2; front(xa, xb, a, b); knob((xa + xb) / 2, (a + b) / 2); }
+          for (let c = 0; c < 4; c++) { const xa = x0 + (x1 - x0) * c / 4, xb = x0 + (x1 - x0) * (c + 1) / 4; front(xa, xb, r2, yt); knob((xa + xb) / 2, (r2 + yt) / 2); }
+          break; }
+        if (f.k === 'malm4') {   // MALM 4 szuflady: gładkie fronty bez uchwytów, wyżłobienie do chwytania u góry każdej
+          B(0, h / 2, -.01, w, h, d - .02); const y0 = .04, y1 = h - .02, n = 4;
+          for (let i = 0; i < n; i++) { const a = y0 + (y1 - y0) * i / n, b = y0 + (y1 - y0) * (i + 1) / n; front(-w / 2 + .01, w / 2 - .01, a, b); B(0, b - .022, d / 2 + .0125, w - .06, .012, .002, mDark); }
+          break; }
+        B(0, h / 2, 0, w, h, d); drawers(.08, h - .03, w > 1 ? 4 : 3, w > 1 ? 2 : 1); break; }
       case 'night': B(0, h / 2, 0, w, h, d); drawers(.25, h - .03, 1); break;
       case 'rtv': B(0, h / 2, 0, w, h, d); drawers(.06, h - .03, 1, Math.max(2, Math.round(w / .6))); break;
       case 'cab': case 'sink': case 'cabcor': case 'hob': {

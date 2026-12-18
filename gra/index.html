@@ -519,23 +519,19 @@ const SND = {ctx: null, on: LS('gra.snd') !== false, lastHit: 0,
     this.o1.start(); this.o2.start();
     // szum (pisk opon, uderzenia)
     const nb = x.createBuffer(1, x.sampleRate, x.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.nb = nb;
-    // pisk opon: ton z piłą ok. 650 Hz, którego wysokość „pływa” losowo (wolny szum zamiast regularnego LFO = brak syreny),
-    // przepuszczony przez rezonanse gumy + szum tarcia w kilku wąskich pasmach
+    // pisk opon „guma” (wariant B): szum przez wąskie rezonanse ok. 1050 Hz i harmoniczne, środek każdego lekko i losowo pływa
     this.sg = x.createGain(); this.sg.gain.value = 0; this.sg.connect(this.master);
-    this.sq = x.createOscillator(); this.sq.type = 'sawtooth'; this.sq.frequency.value = 650;
-    const slow = x.createBufferSource(); slow.buffer = nb; slow.loop = true; slow.playbackRate.value = .02;   // bardzo wolny szum → nieregularne wahania
-    const slowF = x.createBiquadFilter(); slowF.type = 'lowpass'; slowF.frequency.value = 25; const slowG = x.createGain(); slowG.gain.value = 260;
-    slow.connect(slowF); slowF.connect(slowG); slowG.connect(this.sq.frequency); slow.start();
-    const sqMix = x.createGain(); sqMix.gain.value = .55; let last = sqMix;
-    for (const [f, q, gdb] of [[1150, 3, 9], [2300, 5, 6]]) { const pk = x.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = f; pk.Q.value = q; pk.gain.value = gdb; last.connect(pk); last = pk; }
-    const lp = x.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200; this.sq.connect(sqMix); last.connect(lp); lp.connect(this.sg); this.sq.start();
-    for (const [f, q, g] of [[900, 9, .45], [1700, 12, .35], [2600, 10, .2]]) { const ns = x.createBufferSource(); ns.buffer = nb; ns.loop = true; ns.playbackRate.value = .9 + Math.random() * .2;
-      const bp = x.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q; const ng = x.createGain(); ng.gain.value = g; ns.connect(bp); bp.connect(ng); ng.connect(this.sg); ns.start(); }
+    for (const [h, gv] of [[1, 1], [2, .55], [3, .3]]) {
+      const n = x.createBufferSource(); n.buffer = nb; n.loop = true;
+      const b = x.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = 1050 * h; b.Q.value = 30; const g = x.createGain(); g.gain.value = gv * 2.2;
+      n.connect(b); b.connect(g); g.connect(this.sg); n.start();
+      const sl = x.createBufferSource(); sl.buffer = nb; sl.loop = true; sl.playbackRate.value = .015; const f = x.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 12;
+      const d = x.createGain(); d.gain.value = 70 * h; sl.connect(f); f.connect(d); d.connect(b.frequency); sl.start(); }
   },
   engine(v, thr, active) { if (!this.ctx) return; const t = this.ctx.currentTime, f = 48 + 175 * v + 25 * thr * (1 - v);   // niższy ton
     this.o1.frequency.setTargetAtTime(f, t, .06); this.o2.frequency.setTargetAtTime(f * .5, t, .06); this.ef.frequency.setTargetAtTime(380 + 1200 * v + 350 * thr, t, .08);
     this.eg.gain.setTargetAtTime(active ? .055 + .02 * v + .06 * thr * (1 - .5 * v) : 0, t, .08); },   // na wysokich obrotach ciszej
-  skid(k) { if (!this.ctx) return; const t = this.ctx.currentTime; this.sg.gain.setTargetAtTime(k * .16, t, k ? .04 : .1); this.sq.frequency.setTargetAtTime(560 + 200 * k, t, .15); },
+  skid(k) { if (!this.ctx) return; const t = this.ctx.currentTime; this.sg.gain.setTargetAtTime(k * .37, t, k ? .04 : .1); },   // ok. 50% głośności poprzedniego pisku
   beep(f, dur, vol = .4) { if (!this.ctx) return; const x = this.ctx, t = x.currentTime + .02, o = x.createOscillator(), g = x.createGain(); o.type = 'square'; o.frequency.value = f;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * .25, t + .01); g.gain.setValueAtTime(vol * .25, t + dur - .04); g.gain.linearRampToValueAtTime(0, t + dur); o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + .02); },
   hit(k) { if (!this.ctx) return; const x = this.ctx, t = x.currentTime;

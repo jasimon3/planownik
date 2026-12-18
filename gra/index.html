@@ -266,7 +266,7 @@ function buildCollision() {
 // ======================================================================
 // Autko: prosta fizyka zręcznościowa z poślizgiem i driftem
 // ======================================================================
-const CAR0 = {VMAX: 1.3, ACC: 2.0, BRK: 3.2, REV: .9, VREV: .45, STEER: 3.0, GRIP: 25, DRIFT_SLIP: .7, DRIFT_AT: .6, R: .023, L: .02};
+const CAR0 = {VMAX: 1.56, ACC: 2.0, BRK: 3.2, REV: .9, VREV: .45, STEER: 3.0, GRIP: 25, DRIFT_SLIP: .875, DRIFT_AT: .6, R: .023, L: .02};
 const CAR = {...CAR0};
 // ustawienia jazdy (suwaki w menu): mnożniki 0,5–1,5 i auto-drift
 const TUNE0 = {v: 1, acc: 1, st: 1, dr: 1, auto: true};
@@ -665,16 +665,16 @@ function frame(now) {
 }
 
 window.__gra = {SEGS, RECTS, TRACKS, get car() { return car; }, get race() { return race; }, get carMesh() { return carMesh; }, get cam() { return cam; }, setCam: m => camMode = m, keys};   // podgląd do testów
-fixCols(); TUNE = {...TUNE0, ...(LS('gra.tune') || {})}; applyTune();
-const TROWS = [['v', 'Prędkość maks.'], ['acc', 'Przyspieszanie i hamowanie'], ['st', 'Skręt'], ['dr', 'Siła driftu (kąt i ciasność)']];
+fixCols(); TUNE = {...TUNE0, ...(LS('gra.tune2') || {})};   // gra.tune2: domyślne od 18.12 (prędkość 120%, drift 125% wcześniejszych) applyTune();
+const TROWS = [['v', 'Prędkość maks.'], ['acc', 'Przyspieszanie i hamowanie'], ['st', 'Skręt'], ['dr', 'Siła driftu (kąt poślizgu)']];
 function renderTune() {
   $('#tunRows').innerHTML = TROWS.map(([k, n]) => `<h3 style="display:flex;justify-content:space-between">${n}<span id="tv_${k}">${Math.round(TUNE[k] * 100)}%</span></h3><input type="range" min="50" max="150" step="5" value="${Math.round(TUNE[k] * 100)}" data-k="${k}" style="width:100%">`).join('');
-  $('#tunRows').querySelectorAll('input').forEach(i => i.oninput = () => { TUNE[i.dataset.k] = +i.value / 100; $('#tv_' + i.dataset.k).textContent = i.value + '%'; applyTune(); LS('gra.tune', TUNE); });
+  $('#tunRows').querySelectorAll('input').forEach(i => i.oninput = () => { TUNE[i.dataset.k] = +i.value / 100; $('#tv_' + i.dataset.k).textContent = i.value + '%'; applyTune(); LS('gra.tune2', TUNE); });
   $('#tAuto').checked = TUNE.auto;
 }
-$('#tAuto').onchange = () => { TUNE.auto = $('#tAuto').checked; LS('gra.tune', TUNE); };
+$('#tAuto').onchange = () => { TUNE.auto = $('#tAuto').checked; LS('gra.tune2', TUNE); };
 $('#bTun').onclick = () => { renderTune(); $('#tun').hidden = false; };
-$('#tDef').onclick = () => { TUNE = {...TUNE0}; applyTune(); LS('gra.tune', TUNE); renderTune(); };
+$('#tDef').onclick = () => { TUNE = {...TUNE0}; applyTune(); LS('gra.tune2', TUNE); renderTune(); };
 $('#tOk').onclick = () => { $('#tun').hidden = true; };
 (async () => {
   if (!D) { $('#lstat').innerHTML = 'Brak planu mieszkania na tym urządzeniu. Otwórz grę z Planownika: <b>Plik → Wyścig RC</b>.'; return; }

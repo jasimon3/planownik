@@ -48,7 +48,7 @@ Zrobione (18.12.2026): 2 tory, 2 okrążenia, bramki na prawym pasie (tam i z po
 Do zrobienia:
 - Kamera nisko (ok. 15 cm, tuż nad autkiem) jako trzeci widok
 - POPRAWIĆ: wpisane imię nie pojawia się na liście wyboru imion (sprawdzić zapis gra.names przy Start, odczyt po pobraniu rekordów z serwera i pamięć pliku otwieranego z Pobranych na Androidzie)
-- Ocenić na telefonie nowy model jazdy (drift po szerokim łuku, kontra kół, ślady opon) i ustawić domyślne wartości suwaków „Jazda…”
+- Po testach usunąć z menu panel „Jazda…” (suwaki); domyślne od 18.12.2026: dawne 120% prędkości i 125% driftu = nowe 100%
 - Krzesła na cienkich nóżkach (3D i kolizje) – tor może przebiegać między nogami krzeseł i za krzesłem biurowym (sypialnia, drugi pokój)
 
 ## Pomysły do rozważenia

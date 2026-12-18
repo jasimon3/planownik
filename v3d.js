@@ -253,12 +253,32 @@ export function buildScene(D) {
       case 'night': B(0, h / 2, 0, w, h, d); drawers(.25, h - .03, 1); break;
       case 'rtv': B(0, h / 2, 0, w, h, d); drawers(.06, h - .03, 1, Math.max(2, Math.round(w / .6))); break;
       case 'cab': case 'sink': case 'cabcor': case 'hob': {
+        // fronty szafki METOD: układ (fr) i styl (fs) – tylko wygląd z zewnątrz
+        const cabFronts = (fr, fs) => {
+          const g = .004, xL = -w / 2 + g, xR = w / 2 - g, y0 = .1, y1 = h - g, Z = d / 2 + .009;
+          const face = (xa, xb, ya, yb) => { const fw = xb - xa - g, fh = yb - ya - g, cx = (xa + xb) / 2, cy = (ya + yb) / 2;
+            B(cx, cy, Z, fw, fh, .018);
+            if (fs === 1 && fw > .12 && fh > .1) { const r = Math.min(.055, fw * .18, fh * .25);   // ramka (styl klasyczny)
+              B(cx, yb - g / 2 - r / 2, Z + .011, fw, r, .006); B(cx, ya + g / 2 + r / 2, Z + .011, fw, r, .006);
+              B(xa + g / 2 + r / 2, cy, Z + .011, r, fh - 2 * r, .006); B(xb - g / 2 - r / 2, cy, Z + .011, r, fh - 2 * r, .006); }
+            if (fs === 2) { const n = Math.max(2, Math.round(fw / .07)); for (let i = 1; i < n; i++) B(xa + g / 2 + fw * i / n, cy, Z + .009, .004, fh - .01, .002, mSeam); } };   // pionowe frezy
+          const drawer = (ya, yb) => { face(xL, xR, ya, yb); B(0, yb - Math.min(.05, (yb - ya) / 3), Z + .02, Math.min(.32, w * .5), .012, .016, mDark); };
+          const doors = (ya, yb) => { if (w > .45) { face(xL, 0, ya, yb); face(0, xR, ya, yb); for (const sx of [-1, 1]) B(sx * .035, yb - .11, Z + .02, .012, .14, .016, mDark); }
+            else { face(xL, xR, ya, yb); B(xR - .04, yb - .11, Z + .02, .012, .14, .016, mDark); } };
+          const H0 = y1 - y0, small = .17;
+          if (fr === 1) doors(y0, y1);                                                          // same drzwi
+          else if (fr === 2) { const m = y0 + H0 / 2; drawer(y0, m); drawer(m, y1); }           // 2 duże szuflady
+          else if (fr === 3) { const a = y1 - small, m = y0 + (a - y0) / 2; drawer(a, y1); drawer(m, a); drawer(y0, m); }   // mała + 2 duże
+          else if (fr === 4) { const a = y1 - small, b = a - small, m = y0 + (b - y0) / 2; drawer(a, y1); drawer(b, a); drawer(m, b); drawer(y0, m); }   // 2 małe + 2 duże
+          else { drawer(y1 - small, y1); doors(y0, y1 - small); }                               // szuflada + drzwi (domyślnie)
+        };
         B(0, h / 2, 0, w, h, d); const top = h + .03; B(0, h + .015, 0, w, .03, d + .01, mSoft);
         if (f.t === 'hob') {   // płyta z 4 palnikami + piekarnik z szybą i uchwytem
           B(0, top + .003, 0, w - .06, .006, d - .08, mDark);
           for (const [bx, bz, r] of [[-w / 4, -d / 4, .09], [w / 4, -d / 4, .07], [-w / 4, d / 4, .07], [w / 4, d / 4, .09]]) { const q = P(bx, bz); cylAt(q[0], top + .008, q[1], r, .006, mSeam); }
           B(0, .52, FZ, w - .08, .38, .006, mDark); handle(0, .76, false); seamH(-w / 2 + .01, w / 2 - .01, .8); seamH(-w / 2 + .01, w / 2 - .01, .2); break;
         }
+        if (f.t === 'cab') { cabFronts(f.fr | 0, f.fs | 0); break; }
         seamH(-w / 2 + .01, w / 2 - .01, h - .17); handle(0, h - .1, false); if (w > .45 && f.t !== 'cabcor') seamV(0, .1, h - .19);
         if (f.t === 'sink') { const n = f.nb === 2 ? 2 : 1, iw = (w - .16 - (n - 1) * .04) / n;
           for (let i = 0; i < n; i++) bowl(-w / 2 + .08 + iw / 2 + i * (iw + .04), .04, iw, d - .2, top); tap(0, -d / 2 + .06, top); }

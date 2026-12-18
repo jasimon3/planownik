@@ -222,7 +222,7 @@ const CAT=[
  {g:'Łazienka',k:'bath',n:'Wanna 170×75',w:1.7,d:.75,t:'bath'},
  {g:'Łazienka',k:'bathc',n:'Wanna narożna 140×140',w:1.4,d:1.4,t:'bathc'},
  {g:'Kuchnia',k:'cart',n:'Wózek kuchenny 67×37 (3 szuflady + półki)',w:.67,d:.37,t:'cart'},
- {g:'AGD',k:'wm',n:'Pralka wolnostojąca',w:.6,d:.6,t:'wm'},
+ {g:'AGD',k:'wm',n:'Pralkosuszarka wolnostojąca',w:.6,d:.6,t:'wm'},
  {g:'AGD',k:'dwf',n:'Zmywarka wolnostojąca 60',w:.6,d:.6,t:'dwf'},
  {g:'AGD',k:'dwf45',n:'Zmywarka wolnostojąca 45',w:.45,d:.6,t:'dwf'},
  {g:'AGD',k:'fridge',n:'Lodówka',w:.6,d:.65,t:'fridge'},

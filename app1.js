@@ -394,7 +394,7 @@ function chairBad(r,f,cx,cy,ad,sz){const a=(f.rot||0)*Math.PI/180,c=Math.cos(a),
   if(pts.some(q=>!inside(q)))return true;const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]),X0=Math.min(...xs),X1=Math.max(...xs),Y0=Math.min(...ys),Y1=Math.max(...ys);
   return(r.furn||[]).some(o=>{if(o===f||isTV(o))return false;const q=fuBox(o);return q.x0<X1&&q.x1>X0&&q.y0<Y1&&q.y1>Y0})}
 // kolumna prysznicowa: ściana kabiny (B = tył, L = lewa, R = prawa); domyślnie krótsza ściana
-const COLW={B:'tył',L:'lewa',R:'prawa'},PAXIN=['półki','drążek + szuflady','2 drążki + kosz','półki + szuflady'];
+const CABFR=['szuflada + drzwi','drzwi','2 szuflady','3 szuflady','4 szuflady'],CABFS=['gładkie','z ramką','frezowane'],COLW={B:'tył',L:'lewa',R:'prawa'},PAXIN=['półki','drążek + szuflady','2 drążki + kosz','półki + szuflady'];
 function colWall(f){const t=catOf(f).t;if(t==='showerq')return f.cw==='R'?'R':'B';return f.cw||(f.w>f.d+1e-6?'L':'B')}
 function colPos(t,w,d,cw){if(t==='showerq')return cw==='R'?[w/2-.06,-d/2+.3,-1,0]:[w/2-.3,-d/2+.06,0,1];
   return cw==='L'?[-w/2+.06,0,1,0]:cw==='R'?[w/2-.06,0,-1,0]:[0,-d/2+.06,0,1]}
@@ -416,7 +416,7 @@ function clampFu(r,f){const g=geo(r),xs=g.pts.map(p=>p[0]),ys=g.pts.map(p=>p[1])
 function futb(){const t=$('#futb'),h=selFu&&findFu(selFu);t.hidden=!h||view!=='proj';if(t.hidden)return;
   $('#futbN').textContent=fuName(h.f);$('#futbDel').hidden=mode!=='room';
   for(const[id,k]of[['#futbW','w'],['#futbD','d']]){const i=$(id);if(document.activeElement!==i)i.value=Math.round(h.f[k]*100)}
-  const ct=catOf(h.f).t,crn=ct==='cabcor'||ct==='cabc88',shw=ct==='shower'||ct==='showerq',pax=ct==='pax',nbOk=ct==='sink'||ct==='vanity'||crn||shw||pax;$('#futbNb').hidden=!nbOk;if(nbOk)$('#futbIn').hidden=!pax;if(pax)$('#futbIn').textContent='Wnętrze: '+PAXIN[h.f.inr|0];$('#futbNb').textContent=pax?'Drzwi: '+(h.f.doors?(Math.abs(h.f.w-.75)<.03?'gładkie 25+50':'BERGSBO'):'brak'):shw?'Kolumna: '+COLW[colWall(h.f)]:crn?'Zlew: '+(h.f.cs?'tak':'nie'):(ct==='sink'?'Komory: ':'Umywalki: ')+(h.f.nb===2?2:1);
+  const ct=catOf(h.f).t,crn=ct==='cabcor'||ct==='cabc88',shw=ct==='shower'||ct==='showerq',pax=ct==='pax',nbOk=ct==='sink'||ct==='vanity'||crn||shw||pax;$('#futbNb').hidden=!nbOk;{const cb=ct==='cab';$('#futbFr').hidden=$('#futbFs').hidden=!cb;if(cb){$('#futbFr').textContent='Fronty: '+CABFR[h.f.fr|0];$('#futbFs').textContent='Styl: '+CABFS[h.f.fs|0]}}if(nbOk)$('#futbIn').hidden=!pax;if(pax)$('#futbIn').textContent='Wnętrze: '+PAXIN[h.f.inr|0];$('#futbNb').textContent=pax?'Drzwi: '+(h.f.doors?(Math.abs(h.f.w-.75)<.03?'gładkie 25+50':'BERGSBO'):'brak'):shw?'Kolumna: '+COLW[colWall(h.f)]:crn?'Zlew: '+(h.f.cs?'tak':'nie'):(ct==='sink'?'Komory: ':'Umywalki: ')+(h.f.nb===2?2:1);
   $('#futbLw').hidden=ct!=='custom';if(ct==='custom'&&document.activeElement!==$('#futbL'))$('#futbL').value=h.f.lab||'';
   const sl=catOf(h.f).t==='sofaL';$('#futbSide').hidden=!sl&&!crn;if(sl)$('#futbSide').textContent='Szezlong: '+(h.f.side==='L'?'L':'P');if(crn)$('#futbSide').textContent='Narożnik: '+(h.f.side==='R'?'P':'L')}
 // zmiana głębokości nie odsuwa mebla od ściany (tył zostaje na miejscu)

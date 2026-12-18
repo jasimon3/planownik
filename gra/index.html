@@ -139,20 +139,30 @@ const TRACKS_ALL = [
     start: [3.0, 1.0, 0.5], gates: [[4.9, 2.85], [4.93, 3.42], [4.85, 4.7], [4.17, 6.05], [2.6, 5.25], [0.6, 4.6], [2.6, 5.25], [4.17, 6.05], [4.45, 6.8],
       [3.6, 6.98], [3.0, 6.98], [1.4, 7.55], [3.0, 6.98], [5.0, 6.95], [4.85, 4.7], [4.93, 3.42], [3.0, 1.0]],
     // w projekcie kuchnia nie ma drzwi: gra dodaje przejście z przedpokoju
-    extraDoors: [{room: 'Kuchnia', a: [3, 6.59], b: [3, 8.82], s0: .04, s1: .74}],
-    flipDoors: [{room: 'Przedpokój', s0: 1.1}]},   // drzwi łazienki w grze otwierają się do łazienki
+    // przejście do kuchni (w projekcie nie ma drzwi): otwór między punktami, skrzydło otwarte do kuchni przy dalszej ościeżnicy
+    extraDoors: [{p0: [3, 6.63], p1: [3, 7.33], hinge: 1}],
+    // drzwi łazienki: skrzydło po stronie dalszej od trasy (do łazienki), żeby nie zasłaniało przedpokoju
+    doorAway: [{at: [4.05, 7.37], away: [4.05, 6.95]}]},
 ];
 const TRACKS = TRACKS_ALL.filter(t => HOME && t.proj === HOME.id);
 const LAPS = 2;
-if (D) for (const t of TRACKS) for (const x of t.flipDoors || []) { const r = D.rooms.find(r => r.name === x.room);
-  if (r) for (const e of r.edges) for (const o of e.ops) if (o.t === 'door' && Math.abs(o.s0 - x.s0) < .02 && !o._flip) { o.out = !o.out; o._flip = 1; } }
-// dodatkowe przejścia (np. kuchnia bez drzwi w projekcie) – dopisane do planu tylko w grze, jeśli projekt ich jeszcze nie ma
-if (D) for (const t of TRACKS) for (const x of t.extraDoors || []) {
-  const r = D.rooms.find(r => r.name === x.room), e = r && r.edges.find(e => Math.hypot(e.a[0] - x.a[0], e.a[1] - x.a[1]) < .02 && Math.hypot(e.b[0] - x.b[0], e.b[1] - x.b[1]) < .02);
-  if (!e || e.ops.some(o => o.t !== 'win' && o.s1 > x.s0 && o.s0 < x.s1)) continue;
-  e.ops.push({s0: x.s0, s1: x.s1, t: 'door', sk: 1, hs: 'L', hg: 'R', out: false, nd: .2, ht: 2, sl: 0});
-  const L = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]), u = [(e.b[0] - e.a[0]) / L, (e.b[1] - e.a[1]) / L];
-  D.ops.push({p0: [e.a[0] + u[0] * x.s0, e.a[1] + u[1] * x.s0], p1: [e.a[0] + u[0] * x.s1, e.a[1] + u[1] * x.s1], lo: 0, hi: 2});
+// poprawki planu tylko w grze – szukane geometrycznie (kierunek ścian i kolejność pokoi w projekcie mogą być różne na różnych urządzeniach)
+function edgeFrame(e) { const L = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]); return {L, ux: (e.b[0] - e.a[0]) / L, uy: (e.b[1] - e.a[1]) / L}; }
+function onEdge(e, p) { const f = edgeFrame(e), dx = p[0] - e.a[0], dy = p[1] - e.a[1], s = dx * f.ux + dy * f.uy, d = Math.abs(-dx * f.uy + dy * f.ux); return d < .03 && s > -.03 && s < f.L + .03 ? s : null; }
+function leafCenter(e, o, out) { const f = edgeFrame(e), F = .05, lw = o.s1 - o.s0 - 2 * F, hs = o.hg === 'R' ? o.s1 - F : o.s0 + F, k = (out ? D.t : 0) + (out ? 1 : -1) * lw / 2;
+  return [e.a[0] + f.ux * hs + e.n[0] * k, e.a[1] + f.uy * hs + e.n[1] * k]; }
+if (D) for (const t of TRACKS) {
+  for (const x of t.extraDoors || []) for (const r of D.rooms) { if (r.out) continue;
+    for (const e of r.edges) { const a = onEdge(e, x.p0), b = onEdge(e, x.p1); if (a == null || b == null) continue;
+      const s0 = Math.min(a, b), s1 = Math.max(a, b);
+      if (e.ops.some(o => o.t !== 'win' && o.s1 > s0 && o.s0 < s1)) continue;   // projekt ma już tu drzwi
+      const mx = (x.p0[0] + x.p1[0]) / 2, my = (x.p0[1] + x.p1[1]) / 2; if (D.ops.some(q => q.lo < .01 && Math.hypot((q.p0[0] + q.p1[0]) / 2 - mx, (q.p0[1] + q.p1[1]) / 2 - my) < .25)) continue;
+      e.ops.push({s0, s1, t: 'door', sk: 1, hs: 'L', hg: (x.hinge ? b > a : a > b) ? 'R' : 'L', out: false, nd: .2, ht: 2, sl: 0});
+      D.ops.push({p0: x.p0, p1: x.p1, lo: 0, hi: 2}); } }
+  for (const x of t.doorAway || []) for (const r of D.rooms) for (const e of r.edges) for (const o of e.ops) { if (o.t !== 'door') continue;
+    const f = edgeFrame(e), m = (o.s0 + o.s1) / 2; if (Math.hypot(e.a[0] + f.ux * m - x.at[0], e.a[1] + f.uy * m - x.at[1]) > .15) continue;
+    const dist = out => { const c = leafCenter(e, o, out); return Math.hypot(c[0] - x.away[0], c[1] - x.away[1]); };
+    o.out = dist(true) > dist(false); }
 }
 const LANE = .15, GATE_HW = .15;   // pas ruchu: bramki przesunięte w prawo od osi trasy (tam i z powrotem osobno); pół szerokości bramki [m]
 // geometria bramek: punkty toru to oś trasy; bramka = linia w poprzek kierunku jazdy, na prawym pasie (na nawrotach na osi)

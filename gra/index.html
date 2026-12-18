@@ -519,13 +519,20 @@ const SND = {ctx: null, on: LS('gra.snd') !== false, lastHit: 0,
     this.o1.start(); this.o2.start();
     // szum (pisk opon, uderzenia)
     const nb = x.createBuffer(1, x.sampleRate, x.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.nb = nb;
-    const ns = x.createBufferSource(); ns.buffer = nb; ns.loop = true; this.sf = x.createBiquadFilter(); this.sf.type = 'bandpass'; this.sf.frequency.value = 2600; this.sf.Q.value = 6;
-    this.sg = x.createGain(); this.sg.gain.value = 0; ns.connect(this.sf); this.sf.connect(this.sg); this.sg.connect(this.master); ns.start();
+    // pisk opon: ton ok. 1 kHz z szybkim, nieregularnym drżeniem (dwa LFO) + odrobina wąskiego szumu – zamiast samego „szszsz”
+    this.sg = x.createGain(); this.sg.gain.value = 0; this.sg.connect(this.master);
+    this.sq = x.createOscillator(); this.sq.type = 'triangle'; this.sq.frequency.value = 1000;
+    const sqf = x.createBiquadFilter(); sqf.type = 'peaking'; sqf.frequency.value = 1400; sqf.gain.value = 6; this.sq.connect(sqf); sqf.connect(this.sg);
+    for (const [hz, depth] of [[31, 55], [7.3, 35], [53, 20]]) { const l = x.createOscillator(), lg = x.createGain(); l.frequency.value = hz; lg.gain.value = depth; l.connect(lg); lg.connect(this.sq.frequency); l.start(); }
+    const am = x.createOscillator(), amg = x.createGain(), sqa = x.createGain(); am.frequency.value = 43; amg.gain.value = .35; sqa.gain.value = .65; am.connect(amg); amg.connect(sqa.gain); sqf.disconnect(); sqf.connect(sqa); sqa.connect(this.sg); am.start();
+    this.sq.start();
+    const ns = x.createBufferSource(); ns.buffer = nb; ns.loop = true; this.sf = x.createBiquadFilter(); this.sf.type = 'bandpass'; this.sf.frequency.value = 1900; this.sf.Q.value = 18;
+    const nsg = x.createGain(); nsg.gain.value = .5; ns.connect(this.sf); this.sf.connect(nsg); nsg.connect(this.sg); ns.start();
   },
-  engine(v, thr, active) { if (!this.ctx) return; const t = this.ctx.currentTime, f = 70 + 330 * v + 40 * thr * (1 - v);
-    this.o1.frequency.setTargetAtTime(f, t, .06); this.o2.frequency.setTargetAtTime(f * .5, t, .06); this.ef.frequency.setTargetAtTime(500 + 2200 * v + 600 * thr, t, .08);
-    this.eg.gain.setTargetAtTime(active ? .05 + .05 * v + .07 * thr : 0, t, .08); },
-  skid(k) { if (!this.ctx) return; const t = this.ctx.currentTime; this.sg.gain.setTargetAtTime(k * .22, t, k ? .03 : .08); this.sf.frequency.setTargetAtTime(2300 + 900 * k + 300 * Math.sin(t * 23), t, .02); },
+  engine(v, thr, active) { if (!this.ctx) return; const t = this.ctx.currentTime, f = 48 + 175 * v + 25 * thr * (1 - v);   // niższy ton
+    this.o1.frequency.setTargetAtTime(f, t, .06); this.o2.frequency.setTargetAtTime(f * .5, t, .06); this.ef.frequency.setTargetAtTime(380 + 1200 * v + 350 * thr, t, .08);
+    this.eg.gain.setTargetAtTime(active ? .055 + .02 * v + .06 * thr * (1 - .5 * v) : 0, t, .08); },   // na wysokich obrotach ciszej
+  skid(k) { if (!this.ctx) return; const t = this.ctx.currentTime; this.sg.gain.setTargetAtTime(k * .16, t, k ? .04 : .1); this.sq.frequency.setTargetAtTime(900 + 300 * k, t, .1); },
   beep(f, dur, vol = .4) { if (!this.ctx) return; const x = this.ctx, t = x.currentTime, o = x.createOscillator(), g = x.createGain(); o.type = 'square'; o.frequency.value = f;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * .25, t + .01); g.gain.setValueAtTime(vol * .25, t + dur - .04); g.gain.linearRampToValueAtTime(0, t + dur); o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + .02); },
   hit(k) { if (!this.ctx) return; const x = this.ctx, t = x.currentTime;

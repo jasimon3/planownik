@@ -3,7 +3,7 @@
 const THREE = globalThis.__THREE;
 
 // typowe wysokości mebli [m]
-const HT = {pax:2.36, bed:.45, sofa:.42, sofaL:.42, arm:.42, cab:.88, sink:.88, cabcor:.88, cabc88:.88, hob:.88, top:.88, fridge:1.85, dw:.88, dwf:.85, wm:.85, wmb:.88,
+const HT = {pax:2.36, bed:.45, sofa:.42, sofaL:.42, arm:.42, cab:.88, sink:.88, cabcor:.88, cabc88:.88, hob:.88, top:.88, fridge:1.85, dw:.88, dwf:.85, wm:.9, wmb:.88,
   chest:.96, cart:.84, night:.55, rtv:.5, shelf:1.8, desk:.75, dsq:.75, dround:.75, tsq:.45, tround:.45, chair:.9, tv:.72, wc:.4, bidet:.4,
   basin:.85, vanity:.85, shower:2.0, showerq:2.0, bath:.56, bathc:.56, col:9, shaft:9, wallp:9, custom:.9};
 
@@ -292,6 +292,21 @@ export function buildScene(D) {
       case 'top': B(0, .885, 0, w, .03, d, mSoft); break;
       case 'dw': case 'wmb': B(0, h / 2, 0, w, h, d); B(0, h + .015, 0, w, .03, d + .01, mSoft); handle(0, h - .1, false); break;
       case 'fridge': B(0, h / 2, 0, w, h, d); seamH(-w / 2 + .01, w / 2 - .01, 1.1); handle(w / 2 - .06, 1.3, true); handle(w / 2 - .06, .9, true); break;
+      case 'wm': {   // pralkosuszarka wolnostojąca (w stylu Haier): okrągłe drzwiczki z szybą, panel sterowania u góry
+        const discZ = (lx, y, lz, r, t, mat) => { const q = P(lx, lz), m = cylAt(q[0], y, q[1], r, t, mat); m.rotation.order = 'YXZ'; m.rotation.y = rotY; m.rotation.x = Math.PI / 2; return m; };
+        const fz = d / 2, pH = .12, pY = h - pH / 2 - .005, dY = (h - pH) / 2 + .02, R0 = Math.min(.21, w * .36);
+        B(0, h / 2, 0, w, h, d);
+        B(0, pY, fz + .003, w - .016, pH - .01, .006, mSoft);                                    // panel sterowania
+        B(-w / 2 + .11, pY, fz + .008, .15, .065, .006, mFurn); B(-w / 2 + .11, pY - .022, fz + .012, .1, .008, .003, mSeam);   // szuflada na proszek z uchwytem
+        B(.02, pY, fz + .008, .15, .05, .004, mDark);                                             // wyświetlacz
+        for (let i = 0; i < 4; i++) B(-.035 + i * .038, pY - .04, fz + .008, .022, .008, .003, mSeam);   // przyciski
+        discZ(w / 2 - .1, pY, fz + .012, .03, .022, mSeam); discZ(w / 2 - .1, pY, fz + .025, .022, .006, mSoft);   // pokrętło programów
+        B(0, h - pH - .004, fz + .002, w - .02, .003, .003, mSeam);                              // szczelina pod panelem
+        discZ(0, dY, fz + .012, R0, .024, mSeam);                                                 // pierścień drzwiczek
+        discZ(0, dY, fz + .022, R0 - .035, .012, mDark);                                          // ciemna szyba
+        discZ(0, dY, fz + .027, R0 - .065, .006, mGlass);                                         // wypukłe szkło (odblask)
+        B(R0 - .01, dY, fz + .03, .016, .08, .012, mSeam);                                        // uchwyt drzwiczek
+        B(-w / 2 + .09, .05, fz + .003, .12, .06, .004, mSoft); break; }                        // klapka filtra
       default: B(0, base + h / 2, 0, w, h, d);
     }
   }

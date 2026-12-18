@@ -42,7 +42,8 @@
   #touch{position:fixed;left:0;right:0;bottom:0;height:42%;z-index:8;display:none}
   .tb{position:absolute;bottom:18px;width:84px;height:84px;border-radius:50%;background:#ffffffb8;border:2px solid #9aa3b0;display:flex;align-items:center;justify-content:center;font:800 26px system-ui;color:#374151}
   .tb.on{background:#007bc0cc;color:#fff;border-color:#007bc0}
-  #tL{left:16px}#tR{left:112px}#tG{right:16px;bottom:112px}#tB{right:16px}#tH{right:112px;width:72px;height:72px;font-size:14px}
+  #tL{left:16px}#tR{left:112px}#tG{right:16px;bottom:112px}#tB{right:16px}
+  #ready{position:fixed;left:50%;top:58%;transform:translate(-50%,-50%);z-index:7;display:none;border:0;border-radius:18px;padding:18px 44px;font:800 28px system-ui,sans-serif;background:#22c55e;color:#fff;box-shadow:0 6px 24px #0006;cursor:pointer}
 </style>
 </head>
 <body>
@@ -52,12 +53,14 @@
   <div class="pill" id="cp">Bramka 0/0</div>
   <div class="pill" id="bst"><small>Rekord</small> –</div>
   <span class="sp"></span>
+  <button class="hbtn" id="bSnd" title="Dźwięk (M)">🔊</button>
   <button class="hbtn" id="bCam" title="Kamera (C)">Kamera</button>
   <button class="hbtn" id="bMenu" title="Menu (Esc)">Menu</button>
 </div>
 <div id="big"></div>
 <div id="labels"></div>
-<div id="touch"><div class="tb" id="tL">◀</div><div class="tb" id="tR">▶</div><div class="tb" id="tG">▲</div><div class="tb" id="tB">▼</div><div class="tb" id="tH">DRIFT</div></div>
+<div id="touch"><div class="tb" id="tL">◀</div><div class="tb" id="tR">▶</div><div class="tb" id="tG">▲</div><div class="tb" id="tB">▼</div></div>
+<button id="ready">Gotowy!</button>
 
 <div class="panel" id="menu">
   <div class="card">
@@ -77,7 +80,7 @@
       <button class="btn" id="bTun">Jazda…</button>
       <button class="btn pri" id="bGo" disabled>Start</button>
     </div>
-    <p class="mut" style="margin:12px 0 0">Klawiatura: ↑/W gaz, ↓/S hamulec i wsteczny, ←→/AD skręt, mocny skręt przy dużej prędkości = drift (spacja lub krótki hamulec w zakręcie też), R = od nowa, C = kamera (za autkiem / nisko / z góry), Esc = menu.
+    <p class="mut" style="margin:12px 0 0">Klawiatura: ↑/W gaz, ↓/S hamulec i wsteczny, ←→/AD skręt, mocny skręt przy dużej prędkości = drift, Enter/spacja = gotowy, R = od nowa, M = dźwięk, C = kamera (za autkiem / nisko / z góry), Esc = menu.
     Przejedź przez wszystkie bramki po kolei. Ścigasz się z duchami najlepszych przejazdów graczy.</p>
   </div>
 </div>
@@ -328,7 +331,7 @@ function pushOut(c, px, py, qx, qy, r) {   // okrąg w (px,py) kontra najbliższ
   let dx = px - qx, dy = py - qy, d = Math.hypot(dx, dy); if (d >= r) return false;
   if (d < 1e-6) { dx = 1; dy = 0; d = 1e-6; }
   const nx = dx / d, ny = dy / d, p = r - d; c.x += nx * p; c.y += ny * p;
-  const vn = c.vx * nx + c.vy * ny; if (vn < 0) { c.vx -= nx * vn * 1.3; c.vy -= ny * vn * 1.3; c.vx *= .85; c.vy *= .85; c.yaw *= .7; }
+  const vn = c.vx * nx + c.vy * ny; if (vn < 0) { c.hit = Math.max(c.hit || 0, -vn); c.vx -= nx * vn * 1.3; c.vy -= ny * vn * 1.3; c.vx *= .85; c.vy *= .85; c.yaw *= .7; }
   return true;
 }
 function collide(c) {   // autko = dwa okręgi (przód i tył); kilka przejść wypychania od ścian i mebli
@@ -341,7 +344,7 @@ function collide(c) {   // autko = dwa okręgi (przód i tył); kilka przejść 
       let cx = Math.max(-q.hw, Math.min(q.hw, lx)), cy = Math.max(-q.hd, Math.min(q.hd, ly)), inside = Math.abs(lx) < q.hw && Math.abs(ly) < q.hd;
       if (inside) { if (q.hw - Math.abs(lx) < q.hd - Math.abs(ly)) cx = Math.sign(lx || 1) * q.hw; else cy = Math.sign(ly || 1) * q.hd; }
       const wx = q.x + cx * q.c - cy * q.s, wy = q.y + cx * q.s + cy * q.c;
-      if (inside) { const ox = (wx - px), oy = (wy - py), d = Math.hypot(ox, oy) || 1e-6; c.x += ox / d * (d + r); c.y += oy / d * (d + r); c.vx *= -.3; c.vy *= -.3; }
+      if (inside) { const ox = (wx - px), oy = (wy - py), d = Math.hypot(ox, oy) || 1e-6; c.x += ox / d * (d + r); c.y += oy / d * (d + r); c.hit = Math.max(c.hit || 0, Math.hypot(c.vx, c.vy)); c.vx *= -.3; c.vy *= -.3; }
       else pushOut(c, px, py, wx, wy, r); }
   }
 }
@@ -487,10 +490,56 @@ function buildGates(tr) {
     const a = Math.atan2(g.dy, g.dx), grp = new THREE.Group(), W = GATE_HW * 2, Hh = .13;
     for (const s of [-1, 1]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, Hh, 8), gateMat.later); post.position.set(0, Hh / 2, s * W / 2); grp.add(post); }
     const bar = new THREE.Mesh(new THREE.BoxGeometry(.012, .014, W), gateMat.later); bar.position.set(0, Hh, 0); grp.add(bar);
+    if (i === tr.geo.length - 1) addChecker(grp, W, Hh);   // meta: szachownica na belce i na podłodze
     grp.position.set(g.x, 0, g.y); grp.rotation.y = -a; grp.userData.i = i; gateGrp.add(grp);
   });
 }
-function paintGates(next, n, last) { gateGrp.children.forEach(g => { const i = g.userData.i; g.visible = i >= next; const m = i === next ? (i === n - 1 && last ? gateMat.fin : gateMat.next) : gateMat.later; g.children.forEach(o => o.material = m); }); }
+function paintGates(next, n, last) { gateGrp.children.forEach(g => { const i = g.userData.i; g.visible = i >= next; const m = i === next ? (i === n - 1 && last ? gateMat.fin : gateMat.next) : gateMat.later; g.children.forEach(o => { if (!o.userData.keep) o.material = m; }); }); }
+function addChecker(grp, W, Hh) {
+  const mB = new THREE.MeshStandardMaterial({color: 0x111111, roughness: .6}), mW = new THREE.MeshStandardMaterial({color: 0xffffff, roughness: .6});
+  const cols = 12, sq = W / cols;
+  for (let r = 0; r < 3; r++) for (let c = 0; c < cols; c++) {   // flaga na belce (3 rzędy)
+    const m = new THREE.Mesh(new THREE.BoxGeometry(.004, sq, sq), (r + c) % 2 ? mB : mW); m.position.set(0, Hh + .012 + r * sq, -W / 2 + sq * (c + .5)); m.userData.keep = true; grp.add(m); }
+  for (let r = 0; r < 2; r++) for (let c = 0; c < cols; c++) {   // linia mety na podłodze
+    const m = new THREE.Mesh(new THREE.BoxGeometry(sq, .0012, sq), (r + c) % 2 ? mB : mW); m.position.set((r - .5) * sq, .0006, -W / 2 + sq * (c + .5)); m.userData.keep = true; grp.add(m); }
+}
+
+// ======================================================================
+// Dźwięk: syntezowany w Web Audio (silnik, pisk opon, uderzenia, odliczanie, bramki) – bez plików
+// ======================================================================
+const SND = {ctx: null, on: LS('gra.snd') !== false, lastHit: 0,
+  init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    const x = this.ctx = new AC(); this.master = x.createGain(); this.master.gain.value = this.on ? .8 : 0; this.master.connect(x.destination);
+    // silnik: dwa oscylatory (piła + prostokąt) przez filtr – wysoki „bzyk” małego elektryka/spalinówki RC
+    this.eg = x.createGain(); this.eg.gain.value = 0; this.ef = x.createBiquadFilter(); this.ef.type = 'lowpass'; this.ef.frequency.value = 900; this.ef.Q.value = 4;
+    this.o1 = x.createOscillator(); this.o1.type = 'sawtooth'; this.o2 = x.createOscillator(); this.o2.type = 'square'; this.o2.detune.value = 9;
+    const g2 = x.createGain(); g2.gain.value = .35; this.o1.connect(this.ef); this.o2.connect(g2); g2.connect(this.ef); this.ef.connect(this.eg); this.eg.connect(this.master);
+    this.o1.start(); this.o2.start();
+    // szum (pisk opon, uderzenia)
+    const nb = x.createBuffer(1, x.sampleRate, x.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.nb = nb;
+    const ns = x.createBufferSource(); ns.buffer = nb; ns.loop = true; this.sf = x.createBiquadFilter(); this.sf.type = 'bandpass'; this.sf.frequency.value = 2600; this.sf.Q.value = 6;
+    this.sg = x.createGain(); this.sg.gain.value = 0; ns.connect(this.sf); this.sf.connect(this.sg); this.sg.connect(this.master); ns.start();
+  },
+  engine(v, thr, active) { if (!this.ctx) return; const t = this.ctx.currentTime, f = 70 + 330 * v + 40 * thr * (1 - v);
+    this.o1.frequency.setTargetAtTime(f, t, .06); this.o2.frequency.setTargetAtTime(f * .5, t, .06); this.ef.frequency.setTargetAtTime(500 + 2200 * v + 600 * thr, t, .08);
+    this.eg.gain.setTargetAtTime(active ? .05 + .05 * v + .07 * thr : 0, t, .08); },
+  skid(k) { if (!this.ctx) return; const t = this.ctx.currentTime; this.sg.gain.setTargetAtTime(k * .22, t, k ? .03 : .08); this.sf.frequency.setTargetAtTime(2300 + 900 * k + 300 * Math.sin(t * 23), t, .02); },
+  beep(f, dur, vol = .4) { if (!this.ctx) return; const x = this.ctx, t = x.currentTime, o = x.createOscillator(), g = x.createGain(); o.type = 'square'; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * .25, t + .01); g.gain.setValueAtTime(vol * .25, t + dur - .04); g.gain.linearRampToValueAtTime(0, t + dur); o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + .02); },
+  hit(k) { if (!this.ctx) return; const x = this.ctx, t = x.currentTime;
+    const n = x.createBufferSource(); n.buffer = this.nb; const f = x.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500 + 900 * k; const g = x.createGain();
+    g.gain.setValueAtTime(.25 + .5 * k, t); g.gain.exponentialRampToValueAtTime(.001, t + .16); n.connect(f); f.connect(g); g.connect(this.master); n.start(t, Math.random() * .5); n.stop(t + .18);
+    const o = x.createOscillator(), og = x.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(55, t + .12); og.gain.setValueAtTime(.35 * k + .1, t); og.gain.exponentialRampToValueAtTime(.001, t + .14);
+    o.connect(og); og.connect(this.master); o.start(t); o.stop(t + .15); },
+  gate() { this.beep(1320, .07, .35); },
+  lap() { [880, 1110, 1320].forEach((f, i) => setTimeout(() => this.beep(f, .1, .4), i * 90)); },
+  finish() { this.quiet(); [784, 988, 1175, 1568].forEach((f, i) => setTimeout(() => this.beep(f, i === 3 ? .45 : .12, .5), i * 120)); },
+  quiet() { if (!this.ctx) return; const t = this.ctx.currentTime; this.eg.gain.setTargetAtTime(0, t, .05); this.sg.gain.setTargetAtTime(0, t, .05); },
+};
+function toggleSnd() { SND.on = !SND.on; LS('gra.snd', SND.on); if (SND.master) SND.master.gain.value = SND.on ? .8 : 0; $('#bSnd').textContent = SND.on ? '🔊' : '🔇'; }
+$('#bSnd').textContent = SND.on ? '🔊' : '🔇'; $('#bSnd').onclick = () => { SND.init(); toggleSnd(); };
 
 // ======================================================================
 // Gra
@@ -500,12 +549,13 @@ let camK = 1;
 const CAMS = ['za autkiem', 'nisko', 'z góry'];   // 0: za autkiem, 1: tuż nad dachem, 2: z góry
 function nextCam() { camMode = (camMode + 1) % CAMS.length; camPos = null; camK = 1; LS('gra.cam', camMode); $('#bCam').textContent = 'Kamera: ' + CAMS[camMode]; }
 let state = 'menu', car, race = null, camMode = 0, camPos = null, lastFrame = 0, acc = 0;
-const inp = () => ({g: keys.g || keys.ArrowUp || keys.KeyW, b: keys.b || keys.ArrowDown || keys.KeyS, l: keys.l || keys.ArrowLeft || keys.KeyA, r: keys.r || keys.ArrowRight || keys.KeyD, h: keys.h || keys.Space});
+const inp = () => ({g: keys.g || keys.ArrowUp || keys.KeyW, b: keys.b || keys.ArrowDown || keys.KeyS, l: keys.l || keys.ArrowLeft || keys.KeyA, r: keys.r || keys.ArrowRight || keys.KeyD, h: false});   // drift tylko automatycznie (mocny skręt przy dużej prędkości)
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; keys[e.code] = true;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
-  if (e.code === 'KeyR' && state !== 'menu') startRace(); if (e.code === 'KeyC') nextCam(); if (e.code === 'Escape') openMenu(); });
+  if (e.code === 'KeyR' && state !== 'menu') startRace(); if (e.code === 'KeyC') nextCam(); if (e.code === 'Escape') openMenu(); if (e.code === 'KeyM') toggleSnd();
+  if ((e.code === 'Enter' || e.code === 'Space') && state === 'ready') go(); });
 addEventListener('keyup', e => { keys[e.code] = false; });
-for (const [id, k] of [['tL', 'l'], ['tR', 'r'], ['tG', 'g'], ['tB', 'b'], ['tH', 'h']]) { const el = $('#' + id);
+for (const [id, k] of [['tL', 'l'], ['tR', 'r'], ['tG', 'g'], ['tB', 'b']]) { const el = $('#' + id);
   const on = e => { e.preventDefault(); keys[k] = true; el.classList.add('on'); }, off = e => { e.preventDefault(); keys[k] = false; el.classList.remove('on'); };
   el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off); }
 camMode = Math.min(2, +(LS('gra.cam') || 0)); $('#bCam').textContent = 'Kamera: ' + CAMS[camMode];
@@ -525,13 +575,18 @@ function startRace() {
     const lb = document.createElement('div'); lb.className = 'lbl'; lb.style.background = g.color; lb.textContent = g.name === me() ? g.name + ' (rekord)' : g.name; $('#labels').appendChild(lb);
     return {...g, mesh, lb}; });
   tr.geo = tr.geo || gateGeo(tr);
-  race = {tr, px: car.x, py: car.y, next: 0, lap: 0, t0: performance.now() + 3000, rec: [], recT: 0, done: false};
+  race = {tr, px: car.x, py: car.y, next: 0, lap: 0, t0: Infinity, rec: [], recT: 0, done: false, lastS: 0};
   buildGates(tr); paintGates(0, tr.gates.length, false);
   $('#bst').innerHTML = '<small>Rekord</small> ' + fmtT((BEST[tr.id] || {})[me()]?.t);
-  state = 'count'; $('#touch').style.display = isTouch ? 'block' : 'none';
+  state = 'ready'; $('#touch').style.display = 'none'; $('#ready').style.display = 'block'; $('#big').textContent = ''; $('#tm').textContent = '0,00';
 }
+function go() {   // „Gotowy!”: włącza dźwięk (przeglądarka wymaga dotknięcia) i odlicza od 5
+  if (state !== 'ready') return; SND.init();
+  $('#ready').style.display = 'none'; race.t0 = performance.now() + 5000; race.lastS = 6; state = 'count'; $('#touch').style.display = isTouch ? 'block' : 'none';
+}
+$('#ready').onclick = go;
 async function finish(t) {
-  state = 'done'; const tr = race.tr, name = me(); race.done = true;
+  state = 'done'; const tr = race.tr, name = me(); race.done = true; SND.finish();
   BEST[tr.id] = BEST[tr.id] || {}; const old = BEST[tr.id][name], rec = {t: Math.round(t), g: encG(race.rec), ts: Date.now(), c: myCol()};
   const better = !old || rec.t < old.t; if (better) { BEST[tr.id][name] = rec; LS('gra.best', BEST); }
   $('#rT').textContent = better ? (old ? 'Nowy rekord!' : 'Pierwszy przejazd zapisany!') : 'Meta!';
@@ -551,7 +606,7 @@ function renderTracks() {
   $('#trks').querySelectorAll('button').forEach(b => b.onclick = async () => { tIdx = +b.dataset.i; LS('gra.track', tIdx); renderTracks(); showTable($('#tbl'), TRACKS[tIdx].id, me()); await pull(TRACKS[tIdx].id); $('#sync').textContent = syncMsg; showTable($('#tbl'), TRACKS[tIdx].id, me()); });
 }
 async function openMenu() {
-  state = 'menu'; $('#res').hidden = true; $('#menu').hidden = false; $('#touch').style.display = 'none'; renderTracks(); renderNames();
+  state = 'menu'; $('#ready').style.display = 'none'; SND.quiet(); $('#res').hidden = true; $('#menu').hidden = false; $('#touch').style.display = 'none'; renderTracks(); renderNames();
   showTable($('#tbl'), TRACKS[tIdx].id, me()); await pull(TRACKS[tIdx].id); $('#sync').textContent = syncMsg; showTable($('#tbl'), TRACKS[tIdx].id, me()); renderNames();
 }
 $('#pname').value = LS('gra.name') || ''; $('#pname').oninput = () => { LS('gra.name', $('#pname').value.trim()); renderNames(); showTable($('#tbl'), TRACKS[tIdx].id, me()); };
@@ -615,15 +670,16 @@ function frame(now) {
   const dtF = Math.min(.05, (now - (lastFrame || now)) / 1000); lastFrame = now;
   if (race && car) {
     const t = now - race.t0;
-    if (state === 'count') { const s = Math.ceil(-t / 1000); $('#big').textContent = s > 0 ? s : ''; if (t >= 0) { state = 'race'; $('#big').textContent = 'START!'; setTimeout(() => { if ($('#big').textContent === 'START!') $('#big').textContent = ''; }, 700); } }
+    if (state === 'count') { const s = Math.ceil(-t / 1000); $('#big').textContent = s > 0 ? s : ''; if (s > 0 && s < race.lastS) { race.lastS = s; SND.beep(s <= 3 ? 700 : 560, .14, .5); }
+      if (t >= 0) { state = 'race'; SND.beep(1250, .5, .6); $('#big').textContent = 'START!'; setTimeout(() => { if ($('#big').textContent === 'START!') $('#big').textContent = ''; }, 700); } }
     if (state === 'race') {
       acc += dtF; const step = 1 / 120;
       while (acc >= step) { stepCar(car, inp(), step); acc -= step; }
       // zapis ducha co 50 ms
       while (race.recT <= t) { race.rec.push(car.x * 1000, car.y * 1000, car.a * 100); race.recT += 50; }
       const hit = crossed(race.tr.geo[race.next], race.px, race.py, car.x, car.y); race.px = car.x; race.py = car.y;
-      if (hit) { race.next++; const n = race.tr.gates.length;
-        if (race.next >= n) { if (race.lap + 1 >= LAPS) finish(t); else { race.lap++; race.next = 0; $('#big').textContent = 'Ostatnie okrążenie!'; setTimeout(() => { if ($('#big').textContent.startsWith('Ostatnie')) $('#big').textContent = ''; }, 1200); } }
+      if (hit) { race.next++; const n = race.tr.gates.length; SND.gate();
+        if (race.next >= n) { if (race.lap + 1 >= LAPS) finish(t); else { race.lap++; race.next = 0; SND.lap(); $('#big').textContent = 'Ostatnie okrążenie!'; setTimeout(() => { if ($('#big').textContent.startsWith('Ostatnie')) $('#big').textContent = ''; }, 1200); } }
         if (state !== 'done') paintGates(race.next, n, race.lap + 1 >= LAPS); }
       $('#tm').textContent = fmtT(t).replace(' s', '');
     } else if (state === 'count') $('#tm').textContent = '0,00';
@@ -634,7 +690,11 @@ function frame(now) {
     let wa = car.steer * .45;
     if (spd > .15 && (car.dr || car.slide > .2)) { const d = Math.atan2(Math.sin(vang - car.a), Math.cos(vang - car.a)); wa = Math.max(-.55, Math.min(.55, d)); }   // kontra: koła w stronę jazdy
     wh[0].rotation.y += (-wa - wh[0].rotation.y) * Math.min(1, dtF * 12); wh[1].rotation.y = wh[0].rotation.y;
-    if (state === 'race' && spd > .2 && (car.dr || car.slide > .25)) addSkids(car, dtF); else skLast = null;
+    const skid = state === 'race' && spd > .2 && (car.dr || car.slide > .25);
+    if (skid) addSkids(car, dtF); else skLast = null;
+    const ip = inp(); SND.engine(state === 'race' || state === 'count' ? Math.min(1, spd / CAR.VMAX) : 0, state === 'race' && ip.g ? 1 : 0, state !== 'menu' && state !== 'done');
+    SND.skid(skid ? Math.min(1, .35 + car.slide) : 0);
+    if ((car.hit || 0) > .12 && now - (SND.lastHit || 0) > 140) { SND.hit(Math.min(1, car.hit / 1.2)); SND.lastHit = now; } car.hit = 0;
     const vfw = car.vx * Math.cos(car.a) + car.vy * Math.sin(car.a); for (const [sp, s] of carMesh.userData.spin) sp.rotation.z -= s * vfw * dtF / (BUGGY.W.R * CAR_SCALE);
     // strzałka do następnej bramki
     const g = race.tr.geo[Math.min(race.next, race.tr.gates.length - 1)];

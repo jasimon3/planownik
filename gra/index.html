@@ -73,7 +73,7 @@
     <h3>Gracz</h3>
     <input type="text" id="pname" maxlength="20" placeholder="Twoje imię">
     <div class="chips" id="pnames"></div>
-    <div class="chips" id="pcols" style="margin-top:10px"></div>
+    <div class="chips" id="pcols" style="margin-top:10px;gap:14px;align-items:center"></div>
     <h3>Tor</h3>
     <div class="trk" id="trks"></div>
     <h3>Rekordy na tym torze</h3>
@@ -174,21 +174,22 @@ function crossed(gg, x0, y0, x1, y1) {   // czy odcinek ruchu przeciął linię 
   return Math.abs(-lx * gg.dy + ly * gg.dx) <= GATE_HW + .03;
 }
 const WALL_CUT = .5;           // ściany obniżone do 50 cm tylko w widoku z góry i w menu; za autkiem pełne ściany i sufit
-const CAR_COLORS = [['#f2c200', 'żółty'], ['#e0312b', 'czerwony'], ['#21a04a', 'zielony'], ['#1f6fe0', 'niebieski']];
-const nameHash = n => { let h = 0; for (const ch of n) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 4; };
-const PLAYER_COLS = {szymon: 0};   // stałe przypisania: Szymon = żółty
-function fixCols() { try { if (!localStorage.getItem('gra.colfix1')) { const m = LS('gra.cols') || {}; for (const k of Object.keys(m)) if (PLAYER_COLS[k.toLowerCase()] != null) m[k] = PLAYER_COLS[k.toLowerCase()]; LS('gra.cols', m); localStorage.setItem('gra.colfix1', '1'); } } catch (e) {} }
+const CAR_COLORS = [['#f2c200', 'żółty', '🟡'], ['#e0312b', 'czerwony', '🔴'], ['#21a04a', 'zielony', '🟢'], ['#1f6fe0', 'niebieski', '🔵'],
+  ['#f07c00', 'pomarańczowy', '🟠'], ['#8a3fd1', 'fioletowy', '🟣'], ['#e84f9c', 'różowy', '🩷']];
+const nameKey = n => { let x = 2166136261; for (const ch of (n || '').toLowerCase()) { x ^= ch.charCodeAt(0); x = Math.imul(x, 16777619) >>> 0; } return x.toString(36); };
+const FIXED = {'1djxqn7': 0, 'yvkj6x': 3}, fixedCol = n => FIXED[nameKey(n)];
+function fixCols() {}
 const colOf = (name, rec) => {
   const m = LS('gra.cols') || {}, low = (name || '').toLowerCase();
-  const own = m[name] ?? Object.entries(m).find(([k]) => k.toLowerCase() === low)?.[1]; if (own != null) return own;
-  if (PLAYER_COLS[low] != null) return PLAYER_COLS[low];
+  if (fixedCol(name) != null) return fixedCol(name);
+  const own = m[name] ?? Object.entries(m).find(([k]) => k.toLowerCase() === low)?.[1]; if (own != null && CAR_COLORS[own]) return own;
   if (rec && rec.c != null) return rec.c;
   for (const tr of Object.values(BEST)) { const r = tr[name]; if (r && r.c != null) return r.c; }
   return freeCol(name);
 };
 function freeCol(name) {
-  const used = new Set(), m = LS('gra.cols') || {};
-  for (const n of knownNames()) if (n !== name) { const c = m[n] ?? PLAYER_COLS[n.toLowerCase()] ?? Object.values(BEST).map(t => t[n] && t[n].c).find(c => c != null); if (c != null) used.add(c); }
+  const used = new Set(Object.values(FIXED)), m = LS('gra.cols') || {};
+  for (const n of knownNames()) if (n !== name) { const c = fixedCol(n) ?? m[n] ?? Object.values(BEST).map(t => t[n] && t[n].c).find(c => c != null); if (c != null) used.add(c); }
   for (let i = 0; i < CAR_COLORS.length; i++) if (!used.has(i)) return i;
   return 0;
 }
@@ -520,6 +521,7 @@ $('#bCam').onclick = () => nextCam(); $('#bMenu').onclick = () => openMenu();
 
 const me = () => ($('#pname').value || '').trim().slice(0, 20) || 'Gracz';
 function ghostsFor(track) {   // najlepsze przejazdy wszystkich graczy (także Twój), każdy w innym kolorze
+  if (!ghostsOn()) return [];
   const b = BEST[track] || {}, names = Object.keys(b).filter(n => b[n].g && b[n].g.length).sort((x, y) => b[x].t - b[y].t).slice(0, 6);
   return names.map(n => ({name: n, rec: b[n], color: COLORS[colOf(n, b[n])]}));
 }
@@ -584,10 +586,14 @@ function renderNames() {
   renderCols();
 }
 function myCol() { return colOf(me()); }
+const ghostsOn = () => LS('gra.ghosts') !== false;
 function renderCols() {
-  const c = myCol();
-  $('#pcols').innerHTML = CAR_COLORS.map(([hex, nm], i) => `<button class="chip${i === c ? ' on' : ''}" data-i="${i}" style="${i === c ? `background:${hex};border-color:${hex};color:${i ? '#fff' : '#222'}` : ''}"><span class="dot" style="background:${hex}"></span>${nm}</button>`).join('');
-  $('#pcols').querySelectorAll('button').forEach(b => b.onclick = () => { const m = LS('gra.cols') || {}; m[me()] = +b.dataset.i; LS('gra.cols', m); renderCols(); });
+  const c = myCol(), fx = fixedCol(me()) != null, hex = COLORS[c];
+  $('#pcols').innerHTML = `<label style="display:flex;align-items:center;gap:8px;flex:1 1 auto">Kolor <span class="dot" style="background:${hex};width:16px;height:16px;margin:0"></span>
+    <select id="pcol" ${fx ? 'disabled' : ''} style="font:15px system-ui,sans-serif;padding:6px 8px;border-radius:8px;border:1px solid #9aa3b0;background:#fff;color:inherit">${CAR_COLORS.map(([h, nm, e], i) => `<option value="${i}"${i === c ? ' selected' : ''}>${e} ${nm}</option>`).join('')}</select>${fx ? '<span class="mut" style="font-size:13px">stały</span>' : ''}</label>
+    <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="pgh" ${ghostsOn() ? 'checked' : ''} style="width:20px;height:20px;margin:0"> Duchy</label>`;
+  $('#pcol').onchange = e => { const m = LS('gra.cols') || {}; m[me()] = +e.target.value; LS('gra.cols', m); renderCols(); };
+  $('#pgh').onchange = e => LS('gra.ghosts', e.target.checked);
 }
 function rememberName(n) { const m = LS('gra.cols') || {}; if (m[n] == null) { m[n] = colOf(n); LS('gra.cols', m); }   // kolor zostaje przypisany do gracza
  const a = (LS('gra.names') || []).filter(x => x !== n); a.unshift(n); LS('gra.names', a.slice(0, 8)); }

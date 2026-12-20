@@ -318,7 +318,7 @@ function collide(c) {   // autko = dwa okręgi (przód i tył); kilka przejść 
 const LS = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
 let BEST = LS('gra.best') || {};   // {tor: {gracz: {t, g, ts}}}
 function syncCfg() {
-  const pl = LS('planownik.sync'); if (!ONLY && pl && pl.key && pl.url) return {url: pl.url.replace(/sync\.php(\?.*)?$/, 'gra.php'), key: pl.key};
+  const pl = LS('planownik.sync'); if (!ONLY && pl && pl.key) return {url: GRA_URL, key: String(pl.key).trim()};   // stały adres serwera gry
   const own = LS('gra.sync'); if (own) return own.off ? null : own;
   if (/*SYNC*/null) return /*SYNC*/null;
   const p = LS('planownik.sync'); if (p && p.key && p.url) return {url: p.url.replace(/sync\.php(\?.*)?$/, 'gra.php'), key: p.key};

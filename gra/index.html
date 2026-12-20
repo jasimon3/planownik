@@ -84,7 +84,7 @@
       <button class="btn" id="bAdm">Admin</button>
       <button class="btn pri" id="bGo" disabled>Start</button>
     </div>
-    <p class="mut" style="margin:12px 0 0">Klawiatura: ↑/W gaz, ↓/S hamulec i wsteczny, ←→/AD skręt, mocny skręt przy dużej prędkości = drift, Enter/spacja = gotowy, R = od nowa, M = dźwięk, C = kamera (za autkiem / nisko / z góry), Esc = menu.
+    <p class="mut" style="margin:12px 0 0">Klawiatura: ↑/W gaz, ↓/S hamulec i wsteczny, ←→/AD skręt, mocny skręt przy dużej prędkości = drift, Enter/spacja = gotowy, R = od nowa, M = dźwięk, C = kamera (nisko / POV / za autkiem / z góry), Esc = menu.
     Przejedź przez wszystkie bramki po kolei. Ścigasz się z duchami najlepszych przejazdów graczy.</p>
   </div>
 </div>
@@ -501,8 +501,10 @@ $('#bSnd').textContent = SND.on ? '🔊' : '🔇'; $('#bSnd').onclick = () => { 
 
 const keys = {}; let tIdx = LS('gra.track') | 0; if (!TRACKS[tIdx]) tIdx = 0;
 let camK = 1, camY = null;
-const CAMS = ['za autkiem', 'nisko', 'z góry'];   // 0: za autkiem, 1: tuż nad dachem, 2: z góry
-function nextCam() { camMode = (camMode + 1) % CAMS.length; camPos = null; camK = 1; LS('gra.cam', camMode); $('#bCam').textContent = 'Kamera: ' + CAMS[camMode]; }
+const CAMV = [['low', 'nisko'], ['pov', 'POV'], ['chase', 'za autkiem'], ['top', 'z góry']];
+const CAMS = CAMV.map(c => c[1]), camId = () => CAMV[camMode][0];
+let camA = null;   // wygładzony kierunek kamery POV (w drifcie widok nie szarpie)
+function nextCam() { camMode = (camMode + 1) % CAMS.length; camPos = null; camK = 1; camA = null; LS('gra.cam2', camMode); $('#bCam').textContent = 'Kamera: ' + CAMS[camMode]; }
 let state = 'menu', car, race = null, camMode = 0, camPos = null, lastFrame = 0, acc = 0;
 const inp = () => ({g: keys.g || keys.ArrowUp || keys.KeyW, b: keys.b || keys.ArrowDown || keys.KeyS, l: keys.l || keys.ArrowLeft || keys.KeyA, r: keys.r || keys.ArrowRight || keys.KeyD, h: false});   // drift tylko automatycznie (mocny skręt przy dużej prędkości)
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; keys[e.code] = true;
@@ -513,7 +515,7 @@ addEventListener('keyup', e => { keys[e.code] = false; });
 for (const [id, k] of [['tL', 'l'], ['tR', 'r'], ['tG', 'g'], ['tB', 'b']]) { const el = $('#' + id);
   const on = e => { e.preventDefault(); keys[k] = true; el.classList.add('on'); }, off = e => { e.preventDefault(); keys[k] = false; el.classList.remove('on'); };
   el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off); }
-camMode = Math.min(2, +(LS('gra.cam') || 0)); $('#bCam').textContent = 'Kamera: ' + CAMS[camMode];
+camMode = Math.min(CAMS.length - 1, +(LS('gra.cam2') || 0)); $('#bCam').textContent = 'Kamera: ' + CAMS[camMode];
 $('#bCam').onclick = () => nextCam(); $('#bMenu').onclick = () => openMenu();
 
 const me = () => ($('#pname').value || '').trim().slice(0, 20) || 'Gracz';
@@ -655,7 +657,7 @@ function frame(now) {
     if ((car.hit || 0) > .12 && now - (SND.lastHit || 0) > 140) { SND.hit(Math.min(1, car.hit / 1.2)); SND.lastHit = now; } car.hit = 0;
     const vfw = car.vx * Math.cos(car.a) + car.vy * Math.sin(car.a); for (const [sp, s] of carMesh.userData.spin) sp.rotation.z -= s * vfw * dtF / (BUGGY.W.R * CAR_SCALE);
     const g = race.tr.geo[Math.min(race.next, race.tr.gates.length - 1)];
-    arrow.visible = state !== 'done' && camMode !== 1;   // nisko strzałka zasłania widok
+    arrow.visible = state !== 'done' && camId() !== 'low' && camId() !== 'pov';   // nisko i z kabiny strzałka zasłania widok
     arrow.position.set(car.x, .055, car.y); arrow.rotation.y = -Math.atan2(g.y - car.y, g.x - car.x);
     { const n = race.tr.geo.length; let k = 0;
       for (let i = race.next; i <= race.next + 2 && i < n - 1; i++, k++) { const gg = race.tr.geo[i], el = gNum(k), v = new THREE.Vector3(gg.x, .17, gg.y).project(cam), vis = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
@@ -665,12 +667,17 @@ function frame(now) {
     for (const gh of ghostMeshes) { const [x, y, a] = ghostAt(gh.rec.g, tg); gh.mesh.position.set(x, 0, y); gh.mesh.rotation.y = -a;
       const v = new THREE.Vector3(x, .065, y).project(cam), vis = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
       gh.lb.style.display = vis ? 'block' : 'none'; if (vis) { gh.lb.style.left = (v.x + 1) / 2 * innerWidth + 'px'; gh.lb.style.top = (1 - v.y) / 2 * innerHeight + 'px'; } }
-    const fx = Math.cos(car.a), fy = Math.sin(car.a);
-    const top = camMode === 2; CLIP.constant = top ? WALL_CUT : 99;
-    const want = camMode === 0 ? new THREE.Vector3(car.x - fx * .3, .16, car.y - fy * .3)
-      : camMode === 1 ? new THREE.Vector3(car.x - fx * .13, .055, car.y - fy * .13)          // nisko: tuż nad dachem, meble jak budynki
+    const fx = Math.cos(car.a), fy = Math.sin(car.a), cid = camId();
+    const top = cid === 'top'; CLIP.constant = top ? WALL_CUT : 99;
+    if (cid === 'pov') {   // z kabiny: nad maską, patrzy tam, gdzie jedzie nadwozie (lekko wygładzone)
+      if (camA == null) camA = car.a; let dA = car.a - camA; dA = Math.atan2(Math.sin(dA), Math.cos(dA)); camA += dA * Math.min(1, dtF * 14);
+      const px = Math.cos(camA), py = Math.sin(camA); cam.position.set(car.x + px * .004, .029, car.y + py * .004); cam.lookAt(car.x + px * 1.2, .02, car.y + py * 1.2);
+      camPos = null;
+    } else {
+    const want = cid === 'chase' ? new THREE.Vector3(car.x - fx * .3, .16, car.y - fy * .3)
+      : cid === 'low' ? new THREE.Vector3(car.x - fx * .13, .055, car.y - fy * .13)          // nisko: tuż nad dachem, meble jak budynki
       : new THREE.Vector3(car.x - fx * .15, 1.1, car.y - fy * .15 + .01);
-    if (!camPos) camPos = want.clone(); camPos.lerp(want, Math.min(1, dtF * (top ? 4 : camMode ? 9 : 6)));
+    if (!camPos) camPos = want.clone(); camPos.lerp(want, Math.min(1, dtF * (top ? 4 : cid === 'low' ? 9 : 6)));
     if (!top) {   // kamera nie wchodzi za ścianę: przybliża się do autka
       const k = wallHit(car.x, car.y, camPos.x, camPos.z), kt = k < 1 ? Math.max(.15, k - .12) : 1;
       camK = kt < camK ? kt : Math.min(kt, camK + dtF * 1.5); }   // do ściany od razu, od ściany powoli
@@ -679,7 +686,7 @@ function frame(now) {
     if (!top) for (const o of OVER) { const dx = cxp - o.x, dz = czp - o.y, u = dx * o.c + dz * o.s, v = -dx * o.s + dz * o.c;   // kamera pod meblem na nóżkach: niżej niż jego spód
       if (Math.abs(u) < o.hw + .06 && Math.abs(v) < o.hd + .06) cy = Math.min(cy, Math.max(.03, o.bot - .02)); }
     camY = camY == null ? cy : camY + (cy - camY) * Math.min(1, dtF * 10);
-    cam.position.set(cxp, camY, czp); if (camMode === 1) cam.lookAt(car.x + fx * .4, .03, car.y + fy * .4); else cam.lookAt(car.x + fx * .2, .012, car.y + fy * .2);
+    cam.position.set(cxp, camY, czp); if (cid === 'low') cam.lookAt(car.x + fx * .4, .03, car.y + fy * .4); else cam.lookAt(car.x + fx * .2, .012, car.y + fy * .2); }
   } else { // menu: kamera krąży nad mieszkaniem
     if (CLIP) CLIP.constant = WALL_CUT;
     const a = now / 9000; cam.position.set(5 + Math.cos(a) * 8, 7, 3.5 + Math.sin(a) * 8); cam.lookAt(5, 0, 3.5);

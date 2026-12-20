@@ -210,7 +210,7 @@ async function loadLib() {
     } catch (e) { console.warn('Biblioteka z części niedostępna, wczytuję z internetu', e);
       globalThis.__THREE = await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js'); }
   }
-  return import(BASE + 'v3d.js');
+  for (let i = 0; ; i++) { try { return await import(BASE + 'v3d.js' + (i ? '?r=' + Date.now() : '')); } catch (e) { if (i >= 3) throw e; await sleep(700 * (i + 1)); } }
 }
 
 function inPoly(q, poly) { let k = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j];

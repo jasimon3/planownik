@@ -1,6 +1,6 @@
 // Planownik: praca bez internetu.
 // Wszystko najpierw z sieci (zawsze najnowsza wersja), bez sieci z pamięci.
-const CACHE = 'planownik-v12';
+const CACHE = 'planownik-v13';
 const SHELL = ['/', '/index.html', '/app1.js', '/app2.js', '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/icon-180.png',
   '/v3d/index.json', '/v3d.js'];
 
@@ -22,12 +22,12 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   // cache:'no-cache' = zawsze pytaj serwer, czy plik się zmienił (GitHub Pages pozwala trzymać pliki 10 minut)
-  const same = new URL(req.url).origin === location.origin;
-  e.respondWith(fetch(same ? new Request(req, {cache: 'no-cache'}) : req).then(res => {
-    if (res && (res.ok || res.type === 'opaque')) {
-      const copy = res.clone();
-      caches.open(CACHE).then(c => c.put(req.mode === 'navigate' ? '/index.html' : req, copy));
-    }
+  // strony (Planownik /, gra /gra/) zapamiętywane pod własnym adresem (bez ?…), żeby bez internetu otwierała się właściwa
+  const u = new URL(req.url), same = u.origin === location.origin, nav = req.mode === 'navigate', key = nav ? u.origin + u.pathname : req;
+  const net = nav ? fetch(req) :   // nawigacja: oryginalne żądanie (przekierowania /gra → /gra/ działają)
+    fetch(same ? new Request(req, {cache: 'no-cache'}) : req);
+  e.respondWith(net.then(res => {
+    if (res && (res.ok || res.type === 'opaque')) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(key, copy)); }
     return res;
-  }).catch(() => caches.match(req.mode === 'navigate' ? '/index.html' : req)));
+  }).catch(() => caches.match(key).then(r => r || (nav ? caches.match(u.pathname.startsWith('/gra/') ? '/gra/' : '/index.html') : undefined))));
 });

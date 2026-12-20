@@ -233,6 +233,9 @@ function buildCollision() {
     for (const [h0, h1] of holes) { seg(pos, h0); pos = Math.max(pos, h1); } seg(pos, len);
   }
 
+}
+let OVER = [];   // spody mebli na nóżkach (kamera nie wchodzi w mebel)
+function furnRectsOld() {
   for (const r of D.rooms) for (const f of r.furn) {
     if (f.t === 'tv') continue;
     let w = f.w, d = f.d, ox = 0, oy = 0;
@@ -417,7 +420,7 @@ async function init3D() {
   renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.localClippingEnabled = true;
   scene = new THREE.Scene(); scene.background = new THREE.Color(0xeef0f3);
   cam = new THREE.PerspectiveCamera(62, 1, .01, 200);
-  D.noLeaves = true; const {grp, clip} = v3d.buildScene(D); CLIP = clip; clip.constant = WALL_CUT; scene.add(grp);
+  D.noLeaves = true; const {grp, clip, foot, over} = v3d.buildScene(D); if (foot) { RECTS.push(...foot); OVER = over || []; } else furnRectsOld(); CLIP = clip; clip.constant = WALL_CUT; scene.add(grp);
   const mCeil = new THREE.MeshStandardMaterial({color: 0xfafaf8, roughness: .95});
   for (const r of D.rooms) { if (r.out) continue; const g = new THREE.ShapeGeometry(new THREE.Shape(r.floor.map(p => new THREE.Vector2(p[0], p[1])))); g.rotateX(Math.PI / 2);
     const m = new THREE.Mesh(g, mCeil); m.position.y = D.H - .001; scene.add(m); }
@@ -497,7 +500,7 @@ function toggleSnd() { SND.on = !SND.on; LS('gra.snd', SND.on); if (SND.master) 
 $('#bSnd').textContent = SND.on ? '🔊' : '🔇'; $('#bSnd').onclick = () => { SND.init(); toggleSnd(); };
 
 const keys = {}; let tIdx = LS('gra.track') | 0; if (!TRACKS[tIdx]) tIdx = 0;
-let camK = 1;
+let camK = 1, camY = null;
 const CAMS = ['za autkiem', 'nisko', 'z góry'];   // 0: za autkiem, 1: tuż nad dachem, 2: z góry
 function nextCam() { camMode = (camMode + 1) % CAMS.length; camPos = null; camK = 1; LS('gra.cam', camMode); $('#bCam').textContent = 'Kamera: ' + CAMS[camMode]; }
 let state = 'menu', car, race = null, camMode = 0, camPos = null, lastFrame = 0, acc = 0;
@@ -534,7 +537,7 @@ function startRace() {
 }
 function go() {   // „Gotowy!”: włącza dźwięk (przeglądarka wymaga dotknięcia) i odlicza od 5
   if (state !== 'ready') return; SND.init(); if (SND.ctx && SND.ctx.state !== 'running') SND.ctx.resume();
-  $('#ready').style.display = 'none'; race.t0 = performance.now() + 5000; race.lastS = 6; state = 'count'; $('#touch').style.display = isTouch ? 'block' : 'none';
+  $('#ready').style.display = 'none'; race.t0 = performance.now() + 3000; race.lastS = 4; state = 'count'; $('#touch').style.display = isTouch ? 'block' : 'none';
 }
 $('#ready').onclick = go;
 async function finish(t) {
@@ -558,7 +561,7 @@ function renderTracks() {
   $('#trks').querySelectorAll('button').forEach(b => b.onclick = async () => { tIdx = +b.dataset.i; LS('gra.track', tIdx); renderTracks(); showTable($('#tbl'), TRACKS[tIdx].id, me()); await pull(TRACKS[tIdx].id); $('#sync').textContent = syncMsg; showTable($('#tbl'), TRACKS[tIdx].id, me()); });
 }
 async function openMenu() {
-  state = 'menu'; $('#ready').style.display = 'none'; SND.quiet(); $('#res').hidden = true; $('#menu').hidden = false; $('#touch').style.display = 'none'; renderTracks(); renderNames();
+  state = 'menu'; GNUM.forEach(e => e.style.display = 'none'); $('#ready').style.display = 'none'; SND.quiet(); $('#res').hidden = true; $('#menu').hidden = false; $('#touch').style.display = 'none'; renderTracks(); renderNames();
   showTable($('#tbl'), TRACKS[tIdx].id, me()); await pull(TRACKS[tIdx].id); $('#sync').textContent = syncMsg; showTable($('#tbl'), TRACKS[tIdx].id, me()); renderNames();
 }
 $('#pname').value = LS('gra.name') || ''; $('#pname').oninput = () => { LS('gra.name', $('#pname').value.trim()); renderNames(); showTable($('#tbl'), TRACKS[tIdx].id, me()); };
@@ -613,6 +616,8 @@ function addSkids(c, dt) {   // dwa tylne koła: odcinek od poprzedniej pozycji 
   }
   skLast = pts; const at = skMesh.geometry.getAttribute('position'); at.needsUpdate = true;
 }
+const GNUM = [];
+function gNum(k) { if (!GNUM[k]) { const el = document.createElement('div'); el.className = 'lbl'; el.style.cssText = 'background:#111827;font-size:11px;padding:1px 6px;opacity:.85'; document.body.appendChild(el); GNUM[k] = el; } return GNUM[k]; }
 function wallHit(ax, ay, bx, by) {   // ułamek odcinka a→b do pierwszej ściany (1 = brak)
   let best = 1; const dx = bx - ax, dy = by - ay;
   for (const [x0, y0, x1, y1] of SEGS) { const ex = x1 - x0, ey = y1 - y0, den = dx * ey - dy * ex; if (Math.abs(den) < 1e-9) continue;
@@ -652,6 +657,10 @@ function frame(now) {
     const g = race.tr.geo[Math.min(race.next, race.tr.gates.length - 1)];
     arrow.visible = state !== 'done' && camMode !== 1;   // nisko strzałka zasłania widok
     arrow.position.set(car.x, .055, car.y); arrow.rotation.y = -Math.atan2(g.y - car.y, g.x - car.x);
+    { const n = race.tr.geo.length; let k = 0;
+      for (let i = race.next; i <= race.next + 2 && i < n - 1; i++, k++) { const gg = race.tr.geo[i], el = gNum(k), v = new THREE.Vector3(gg.x, .17, gg.y).project(cam), vis = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
+        el.style.display = vis ? 'block' : 'none'; if (vis) { el.textContent = i + 1; el.style.left = (v.x + 1) / 2 * innerWidth + 'px'; el.style.top = (1 - v.y) / 2 * innerHeight + 'px'; } }
+      for (; k < 3; k++) gNum(k).style.display = 'none'; }
     const tg = Math.max(0, t);
     for (const gh of ghostMeshes) { const [x, y, a] = ghostAt(gh.rec.g, tg); gh.mesh.position.set(x, 0, y); gh.mesh.rotation.y = -a;
       const v = new THREE.Vector3(x, .065, y).project(cam), vis = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
@@ -666,7 +675,11 @@ function frame(now) {
       const k = wallHit(car.x, car.y, camPos.x, camPos.z), kt = k < 1 ? Math.max(.15, k - .12) : 1;
       camK = kt < camK ? kt : Math.min(kt, camK + dtF * 1.5); }   // do ściany od razu, od ściany powoli
     else camK = 1;
-    cam.position.set(car.x + (camPos.x - car.x) * camK, camPos.y, car.y + (camPos.z - car.y) * camK); if (camMode === 1) cam.lookAt(car.x + fx * .4, .03, car.y + fy * .4); else cam.lookAt(car.x + fx * .2, .012, car.y + fy * .2);
+    let cy = camPos.y; const cxp = car.x + (camPos.x - car.x) * camK, czp = car.y + (camPos.z - car.y) * camK;
+    if (!top) for (const o of OVER) { const dx = cxp - o.x, dz = czp - o.y, u = dx * o.c + dz * o.s, v = -dx * o.s + dz * o.c;   // kamera pod meblem na nóżkach: niżej niż jego spód
+      if (Math.abs(u) < o.hw + .06 && Math.abs(v) < o.hd + .06) cy = Math.min(cy, Math.max(.03, o.bot - .02)); }
+    camY = camY == null ? cy : camY + (cy - camY) * Math.min(1, dtF * 10);
+    cam.position.set(cxp, camY, czp); if (camMode === 1) cam.lookAt(car.x + fx * .4, .03, car.y + fy * .4); else cam.lookAt(car.x + fx * .2, .012, car.y + fy * .2);
   } else { // menu: kamera krąży nad mieszkaniem
     if (CLIP) CLIP.constant = WALL_CUT;
     const a = now / 9000; cam.position.set(5 + Math.cos(a) * 8, 7, 3.5 + Math.sin(a) * 8); cam.lookAt(5, 0, 3.5);

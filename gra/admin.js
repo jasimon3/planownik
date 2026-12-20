@@ -22,6 +22,9 @@ export default function openAdmin(ctx) {
     <label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="aAuto" style="width:20px;height:20px"> Auto-drift</label>
     <div style="display:flex;justify-content:space-between;gap:8px;margin-top:10px"><button class="btn" id="aDef">Przywróć domyślne</button><button class="btn pri" id="aSave">Zapisz dla wszystkich</button></div>
     <div id="aInfo" style="color:#6b7280;font-size:13px;margin-top:6px"></div>
+    <h3 style="margin:18px 0 4px">Kod rodzinny</h3>
+    <div style="color:#6b7280;font-size:13px">Rodzina wpisuje go raz w grze (planownik.simon.vot.pl/gra/) albo dostaje link /gra/?k=KOD. Pozwala tylko grać i zapisywać wyniki.</div>
+    <div style="display:flex;gap:8px;margin-top:8px"><input type="text" id="aKod" inputmode="numeric" maxlength="8" style="flex:1;padding:9px 10px;border:1px solid #c5cbd3;border-radius:10px;font:inherit"><button class="btn pri" id="aKodOk">Zmień kod</button></div>
     <h3 style="margin:18px 0 4px">Gracze</h3>
     <div style="color:#6b7280;font-size:13px">Usunięcie kasuje gracza ze wszystkich tras, także na telefonach rodziny przy ich synchronizacji.</div>
     <table style="width:100%;border-collapse:collapse"><tbody id="aPl"></tbody></table>
@@ -56,11 +59,15 @@ export default function openAdmin(ctx) {
   async function load() {
     if (!syncCfg()) { $('#aConn').textContent = 'Na tym urządzeniu nie ma synchronizacji: ustaw ją w Planowniku albo w menu gry (Synchronizacja…).'; sliders(); lists(); return; }
     try { DATA = await api({op: 'all', track: TR}); $('#aConn').textContent = 'Połączono z serwerem gry.';
+      $('#aKod').value = DATA.kod || '';
       if (DATA.cfg) CFG = {v: DATA.cfg.v, acc: DATA.cfg.acc, st: DATA.cfg.st, dr: DATA.cfg.dr, auto: DATA.cfg.auto !== false};
       $('#aInfo').textContent = DATA.cfg && DATA.cfg.ts ? 'Ostatnia zmiana: ' + new Date(DATA.cfg.ts).toLocaleString('pl-PL') : 'Na serwerze są ustawienia domyślne.';
     } catch (e) { $('#aConn').textContent = 'Błąd połączenia: ' + e.message + '. Sprawdź, czy na serwerze jest najnowszy gra.php.'; }
     sliders(); lists();
   }
+  $('#aKodOk').onclick = async () => { const c = $('#aKod').value.trim(); if (!/^[0-9]{4,8}$/.test(c)) return msg('Kod: 4–8 cyfr');
+    if (!confirm('Zmienić kod rodzinny na ' + c + '? Telefony rodziny poproszą o nowy kod.')) return;
+    try { await api({op: 'famset', code: c, track: TR}); msg('Nowy kod rodzinny: ' + c); load(); } catch (e) { msg('Nie zmieniono: ' + e.message); } };
   $('#aDef').onclick = () => { CFG = {v: 1, acc: 1, st: 1, dr: 1, auto: true}; sliders(); msg('Przywrócono 100% – zapisz, żeby obowiązywało wszystkich'); };
   $('#aSave').onclick = async () => { CFG.auto = $('#aAuto').checked; try { await api({op: 'cfg', cfg: CFG, track: TR}); useCfg && useCfg(CFG); msg('Zapisano ustawienia jazdy dla wszystkich'); load(); } catch (e) { msg('Nie zapisano: ' + e.message); } };
   $('#aAll').onclick = async () => { if (!confirm('Skasować WSZYSTKIE wyniki na wszystkich trasach?') || !confirm('Na pewno? Tego nie da się cofnąć.')) return;

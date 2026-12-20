@@ -448,7 +448,7 @@ function buildGates(tr) {
     grp.position.set(g.x, 0, g.y); grp.rotation.y = -a; grp.userData.i = i; gateGrp.add(grp);
   });
 }
-function paintGates(next, n, last) { gateGrp.children.forEach(g => { const i = g.userData.i; g.visible = i >= next; const m = i === next ? (i === n - 1 && last ? gateMat.fin : gateMat.next) : gateMat.later; g.children.forEach(o => { if (!o.userData.keep) o.material = m; }); }); }
+function paintGates(next, n, last) { gateGrp.children.forEach(g => { const i = g.userData.i; g.visible = i >= next && i <= next + 2; const m = i === next ? (i === n - 1 && last ? gateMat.fin : gateMat.next) : gateMat.later; g.children.forEach(o => { if (!o.userData.keep) o.material = m; }); }); }
 function addChecker(grp, W, Hh) {
   const mB = new THREE.MeshStandardMaterial({color: 0x111111, roughness: .6}), mW = new THREE.MeshStandardMaterial({color: 0xffffff, roughness: .6});
   const cols = 12, sq = W / cols;
@@ -568,8 +568,13 @@ function knownNames() {   // imiona użyte na tym urządzeniu + gracze z rekord�
 }
 function renderNames() {
   const cur = $('#pname').value.trim();
-  $('#pnames').innerHTML = knownNames().map(n => `<button class="chip${n === cur ? ' on' : ''}">${n.replace(/</g, '&lt;')}</button>`).join('');
-  $('#pnames').querySelectorAll('button').forEach(b => b.onclick = () => { $('#pname').value = b.textContent; $('#pname').oninput(); });
+  const noRec = n => !Object.values(BEST).some(t => t && t[n]);
+  $('#pnames').innerHTML = knownNames().map(n => `<button class="chip${n === cur ? ' on' : ''}" data-n="${n.replace(/"/g, '&quot;').replace(/</g, '&lt;')}">${n.replace(/</g, '&lt;')}${noRec(n) ? '<span class="cx" title="Usuń z listy" style="margin-left:8px;opacity:.6;font-weight:800">×</span>' : ''}</button>`).join('');
+  $('#pnames').querySelectorAll('button').forEach(b => b.onclick = e => { const n = b.dataset.n;
+    if (e.target.classList.contains('cx')) { if (!confirm('Usunąć „' + n + '” z listy graczy?')) return;
+      LS('gra.names', (LS('gra.names') || []).filter(x => x !== n)); const m = LS('gra.cols') || {}; delete m[n]; LS('gra.cols', m);
+      if ($('#pname').value.trim() === n) { $('#pname').value = ''; LS('gra.name', ''); } renderNames(); return; }
+    $('#pname').value = n; $('#pname').oninput(); });
   renderCols();
 }
 function myCol() { return colOf(me()); }

@@ -72,7 +72,7 @@ $('#b3d').onclick=async()=>{document.querySelectorAll('details.menu').forEach(d=
 $('#bGame').onclick=()=>{document.querySelectorAll('details.menu').forEach(d=>d.open=false);if(!P||!P.rooms.length)return toast('Brak pokoi');
   const j=JSON.stringify({id:P.id,name:P.name,D:data3D(true)});
   if(location.protocol==='file:'){window.open('https://planownik.simon.vot.pl/gra/#d='+encodeURIComponent(btoa(unescape(encodeURIComponent(j)))),'_blank');return}
-  try{localStorage.setItem('gra.dom',j)}catch(e){}location.href=(location.pathname.includes('/test/')?'../':'')+'gra/'};
+  try{localStorage.setItem('gra.dom',j)}catch(e){}location.href='gra/?p'};
 $('#pWn').onchange=e=>{const v=pn(e.target.value);if(!(v>=0&&v<100))return side();mark();P.wnd=v/100;save();all()};
 $('#pT').onchange=e=>{const v=pn(e.target.value);if(!(v>=0&&v<100))return side();mark();P.wt=v/100;save();all()};
 $('#bAddOut').onclick=()=>addRoom(true);

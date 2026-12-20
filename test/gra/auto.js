@@ -225,9 +225,9 @@ function makeTrack(type, seed, sig, graph) {
   const arc = [0]; for (let i = 1; i < P.length; i++) arc.push(arc[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
   const L = arc[arc.length - 1]; AUTO_DBG = {L}; if (L < 3 || L > 90) return null;
   // bramki: co ok. 1 m i dodatkowo w każdych drzwiach; meta na początku trasy
-  const marks = []; for (let s = 1.1; s < L - .6; s += 1.4) marks.push(s);
+  const marks = []; for (let s = 1.6; s < L - .8; s += 2.2) marks.push(s);
   let inSill = false, s0 = 0; for (let i = 0; i < P.length; i++) { const n = gIdx(P[i][0], P[i][1]), sl = n >= 0 && GRID.sill[n] >= 0;
-    if (sl && !inSill) s0 = arc[i]; if (!sl && inSill) { const m = (s0 + arc[i]) / 2; for (let k = marks.length - 1; k >= 0; k--) if (Math.abs(marks[k] - m) < .45) marks.splice(k, 1); if (m > .5 && m < L - .4) marks.push(m); } inSill = sl; }
+    if (sl && !inSill) s0 = arc[i]; if (!sl && inSill) { const m = (s0 + arc[i]) / 2; for (let k = marks.length - 1; k >= 0; k--) if (Math.abs(marks[k] - m) < .8) marks.splice(k, 1); if (m > .5 && m < L - .4) marks.push(m); } inSill = sl; }
   marks.sort((a, b) => a - b); marks.push(L);
   const geo = marks.map(s => { const q = pointAt(P, arc, Math.min(s, L - .001)); return {...q, hw: Math.max(.08, Math.min(GATE_HW, gDist(q.x, q.y) + .02))}; });
   const st = pointAt(P, arc, L - .12);

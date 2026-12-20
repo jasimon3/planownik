@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Planownik: Wyścig RC</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b1f4b">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
 <link rel="icon" href="../icons/icon-192.png">
 <style>
   :root{--acc:#007bc0;--ink:#1f2937;--mut:#6b7280;--bg:#eef0f3}
@@ -127,10 +131,14 @@
 // w pamięci tego urządzenia (gra.dom) albo – z pliku na komputerze – podaje go w adresie po znaku # (nie trafia na serwer).
 // Współrzędne w metrach; plan x→, y↓; w 3D: x, wysokość, z=y.
 // ======================================================================
+// aplikacja z ikoną „Wyścig RC · Klonowa” (adres /gra/?klonowa): zawsze plan Klonowej, zapamiętany przy otwarciu gry z Planownika
+const ONLY = /[?&]klonowa\b/.test(location.search) ? 'chqup4p' : null;
+function keepHome(j) { try { localStorage.setItem('gra.dom', JSON.stringify(j)); if (j && j.id) localStorage.setItem('gra.dom.' + j.id, JSON.stringify(j)); } catch (e) {} return j; }
 function loadHome() {
   try { const m = location.hash.match(/[#&]d=([^&]+)/); if (m) { const j = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
-      localStorage.setItem('gra.dom', JSON.stringify(j)); history.replaceState(null, '', location.pathname + location.search); return j; } } catch (e) { console.warn(e); }
-  try { return JSON.parse(localStorage.getItem('gra.dom') || 'null'); } catch (e) { return null; }
+      keepHome(j); history.replaceState(null, '', location.pathname + location.search); if (!ONLY || j.id === ONLY) return j; } } catch (e) { console.warn(e); }
+  try { if (ONLY) return JSON.parse(localStorage.getItem('gra.dom.' + ONLY) || 'null');
+    const j = JSON.parse(localStorage.getItem('gra.dom') || 'null'); if (j && j.id) localStorage.setItem('gra.dom.' + j.id, JSON.stringify(j)); return j; } catch (e) { return null; }
 }
 const HOME = /*DOM*/null || loadHome(), D = HOME && HOME.D;
 
@@ -742,8 +750,9 @@ $('#tAuto').onchange = () => { TUNE.auto = $('#tAuto').checked; LS('gra.tune2', 
 $('#bTun').onclick = () => { renderTune(); $('#tun').hidden = false; };
 $('#tDef').onclick = () => { TUNE = {...TUNE0}; applyTune(); LS('gra.tune2', TUNE); renderTune(); };
 $('#tOk').onclick = () => { $('#tun').hidden = true; };
+if ('serviceWorker' in navigator && location.hostname === 'planownik.simon.vot.pl') navigator.serviceWorker.register('/sw.js').catch(() => {});   // instalacja jako aplikacja z ikoną
 (async () => {
-  if (!D) { $('#lstat').innerHTML = 'Brak planu mieszkania na tym urządzeniu. Otwórz grę z Planownika: <b>Plik → Wyścig RC</b>.'; return; }
+  if (!D) { $('#lstat').innerHTML = ONLY ? 'Najpierw otwórz raz grę z Planownika w projekcie <b>Klonowa</b> (Plik → Wyścig RC). Potem ta ikona będzie uruchamiać grę sama.' : 'Brak planu mieszkania na tym urządzeniu. Otwórz grę z Planownika: <b>Plik → Wyścig RC</b>.'; return; }
   $('#pnm').textContent = ' · ' + (HOME.name || '');
   if (!TRACKS.length) { $('#lstat').textContent = 'Dla projektu „' + (HOME.name || '') + '” nie ma jeszcze przygotowanych torów.'; return; }
   try {

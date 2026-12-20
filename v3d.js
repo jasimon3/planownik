@@ -164,7 +164,12 @@ export function buildScene(D) {
     const shp = (fn) => { const sh = new THREE.Shape(); fn(sh); return sh; };
     const base = (f.t === 'tv' || f.t === 'xbox') && f.host ? (f.hostK === 'rtvol' ? .5 : HT[f.host] || .8) : 0;
     switch (f.t) {
-      case 'bed': { B(0, .14, .04, w, .28, d - .08); B(0, .34, .05, w - .04, .12, d - .14, mSoft);   // rama, materac
+      case 'bed': { if (f.k === 'bed120' || f.k === 'bed140') {   // łóżka 120 i 140 na nóżkach (prześwit 15 cm – autko przejedzie pod spodem)
+          const yb = .15; B(0, (yb + .28) / 2, .04, w, .28 - yb, d - .08);
+          for (const sx of [-1, 1]) for (const sz of [-1, 0, 1]) { if (sz === 0 && w < 1.3) continue; B(sx * (w / 2 - .05), yb / 2, .04 + sz * ((d - .08) / 2 - .05), .05, yb, .05); L(sx * (w / 2 - .05), .04 + sz * ((d - .08) / 2 - .05), .025, .025); }
+          { const p = P(0, .04); over.push({x: p[0], y: p[1], c: ca, s: sa, hw: w / 2, hd: (d - .08) / 2, bot: yb}); } L(0, -d / 2 + .04, w / 2, .04); own = true;   // zagłówek stoi na podłodze
+        } else B(0, .14, .04, w, .28, d - .08);
+        B(0, .34, .05, w - .04, .12, d - .14, mSoft);   // rama, materac
         const np = w > 1.1 ? 2 : 1, pw = (w - .12) / np - .04; for (let i = 0; i < np; i++) B(-w / 2 + .08 + pw / 2 + i * (pw + .04), .44, -d / 2 + .3, pw, .1, .34, mSoft);   // poduszki
         B(0, .42, d / 2 - (d - .62) / 2 - .02, w - .02, .06, d - .62, mSoft); B(0, .5, -d / 2 + .04, w, 1.0, .08); break; }   // kołdra, zagłówek
       case 'sofa': case 'arm': B(0, .21, 0, w, .42, d); B(0, .4, -d / 2 + .1, w, .8, .2); { const n = Math.max(1, Math.round((w - .36) / .65)), cw = (w - .36) / n; for (let i = 0; i < n; i++) B(-w / 2 + .18 + cw * (i + .5), .46, .06, cw - .02, .08, d - .3, mSoft); } B(-w / 2 + .09, .3, .1, .18, .6, d - .2); B(w / 2 - .09, .3, .1, .18, .6, d - .2); break;

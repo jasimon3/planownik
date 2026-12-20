@@ -81,6 +81,7 @@
     <div class="mut" id="sync" style="margin-top:6px"></div>
     <div class="row" style="margin-top:14px;justify-content:space-between">
       <button class="btn" id="bSet">Synchronizacja…</button>
+      <button class="btn" id="bAdm">Admin</button>
       <button class="btn pri" id="bGo" disabled>Start</button>
     </div>
     <p class="mut" style="margin:12px 0 0">Klawiatura: ↑/W gaz, ↓/S hamulec i wsteczny, ←→/AD skręt, mocny skręt przy dużej prędkości = drift, Enter/spacja = gotowy, R = od nowa, M = dźwięk, C = kamera (za autkiem / nisko / z góry), Esc = menu.
@@ -114,13 +115,10 @@
 </div>
 
 <script type="module">
-// ======================================================================
-// Mieszkanie: gra nie zawiera żadnych danych o mieszkaniu. Planownik (Plik → Wyścig RC) zapisuje plan bieżącego projektu
-// w pamięci tego urządzenia (gra.dom) albo – z pliku na komputerze – podaje go w adresie po znaku # (nie trafia na serwer).
-// Współrzędne w metrach; plan x→, y↓; w 3D: x, wysokość, z=y.
-// ======================================================================
-// aplikacja z ikoną „Wyścig RC · Klonowa” (adres /gra/?klonowa): zawsze plan Klonowej, zapamiętany przy otwarciu gry z Planownika
 const ONLY = /[?&]klonowa\b/.test(location.search) ? 'chqup4p' : null;
+const GRA_URL = 'https://sync.simon.vot.pl/planownik_sync/gra.php';
+try { const mk = location.hash.match(/[#&]k=([A-Za-z0-9-]{12,64})/); if (mk) { localStorage.setItem('gra.sync', JSON.stringify({url: GRA_URL, key: mk[1]})); history.replaceState(null, '', location.pathname + location.search); } } catch (e) {}
+addEventListener('hashchange', () => { if (/[#&]k=/.test(location.hash)) location.reload(); });
 function keepHome(j) { try { localStorage.setItem('gra.dom', JSON.stringify(j)); if (j && j.id) localStorage.setItem('gra.dom.' + j.id, JSON.stringify(j)); } catch (e) {} return j; }
 function loadHome() {
   try { const m = location.hash.match(/[#&]d=([^&]+)/); if (m) { const j = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
@@ -130,22 +128,17 @@ function loadHome() {
 }
 const HOME = /*DOM*/null || loadHome(), D = HOME && HOME.D;
 
-// Tory: start, kierunek startu (radiany, 0 = w prawo na planie), bramki po kolei, ostatnia = meta
 const TRACKS_ALL = [
   {proj: 'chqup4p', id: 'salon-sypialnia-2o', n: 'Salon i sypialnia', d: 'Krótki: przez drzwi do sypialni, dookoła łóżka i z powrotem. 2 okrążenia.',
     start: [2.9, 1.0, 0], gates: [[5.55, 1.24], [6.6, 0.55], [7.3, -0.95], [9.45, -0.9], [9.45, 0.5], [7.3, -0.95], [5.55, 1.24], [3.0, 1.0]]},
   {proj: 'chqup4p', id: 'mieszkanie-kuchnia-2o', n: 'Całe mieszkanie', d: 'Długi: przedpokój, drugi pokój, kuchnia i z powrotem do salonu. 2 okrążenia.',
     start: [3.0, 1.0, 0.5], gates: [[4.9, 2.85], [4.93, 3.42], [4.85, 4.7], [4.17, 6.05], [2.6, 5.25], [0.6, 4.6], [2.6, 5.25], [4.17, 6.05], [4.45, 6.8],
       [3.6, 6.98], [3.0, 6.98], [1.4, 7.55], [3.0, 6.98], [5.0, 6.95], [4.85, 4.7], [4.93, 3.42], [3.0, 1.0]],
-    // w projekcie kuchnia nie ma drzwi: gra dodaje przejście z przedpokoju
-    // przejście do kuchni (w projekcie nie ma drzwi): otwór między punktami, skrzydło otwarte do kuchni przy dalszej ościeżnicy
     extraDoors: [{p0: [3, 6.63], p1: [3, 7.33], hinge: 1}],
-    // drzwi łazienki: skrzydło po stronie dalszej od trasy (do łazienki), żeby nie zasłaniało przedpokoju
     doorAway: [{at: [4.05, 7.37], away: [4.05, 6.95]}]},
 ];
 const TRACKS = TRACKS_ALL.filter(t => HOME && t.proj === HOME.id);
 const LAPS = 2;
-// poprawki planu tylko w grze – szukane geometrycznie (kierunek ścian i kolejność pokoi w projekcie mogą być różne na różnych urządzeniach)
 function edgeFrame(e) { const L = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]); return {L, ux: (e.b[0] - e.a[0]) / L, uy: (e.b[1] - e.a[1]) / L}; }
 function onEdge(e, p) { const f = edgeFrame(e), dx = p[0] - e.a[0], dy = p[1] - e.a[1], s = dx * f.ux + dy * f.uy, d = Math.abs(-dx * f.uy + dy * f.ux); return d < .03 && s > -.03 && s < f.L + .03 ? s : null; }
 function leafCenter(e, o, out) { const f = edgeFrame(e), F = .05, lw = o.s1 - o.s0 - 2 * F, hs = o.hg === 'R' ? o.s1 - F : o.s0 + F, k = (out ? D.t : 0) + (out ? 1 : -1) * lw / 2;
@@ -164,7 +157,6 @@ if (D) for (const t of TRACKS) {
     o.out = dist(true) > dist(false); }
 }
 const LANE = .15, GATE_HW = .15;   // pas ruchu: bramki przesunięte w prawo od osi trasy (tam i z powrotem osobno); pół szerokości bramki [m]
-// geometria bramek: punkty toru to oś trasy; bramka = linia w poprzek kierunku jazdy, na prawym pasie (na nawrotach na osi)
 function gateGeo(tr) {
   const G = tr.gates, n = G.length, nz = (x, y) => { const l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
   return G.map((g, i) => {
@@ -183,7 +175,6 @@ function crossed(gg, x0, y0, x1, y1) {   // czy odcinek ruchu przeciął linię 
 const WALL_CUT = .5;           // ściany obniżone do 50 cm tylko w widoku z góry i w menu; za autkiem pełne ściany i sufit
 const CAR_COLORS = [['#f2c200', 'żółty'], ['#e0312b', 'czerwony'], ['#21a04a', 'zielony'], ['#1f6fe0', 'niebieski']];
 const nameHash = n => { let h = 0; for (const ch of n) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 4; };
-// kolor jest przypisany do gracza (imienia): wybór na tym urządzeniu → stały kolor gracza → kolor z jego rekordów (także z serwera) → z imienia
 const PLAYER_COLS = {szymon: 0};   // stałe przypisania: Szymon = żółty
 function fixCols() { try { if (!localStorage.getItem('gra.colfix1')) { const m = LS('gra.cols') || {}; for (const k of Object.keys(m)) if (PLAYER_COLS[k.toLowerCase()] != null) m[k] = PLAYER_COLS[k.toLowerCase()]; LS('gra.cols', m); localStorage.setItem('gra.colfix1', '1'); } } catch (e) {} }
 const colOf = (name, rec) => {
@@ -194,7 +185,6 @@ const colOf = (name, rec) => {
   for (const tr of Object.values(BEST)) { const r = tr[name]; if (r && r.c != null) return r.c; }
   return freeCol(name);
 };
-// nowy gracz: pierwszy kolor, którego nie ma jeszcze żaden znany gracz (nie zmienia się przy wpisywaniu kolejnych liter)
 function freeCol(name) {
   const used = new Set(), m = LS('gra.cols') || {};
   for (const n of knownNames()) if (n !== name) { const c = m[n] ?? PLAYER_COLS[n.toLowerCase()] ?? Object.values(BEST).map(t => t[n] && t[n].c).find(c => c != null); if (c != null) used.add(c); }
@@ -208,9 +198,6 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const fmtT = t => t == null ? '–' : (t / 1000).toFixed(2).replace('.', ',') + ' s';
 const isTouch = matchMedia('(pointer:coarse)').matches;
 
-// ======================================================================
-// Wczytanie biblioteki 3D (te same części co w Planowniku) i budowania mieszkania
-// ======================================================================
 const BASE = location.hostname === 'planownik.simon.vot.pl' ? '/' : 'https://planownik.simon.vot.pl/';
 async function loadLib() {
   if (!globalThis.__THREE) {
@@ -225,9 +212,6 @@ async function loadLib() {
   return import(BASE + 'v3d.js');
 }
 
-// ======================================================================
-// Kolizje: ściany (wewnętrzne lica, z przerwami na przejezdne drzwi) i meble (obrócone prostokąty)
-// ======================================================================
 function inPoly(q, poly) { let k = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j];
   if ((yi > q[1]) !== (yj > q[1]) && q[0] < (xj - xi) * (q[1] - yi) / (yj - yi) + xi) k = !k; } return k; }
 const onFloor = q => D.rooms.some(r => inPoly(q, r.floor));
@@ -247,7 +231,6 @@ function buildCollision() {
     let pos = 0; const seg = (s0, s1) => { if (s1 - s0 > .005) SEGS.push([ax + ux * s0, ay + uy * s0, ax + ux * s1, ay + uy * s1]); };
     for (const [h0, h1] of holes) { seg(pos, h0); pos = Math.max(pos, h1); } seg(pos, len);
   }
-  // skrzydła drzwi w grze pomijamy (D.noLeaves): nie ma ich w 3D ani w kolizjach
 
   for (const r of D.rooms) for (const f of r.furn) {
     if (f.t === 'tv') continue;
@@ -259,34 +242,24 @@ function buildCollision() {
   }
 }
 
-// ======================================================================
-// Autko: prosta fizyka zręcznościowa z poślizgiem i driftem
-// ======================================================================
 const CAR0 = {VMAX: 1.56, ACC: 2.0, BRK: 3.2, REV: .9, VREV: .45, STEER: 3.0, GRIP: 25, DRIFT_SLIP: .875, DRIFT_AT: .6, R: .023, L: .02};
 const CAR = {...CAR0};
-// ustawienia jazdy (suwaki w menu): mnożniki 0,5–1,5 i auto-drift
 const TUNE0 = {v: 1, acc: 1, st: 1, dr: 1, auto: true};
 let TUNE = {...TUNE0};
 function applyTune() { CAR.VMAX = CAR0.VMAX * TUNE.v; CAR.ACC = CAR0.ACC * TUNE.acc; CAR.BRK = CAR0.BRK * (.5 + .5 * TUNE.acc); CAR.STEER = CAR0.STEER * TUNE.st;
   CAR.DRIFT_SLIP = CAR0.DRIFT_SLIP * TUNE.dr; }   // skręt = łuk (taki sam w drifcie), drift = kąt nadwozia
 function newCar(x, y, a) { return {x, y, a, vx: 0, vy: 0, yaw: 0, steer: 0, slide: 0, gr: CAR.GRIP, dr: 0, drOut: 0, hold: 0, bk: 0}; }
-// Model zręcznościowy w stylu OutRun 2: zwykły skręt łagodny (im szybciej, tym szerszy łuk), a drift to tryb, w którym
-// kierunek jazdy skręca mocniej niż zwykle, nadwozie jedzie bokiem pod kątem 25–40°, a prędkość prawie nie spada.
-// Wejście w drift: mocny skręt przy dużej prędkości (auto-drift), DRIFT/spacja albo krótki hamulec w zakręcie.
-// Wyjście: wyprostowanie kierownicy (albo kontra), zbyt mała prędkość lub uderzenie.
 function stepCar(c, inp, dt) {
   const want = (inp.l ? -1 : 0) + (inp.r ? 1 : 0);
   c.steer += Math.sign(want - c.steer) * Math.min(Math.abs(want - c.steer), dt * (want ? 4.5 : 7));   // kierownica z płynnym ruchem
   const fx = Math.cos(c.a), fy = Math.sin(c.a), rx = -fy, ry = fx;
   let vl = c.vx * fx + c.vy * fy, vt = c.vx * rx + c.vy * ry;
   const fast = Math.max(0, vl) / CAR.VMAX, st = c.steer, ast = Math.abs(st);
-  // gaz: mocny przy ruszaniu, słabnie przy prędkości maks.; hamulec narasta, gdy go trzymasz
   c.bk = inp.b ? Math.min(1, c.bk + dt * 3) : 0;
   if (inp.g) vl += (vl < -.05 ? CAR.BRK : CAR.ACC * Math.max(0, 1 - fast * fast)) * dt;
   if (inp.b) { if (vl > .05) vl = Math.max(0, vl - CAR.BRK * (.35 + .65 * c.bk) * dt); else vl = Math.max(-CAR.VREV, vl - CAR.REV * dt); }
   if (!inp.g && !inp.b) { vl -= vl * .7 * dt + Math.sign(vl) * .12 * dt; if (Math.abs(vl) < .02) vl = 0; }
   vl = Math.max(-CAR.VREV, Math.min(CAR.VMAX, vl));
-  // wejście w drift
   c.hold = ast > .75 && fast > CAR.DRIFT_AT ? c.hold + dt : 0;
   if (!c.dr && vl > .45 && ast > .4 && ((TUNE.auto && c.hold > .18) || inp.h || (inp.b && c.bk < .35 && fast > .45))) { c.dr = Math.sign(st); c.drOut = 0; }
   if (c.dr) {
@@ -304,7 +277,6 @@ function stepCar(c, inp, dt) {
     if (c.drOut > .28 || v < .3 || inp.b && v < .5) { c.dr = 0; c.gr = 2; c.rec = .6; }                              // koniec driftu: nadwozie wraca do kierunku jazdy, nie odwrotnie
     c.slide = Math.min(1, Math.abs(Math.sin(c.a - va)) * 1.5);
   } else {
-    // skręt: przy prędkości szerszy łuk; przy małej prędkości i cofaniu najciaśniej ok. 25 cm promienia (jak prawdziwe autko)
     const yawT = st * Math.sign(vl) * Math.min(CAR.STEER * (1 - .62 * Math.min(1, fast)), Math.abs(vl) / .25);
     c.yaw += (yawT - c.yaw) * Math.min(1, dt * 10);
     c.gr += (CAR.GRIP - c.gr) * Math.min(1, dt * 2.5);
@@ -342,9 +314,6 @@ function collide(c) {   // autko = dwa okręgi (przód i tył); kilka przejść 
   }
 }
 
-// ======================================================================
-// Dane graczy: rekordy i duchy lokalnie + synchronizacja przez gra.php (jak Planownik)
-// ======================================================================
 const LS = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
 let BEST = LS('gra.best') || {};   // {tor: {gracz: {t, g, ts}}}
 function syncCfg() {
@@ -382,17 +351,12 @@ async function push(track, name, rec) {
   if (!syncCfg()) return;
   try { const j = await api({op: 'put', track, name, t: rec.t, g: rec.g, c: rec.c}); mergeBest(track, j.best); } catch (e) { console.warn('Nie wysłano rekordu', e); }
 }
-// zapis ducha: [x, y, kąt] co 50 ms, liczby całkowite (mm i setne radiana)
 const encG = arr => arr.map(v => Math.round(v));
 const ghostAt = (g, t) => { const i = t / 50, k = Math.floor(i), n = g.length / 3; if (k >= n - 1) { const j = (n - 1) * 3; return [g[j] / 1000, g[j + 1] / 1000, g[j + 2] / 100]; }
   const f = i - k, a = k * 3, b = a + 3; let da = g[b + 2] - g[a + 2]; if (da > 314) da -= 628; if (da < -314) da += 628;
   return [(g[a] + (g[b] - g[a]) * f) / 1000, (g[a + 1] + (g[b + 1] - g[a + 1]) * f) / 1000, (g[a + 2] + da * f) / 100]; };
 
-// ======================================================================
-// Scena 3D
-// ======================================================================
 let THREE, scene, cam, renderer, carMesh, gateGrp, arrow, ghostMeshes = [], CLIP = null;
-// Buggy RC w skali ~1:24 (dł. ok. 19 cm): kolorowe nadwozie z czarną kabiną, kolczaste opony, felgi w kolorze, fioletowe amortyzatory, spojler
 function mergeGeos(list) {   // łączy wiele prostych brył w jedną (mniej obiektów do rysowania)
   const BG = Object.getPrototypeOf(THREE.BoxGeometry.prototype).constructor, pos = [], nor = [], idx = []; let base = 0, BA = null;
   for (const g of list) { const p = g.getAttribute('position'), n = g.getAttribute('normal'); BA = BA || p.constructor; pos.push(...p.array); nor.push(...n.array);
@@ -404,30 +368,25 @@ const CAR_SCALE = .4;   // wielkość resoraka: ok. 7,5 cm długości
 function buggyGeos() {
   if (BUGGY) return BUGGY;
   const W = {R: .023, w: .019};
-  // opona: walec + kolce w dwóch rzędach
   const nubs = [];
   for (let row = 0; row < 2; row++) for (let i = 0; i < 18; i++) { const a = (i + row * .5) / 18 * Math.PI * 2, b = new THREE.BoxGeometry(.0045, .0045, .0045);
     b.rotateZ(a); b.translate(Math.cos(a) * (W.R - .0012), Math.sin(a) * (W.R - .0012), (row ? 1 : -1) * W.w * .24); nubs.push(b); }
   const tireBody = new THREE.CylinderGeometry(W.R - .002, W.R - .002, W.w, 22); tireBody.rotateX(Math.PI / 2);
   const tire = mergeGeos([tireBody, ...nubs]);
-  // felga: tarcza z pięcioma ramionami (ciemne otwory między ramionami), od zewnątrz
   const rim = new THREE.CylinderGeometry(.0135, .0135, W.w + .001, 20); rim.rotateX(Math.PI / 2);
   const holes = []; for (let i = 0; i < 5; i++) { const a = (i + .5) / 5 * Math.PI * 2, h = new THREE.BoxGeometry(.0065, .0065, .0012); h.rotateZ(a + Math.PI / 4); h.translate(Math.cos(a) * .0078, Math.sin(a) * .0078, W.w / 2 + .0008); holes.push(h); }
   const hub = new THREE.CylinderGeometry(.0028, .0028, .0016, 10); hub.rotateX(Math.PI / 2); hub.translate(0, 0, W.w / 2 + .0008); holes.push(hub);
   const rimDark = mergeGeos(holes);
-  // nadwozie: profil z boku wyciągnięty na szerokość
   const prof = (pts, depth) => { const sh = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1]))); const g = new THREE.ExtrudeGeometry(sh, {depth, bevelEnabled: true, bevelThickness: .003, bevelSize: .003, bevelSegments: 2, curveSegments: 4}); g.translate(0, 0, -depth / 2); return g; };
   const body = prof([[.082, .021], [.084, .028], [.06, .036], [.035, .042], [.005, .058], [-.03, .06], [-.055, .05], [-.07, .036], [-.072, .022]], .064);
   const cab = prof([[.036, .044], [.006, .0595], [-.03, .0615], [-.045, .055], [-.03, .047]], .066);
   const pod = prof([[.03, .03], [-.03, .03], [-.04, .022], [.04, .022]], .1);      // boczne osłony
   const chassis = new THREE.BoxGeometry(.18, .005, .064); chassis.translate(0, .016, 0);
   const bump = new THREE.BoxGeometry(.012, .008, .07); bump.translate(.094, .02, 0);
-  // spojler na dwóch słupkach, z bocznymi płytkami
   const wing = new THREE.BoxGeometry(.036, .0025, .092); wing.rotateZ(.12); wing.translate(-.082, .082, 0);
   const plates = [-1, 1].map(s => { const b = new THREE.BoxGeometry(.04, .016, .0025); b.translate(-.082, .077, s * .046); return b; });
   const struts = [-1, 1].map(s => { const b = new THREE.BoxGeometry(.004, .04, .004); b.translate(-.075, .06, s * .018); return b; });
   const blackParts = mergeGeos([chassis, bump, wing, ...plates, ...struts]);
-  // amortyzatory: ukośne walce przy kołach
   const shocks = [];
   for (const [x, z] of [[.058, 1], [.058, -1], [-.055, 1], [-.055, -1]]) { const c = new THREE.CylinderGeometry(.0032, .0032, .036, 8); c.rotateX(z * -.55); c.translate(x - Math.sign(x) * .006, .042, z * .036); shocks.push(c); }
   const shockGeo = mergeGeos(shocks);
@@ -457,7 +416,6 @@ async function init3D() {
   scene = new THREE.Scene(); scene.background = new THREE.Color(0xeef0f3);
   cam = new THREE.PerspectiveCamera(62, 1, .01, 200);
   D.noLeaves = true; const {grp, clip} = v3d.buildScene(D); CLIP = clip; clip.constant = WALL_CUT; scene.add(grp);
-  // sufit: widoczny tylko od dołu (z góry przezroczysty), bez cieni
   const mCeil = new THREE.MeshStandardMaterial({color: 0xfafaf8, roughness: .95});
   for (const r of D.rooms) { if (r.out) continue; const g = new THREE.ShapeGeometry(new THREE.Shape(r.floor.map(p => new THREE.Vector2(p[0], p[1])))); g.rotateX(Math.PI / 2);
     const m = new THREE.Mesh(g, mCeil); m.position.y = D.H - .001; scene.add(m); }
@@ -475,7 +433,6 @@ async function init3D() {
   addEventListener('resize', resize); resize();
 }
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
-// bramka: dwa słupki i poprzeczka, ustawiona w poprzek kierunku jazdy
 const gateMat = {next: null, later: null};
 function buildGates(tr) {
   while (gateGrp.children.length) gateGrp.remove(gateGrp.children[0]);
@@ -500,22 +457,16 @@ function addChecker(grp, W, Hh) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(sq, .0012, sq), (r + c) % 2 ? mB : mW); m.position.set((r - .5) * sq, .0006, -W / 2 + sq * (c + .5)); m.userData.keep = true; grp.add(m); }
 }
 
-// ======================================================================
-// Dźwięk: syntezowany w Web Audio (silnik, pisk opon, uderzenia, odliczanie, bramki) – bez plików
-// ======================================================================
 const SND = {ctx: null, on: LS('gra.snd') !== false, lastHit: 0,
   init() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     const x = this.ctx = new AC(); this.master = x.createGain(); this.master.gain.value = this.on ? .8 : 0; this.master.connect(x.destination);
-    // silnik: dwa oscylatory (piła + prostokąt) przez filtr – wysoki „bzyk” małego elektryka/spalinówki RC
     this.eg = x.createGain(); this.eg.gain.value = 0; this.ef = x.createBiquadFilter(); this.ef.type = 'lowpass'; this.ef.frequency.value = 900; this.ef.Q.value = 4;
     this.o1 = x.createOscillator(); this.o1.type = 'sawtooth'; this.o2 = x.createOscillator(); this.o2.type = 'square'; this.o2.detune.value = 9;
     const g2 = x.createGain(); g2.gain.value = .35; this.o1.connect(this.ef); this.o2.connect(g2); g2.connect(this.ef); this.ef.connect(this.eg); this.eg.connect(this.master);
     this.o1.start(); this.o2.start();
-    // szum (pisk opon, uderzenia)
     const nb = x.createBuffer(1, x.sampleRate, x.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.nb = nb;
-    // pisk opon „guma” (wariant B): szum przez wąskie rezonanse ok. 1050 Hz i harmoniczne, środek każdego lekko i losowo pływa
     this.sg = x.createGain(); this.sg.gain.value = 0; this.sg.connect(this.master);
     for (const [h, gv] of [[1, 1], [2, .55], [3, .3]]) {
       const n = x.createBufferSource(); n.buffer = nb; n.loop = true;
@@ -543,9 +494,6 @@ const SND = {ctx: null, on: LS('gra.snd') !== false, lastHit: 0,
 function toggleSnd() { SND.on = !SND.on; LS('gra.snd', SND.on); if (SND.master) SND.master.gain.value = SND.on ? .8 : 0; $('#bSnd').textContent = SND.on ? '🔊' : '🔇'; }
 $('#bSnd').textContent = SND.on ? '🔊' : '🔇'; $('#bSnd').onclick = () => { SND.init(); toggleSnd(); };
 
-// ======================================================================
-// Gra
-// ======================================================================
 const keys = {}; let tIdx = LS('gra.track') | 0; if (!TRACKS[tIdx]) tIdx = 0;
 let camK = 1;
 const CAMS = ['za autkiem', 'nisko', 'z góry'];   // 0: za autkiem, 1: tuż nad dachem, 2: z góry
@@ -633,13 +581,11 @@ function rememberName(n) { const m = LS('gra.cols') || {}; if (m[n] == null) { m
  const a = (LS('gra.names') || []).filter(x => x !== n); a.unshift(n); LS('gra.names', a.slice(0, 8)); }
 $('#bGo').onclick = () => { if (!$('#pname').value.trim()) { $('#pname').focus(); $('#pname').placeholder = 'Najpierw wpisz lub wybierz imię'; return; } rememberName(me()); startRace(); };
 $('#rAgain').onclick = startRace; $('#rMenu').onclick = openMenu;
-// ustawienia synchronizacji
 $('#bSet').onclick = () => { const c = syncCfg() || {}; $('#sUrl').value = c.url || 'https://sync.simon.vot.pl/planownik_sync/gra.php'; $('#sKey').value = c.key || ''; $('#set').hidden = false; };
 $('#sCancel').onclick = () => $('#set').hidden = true;
 $('#sOff').onclick = () => { LS('gra.sync', {off: true}); $('#set').hidden = true; openMenu(); };
 $('#sOk').onclick = () => { const url = $('#sUrl').value.trim(), key = $('#sKey').value.trim(); if (!/^https:\/\//.test(url) || key.length < 12) return alert('Podaj adres https i klucz (co najmniej 12 znaków).'); LS('gra.sync', {url, key}); $('#set').hidden = true; openMenu(); };
 
-// ślady opon: jedna siatka z kolejką czworokątów (najstarsze znikają)
 const SKN = 900; let skMesh = null, skPos = null, skI = 0, skLast = null;
 function initSkids() {
   const BG = Object.getPrototypeOf(THREE.BoxGeometry.prototype).constructor, BA = new THREE.BoxGeometry(.1, .1, .1).getAttribute('position').constructor;
@@ -677,7 +623,6 @@ function frame(now) {
     if (state === 'race') {
       acc += dtF; const step = 1 / 120;
       while (acc >= step) { stepCar(car, inp(), step); acc -= step; }
-      // zapis ducha co 50 ms
       while (race.recT <= t) { race.rec.push(car.x * 1000, car.y * 1000, car.a * 100); race.recT += 50; }
       const hit = crossed(race.tr.geo[race.next], race.px, race.py, car.x, car.y); race.px = car.x; race.py = car.y;
       if (hit) { race.next++; const n = race.tr.gates.length; SND.gate();
@@ -686,7 +631,6 @@ function frame(now) {
       $('#tm').textContent = fmtT(t).replace(' s', '');
     } else if (state === 'count') $('#tm').textContent = '0,00';
     $('#cp').textContent = 'Okr. ' + (race.lap + 1) + '/' + LAPS + ' · ' + Math.min(race.next + (state === 'done' ? 0 : 1), race.tr.gates.length) + '/' + race.tr.gates.length;
-    // autko
     carMesh.position.set(car.x, 0, car.y); carMesh.rotation.y = -car.a;
     const wh = carMesh.userData.wheels, vang = Math.atan2(car.vy, car.vx), spd = Math.hypot(car.vx, car.vy);
     let wa = car.steer * .45;
@@ -698,16 +642,13 @@ function frame(now) {
     SND.skid(skid ? Math.min(1, .35 + car.slide) : 0);
     if ((car.hit || 0) > .12 && now - (SND.lastHit || 0) > 140) { SND.hit(Math.min(1, car.hit / 1.2)); SND.lastHit = now; } car.hit = 0;
     const vfw = car.vx * Math.cos(car.a) + car.vy * Math.sin(car.a); for (const [sp, s] of carMesh.userData.spin) sp.rotation.z -= s * vfw * dtF / (BUGGY.W.R * CAR_SCALE);
-    // strzałka do następnej bramki
     const g = race.tr.geo[Math.min(race.next, race.tr.gates.length - 1)];
     arrow.visible = state !== 'done' && camMode !== 1;   // nisko strzałka zasłania widok
     arrow.position.set(car.x, .055, car.y); arrow.rotation.y = -Math.atan2(g.y - car.y, g.x - car.x);
-    // duchy
     const tg = Math.max(0, t);
     for (const gh of ghostMeshes) { const [x, y, a] = ghostAt(gh.rec.g, tg); gh.mesh.position.set(x, 0, y); gh.mesh.rotation.y = -a;
       const v = new THREE.Vector3(x, .065, y).project(cam), vis = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
       gh.lb.style.display = vis ? 'block' : 'none'; if (vis) { gh.lb.style.left = (v.x + 1) / 2 * innerWidth + 'px'; gh.lb.style.top = (1 - v.y) / 2 * innerHeight + 'px'; } }
-    // kamera: za autkiem (0) albo z góry (1)
     const fx = Math.cos(car.a), fy = Math.sin(car.a);
     const top = camMode === 2; CLIP.constant = top ? WALL_CUT : 99;
     const want = camMode === 0 ? new THREE.Vector3(car.x - fx * .3, .16, car.y - fy * .3)
@@ -728,17 +669,35 @@ function frame(now) {
 
 window.__gra = {SEGS, RECTS, TRACKS, get car() { return car; }, get race() { return race; }, get carMesh() { return carMesh; }, SND, get cam() { return cam; }, setCam: m => camMode = m, keys};   // podgląd do testów
 fixCols();
-// ustawienia jazdy ustala konfigurator (gra/admin.html) dla wszystkich graczy; gra tylko je stosuje (ostatnie znane zapamiętuje na urządzeniu)
+async function sendHomeForFamily() {
+  if (ONLY || !HOME || !HOME.id || !TRACKS.length || !syncCfg()) return;
+  const raw = localStorage.getItem('gra.dom.' + HOME.id); if (!raw) return;
+  let h = 0; for (let i = 0; i < raw.length; i++) h = (h * 31 + raw.charCodeAt(i)) | 0;
+  if (LS('gra.domsent.' + HOME.id) === h) return;
+  try { await api({op: 'domput', id: HOME.id, dom: JSON.parse(raw), track: TRACKS[0].id}); LS('gra.domsent.' + HOME.id, h); } catch (e) { console.warn('Plan nie wysłany', e); }
+}
+if (ONLY) $('#bAdm').hidden = true;
+$('#bAdm').onclick = async () => { try { const m = await import('./admin.js?v=' + Date.now().toString(36).slice(0, 6));
+  m.default({api, syncCfg, LS, COLORS, trackName: id => (TRACKS_ALL.find(t => t.id === id) || {}).n, useCfg, after: () => openMenu()}); } catch (e) { alert('Nie udało się otworzyć panelu: ' + e.message); } };
 function useCfg(c) { if (!c) return; TUNE = {v: +c.v || 1, acc: +c.acc || 1, st: +c.st || 1, dr: +c.dr || 1, auto: c.auto !== false}; applyTune(); LS('gra.cfg', TUNE); }
 TUNE = {...TUNE0, ...(LS('gra.cfg') || {})}; applyTune();
 if ('serviceWorker' in navigator && location.hostname === 'planownik.simon.vot.pl') navigator.serviceWorker.register('/sw.js').catch(() => {});   // instalacja jako aplikacja z ikoną
 (async () => {
-  if (!D) { $('#lstat').innerHTML = ONLY ? 'Najpierw otwórz raz grę z Planownika w projekcie <b>Klonowa</b> (Plik → Wyścig RC). Potem ta ikona będzie uruchamiać grę sama.' : 'Brak planu mieszkania na tym urządzeniu. Otwórz grę z Planownika: <b>Plik → Wyścig RC</b>.'; return; }
+  if (!D && ONLY) {   // gra rodzinna: plan Klonowej z serwera (raz), potrzebny klucz
+    if (syncCfg()) { $('#lstat').textContent = 'Pobieram plan mieszkania…';
+      try { const j = await api({op: 'domget', id: ONLY, track: TRACKS_ALL[0].id}); keepHome(j.dom); location.reload(); return; }
+      catch (e) { $('#lstat').innerHTML = 'Nie udało się pobrać planu: ' + e.message + '.<br>' + (e.message === 'Zły klucz' ? 'Sprawdź klucz poniżej.' : 'Spróbuj ponownie za chwilę.'); } }
+    else $('#lstat').innerHTML = 'Pierwsze uruchomienie: wpisz klucz gry (dostaniesz go od Szymona).';
+    $('#lstat').insertAdjacentHTML('beforeend', '<div style="margin-top:10px"><input type="text" id="kIn" placeholder="Klucz" autocomplete="off" style="width:100%;padding:10px;border:1px solid #c5cbd3;border-radius:10px;font:inherit"><button class="btn pri" id="kOk" style="margin-top:8px">Zapisz i pobierz plan</button></div>');
+    $('#kOk').onclick = () => { const k = $('#kIn').value.trim(); if (k.length < 12) return; LS('gra.sync', {url: GRA_URL, key: k}); location.reload(); };
+    return; }
+  if (!D) { $('#lstat').innerHTML = 'Brak planu mieszkania na tym urządzeniu. Otwórz grę z Planownika: <b>Plik → Wyścig RC</b>.'; return; }
   $('#pnm').textContent = ' · ' + (HOME.name || '');
   if (!TRACKS.length) { $('#lstat').textContent = 'Dla projektu „' + (HOME.name || '') + '” nie ma jeszcze przygotowanych torów.'; return; }
   try {
     buildCollision(); await init3D(); requestAnimationFrame(frame);
     $('#lstat').textContent = 'Wybierz tor, wpisz imię i naciśnij Start.'; $('#bGo').disabled = false; openMenu();
+    sendHomeForFamily();
   } catch (e) { console.error(e); $('#lstat').textContent = 'Nie udało się wczytać gry: ' + e.message; }
 })();
 </script>

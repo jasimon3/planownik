@@ -101,7 +101,7 @@ export function buildScene(D) {
           boxAt(ax + ux * mid + nx * dep, hgt - F / 2, az + uz * mid + nz * dep, w, F, t, rotY, mFrame);
           const hs = o.hg === 'R' ? o.s1 - F : o.s0 + F, lw = w - 2 * F, sgn = o.out ? 1 : -1, faceD = o.out ? t : 0;
           const hx = ax + ux * hs + nx * faceD, hz = az + uz * hs + nz * faceD;
-          boxAt(hx + nx * sgn * lw / 2, (hgt - F) / 2, hz + nz * sgn * lw / 2, .04, hgt - F, lw, rotY, mFrame);
+          if (!D.noLeaves) boxAt(hx + nx * sgn * lw / 2, (hgt - F) / 2, hz + nz * sgn * lw / 2, .04, hgt - F, lw, rotY, mFrame);   // gra: bez skrzydeł
           continue;
         }
         // okno / drzwi balkonowe: rama na głębokości wnęki, szyby, słupki między skrzydłami

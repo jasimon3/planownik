@@ -192,12 +192,12 @@ const CAT=[
  {g:'Salon',k:'malm4',n:'Komoda MALM 4 szuflady 80×48',w:.8,d:.48,t:'chest'},
  {g:'Salon',k:'lillb3',n:'Komoda LILLBERGET 3 szuflady 70×43',w:.7,d:.43,t:'chest'},
  {g:'Salon',k:'lillb6',n:'Komoda LILLBERGET 6 szuflad 140×43',w:1.4,d:.43,t:'chest'},
- {g:'Salon',k:'rtv',n:'Szafka RTV',w:1.2,d:.4,t:'rtv'},
+ {g:'Salon',k:'rtv',n:'Szafka RTV',w:1.2,d:.4,t:'rtv'},{g:'Salon',k:'rtvol',n:'Szafka RTV Olafka',w:1,d:.4,t:'rtv'},
  {g:'Salon',k:'shelf',n:'Regał',w:.8,d:.28,t:'shelf'},
  {g:'Jadalnia',k:'dsq',n:'Stół prostokątny z krzesłami',w:.8,d:.8,t:'dsq'},
  {g:'Jadalnia',k:'dround',n:'Stół okrągły z krzesłami',w:1,d:1,t:'dround'},
  {g:'Jadalnia',k:'chair',n:'Krzesło',w:.45,d:.5,t:'chair'},
- {g:'Salon',k:'tv',n:'Telewizor 55" (połóż na meblu)',w:1.23,d:.25,t:'tv'},
+ {g:'Salon',k:'tv',n:'Telewizor 55" (połóż na meblu)',w:1.23,d:.25,t:'tv'},  {g:'Salon',k:'tv32',n:'Telewizor 32" (połóż na meblu)',w:.73,d:.18,t:'tv'},  {g:'Salon',k:'tv40',n:'Telewizor 40" (połóż na meblu)',w:.9,d:.2,t:'tv'},  {g:'Salon',k:'tv65',n:'Telewizor 65" (połóż na meblu)',w:1.45,d:.3,t:'tv'},  {g:'Salon',k:'xbox',n:'Xbox Series X (połóż na meblu)',w:.151,d:.151,t:'xbox'},
  {g:'Inne',k:'custom',n:'Własny mebel',w:.6,d:.6,t:'custom'},
  {g:'Biuro',k:'desk',n:'Biurko z krzesłem',w:1.2,d:.6,t:'desk'},
  {g:'Kuchnia METOD (dolne)',k:'m20',n:'Szafka METOD 20',w:.2,d:.6,t:'cab'},
@@ -297,6 +297,7 @@ function furnSVG(f,r,local,o){const c=catOf(f),T=tf(r,local),p=T([f.x,f.y]),ang=
    case'chair':g=`<g transform="scale(${w/.44} ${d/.44})">${chair(0,0,180)}</g>`;break;
    case'showerq':g=`<path class="fb" d="M${x0} ${y0}L${x1} ${y0}L${x1} ${y1}A${w} ${d} 0 0 1 ${x0} ${y0}Z"/><path class="fd" d="M${x0+.07} ${y0+.04}L${x1-.04} ${y0+.04}L${x1-.04} ${y1-.07}A${w-.08} ${d-.08} 0 0 1 ${x0+.07} ${y0+.04}Z"/>`+Ci(x1-.13,0,.035,'fd')+Ci(x1-.13,0,.015,'fd')+colSVG(f);break;
    case'tv':{const sw=Math.min(w*.35,.4),sd=Math.max(.06,d*.55);g=Rc(-sw/2,-sd/2,sw,sd,'fb',.02)+Rc(x0,y0+.02,w,.05,'fwall',.01);break}
+   case'xbox':g=Rc(x0,y0,w,d,'fwall',.012)+Ci(0,0,w*.32,'fd');break;
    case'custom':g=Rc(x0,y0,w,d)+Tx(esc(f.lab||'Mebel'),Math.max(.05,Math.min(.14,w/Math.max(4,(f.lab||'Mebel').length)*1.6,d*.35)));break;
    case'cart':{// wózek: z lewej 3 szuflady, z prawej półki z listewek, kółka w narożnikach (widok z góry = blat)
      const dx=x0+w*.57;g=Rc(x0,y0,w,d,'fb',.01)+Ln(dx,y0,dx,y1)+Ln(x0+.08,y1-.025,dx-.08,y1-.025)+Ln(dx+.03,y0+d*.33,x1-.03,y0+d*.33)+Ln(dx+.03,y0+d*.66,x1-.03,y0+d*.66)
@@ -349,11 +350,11 @@ function zoneBad(r,f,zn){const a=(f.rot||0)*Math.PI/180,c=Math.cos(a),sn=Math.si
   const inside=(q)=>{let k=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[xi,yi]=poly[i],[xj,yj]=poly[j];if((yi>q[1])!==(yj>q[1])&&q[0]<(xj-xi)*(q[1]-yi)/(yj-yi)+xi)k=!k}return k};
   if(pts.some(q=>!inside(q)))return true;
   const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]),zx0=Math.min(...xs)+.005,zx1=Math.max(...xs)-.005,zy0=Math.min(...ys)+.005,zy1=Math.max(...ys)-.005;
-  return(r.furn||[]).some(o=>{if(o===f||isTV(o))return false;const b=fuBox(o);return b.x0<zx1&&b.x1>zx0&&b.y0<zy1&&b.y1>zy0})}
+  return(r.furn||[]).some(o=>{if(o===f||onTop(o))return false;const b=fuBox(o);return b.x0<zx1&&b.x1>zx0&&b.y0<zy1&&b.y1>zy0})}
 // odległości zaznaczonego mebla do ścian i najbliższych mebli (4 kierunki)
 function fuDims(r,f,T,fs){const b=fuBox(f);if(!b.ax)return'';const poly=nxOutline(r),segs=[];
   for(let i=0;i<poly.length;i++)segs.push([poly[i],poly[(i+1)%poly.length]]);
-  for(const o of r.furn||[]){if(o===f||isTV(o))continue;const c=fuBox(o);if(!c.ax)continue;segs.push([[c.x0,c.y0],[c.x1,c.y0]],[[c.x1,c.y0],[c.x1,c.y1]],[[c.x1,c.y1],[c.x0,c.y1]],[[c.x0,c.y1],[c.x0,c.y0]])}
+  for(const o of r.furn||[]){if(o===f||onTop(o))continue;const c=fuBox(o);if(!c.ax)continue;segs.push([[c.x0,c.y0],[c.x1,c.y0]],[[c.x1,c.y0],[c.x1,c.y1]],[[c.x1,c.y1],[c.x0,c.y1]],[[c.x0,c.y1],[c.x0,c.y0]])}
   const cast=(p,dx,dy)=>{let best=1e9;for(const[a,q]of segs){const ex=q[0]-a[0],ey=q[1]-a[1],den=dx*ey-dy*ex;if(Math.abs(den)<1e-9)continue;
     const t=((a[0]-p[0])*ey-(a[1]-p[1])*ex)/den,u=((a[0]-p[0])*dy-(a[1]-p[1])*dx)/den;if(t>1e-4&&u>=-1e-6&&u<=1+1e-6&&t<best)best=t}return best};
   const mx=(b.x0+b.x1)/2,my=(b.y0+b.y1)/2;let s='';
@@ -374,9 +375,10 @@ function winSwing(A,ux,uy,nx,ny,L,sk,hs){sk=Math.max(1,Math.min(3,sk|0));const P
     return`<path class="wsw" d="M${H[0]} ${H[1]}L${lf[0]} ${lf[1]}A${r} ${r} 0 0 ${cr>0?1:0} ${Ee[0]} ${Ee[1]}"/>`};
   const w=L/sk;if(sk===1)s+=hs==='R'?arc(L,0):arc(0,L);else if(sk===2)s+=arc(0,w)+arc(L,w);else s+=arc(0,w)+arc(w,2*w)+arc(L,2*w);return s}
 const fuName=f=>catOf(f).t==='custom'&&f.lab?f.lab:catOf(f).n;
-const isTV=f=>catOf(f).t==='tv';
+const isTV=f=>catOf(f).t==='tv',onTop=f=>{const t=catOf(f).t;return t==='tv'||t==='xbox'};   // telewizor i konsola kładzione na meblu
 // telewizor położony na meblu: środek na środku mebla, ten sam obrót, rysowany nad nim
-function tvHost(r,f){return(r.furn||[]).find(o=>o!==f&&!isTV(o)&&(()=>{const b=fuBox(o);return f.x>b.x0&&f.x<b.x1&&f.y>b.y0&&f.y<b.y1})())}
+function tvHost(r,f){return(r.furn||[]).find(o=>o!==f&&!onTop(o)&&(()=>{const b=fuBox(o);return f.x>b.x0&&f.x<b.x1&&f.y>b.y0&&f.y<b.y1})())}
+function topsOn(r,h){return(r.furn||[]).filter(o=>catOf(o).t==='xbox'&&tvHost(r,o)===h)}   // konsole leżące na meblu (jadą razem z nim)
 function tvsOn(r,h){return(r.furn||[]).filter(o=>isTV(o)&&Math.abs(o.x-h.x)<.01&&Math.abs(o.y-h.y)<.01)}
 const opName=o=>o.t==='door'?'Drzwi':o.t==='bdoor'?'Drzwi balkonowe':'Okno',slOf=o=>o.t==='win'?(o.sl!=null?o.sl:.9):0;
 const wnG=()=>P&&P.wnd!=null?P.wnd:.2,ndOf=op=>op.nd!=null?op.nd:wnG();
@@ -392,7 +394,7 @@ function chairBad(r,f,cx,cy,ad,sz){const a=(f.rot||0)*Math.PI/180,c=Math.cos(a),
   const pts=[[-h,-h],[h,-h],[h,h],[-h,h]].map(([x,y])=>{const lx=cx+x*cb-y*sb,ly=cy+x*sb+y*cb;return[f.x+lx*c-ly*sn,f.y+lx*sn+ly*c]});
   const inside=q=>{let k=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[xi,yi]=poly[i],[xj,yj]=poly[j];if((yi>q[1])!==(yj>q[1])&&q[0]<(xj-xi)*(q[1]-yi)/(yj-yi)+xi)k=!k}return k};
   if(pts.some(q=>!inside(q)))return true;const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]),X0=Math.min(...xs),X1=Math.max(...xs),Y0=Math.min(...ys),Y1=Math.max(...ys);
-  return(r.furn||[]).some(o=>{if(o===f||isTV(o))return false;const q=fuBox(o);return q.x0<X1&&q.x1>X0&&q.y0<Y1&&q.y1>Y0})}
+  return(r.furn||[]).some(o=>{if(o===f||onTop(o))return false;const q=fuBox(o);return q.x0<X1&&q.x1>X0&&q.y0<Y1&&q.y1>Y0})}
 // kolumna prysznicowa: ściana kabiny (B = tył, L = lewa, R = prawa); domyślnie krótsza ściana
 const CABFR=['szuflada + drzwi','drzwi','2 szuflady','3 szuflady','4 szuflady'],CABFS=['gładkie','z ramką','frezowane'],COLW={B:'tył',L:'lewa',R:'prawa'},PAXIN=['półki','drążek + szuflady','2 drążki + kosz','półki + szuflady'];
 function colWall(f){const t=catOf(f).t;if(t==='showerq')return f.cw==='R'?'R':'B';return f.cw||(f.w>f.d+1e-6?'L':'B')}
@@ -400,14 +402,15 @@ function colPos(t,w,d,cw){if(t==='showerq')return cw==='R'?[w/2-.06,-d/2+.3,-1,0
   return cw==='L'?[-w/2+.06,0,1,0]:cw==='R'?[w/2-.06,0,-1,0]:[0,-d/2+.06,0,1]}
 function findFu(id){for(const r of P.rooms)for(const f of r.furn||[])if(f.id===id)return{r,f};return null}
 const NOSNAP=new Set(['tsq','tround','dsq','dround']);
-function snapFu(r,f){if(isTV(f)){const h=tvHost(r,f);if(h){f.x=h.x;f.y=h.y;f.rot=h.rot||0;const i=r.furn.indexOf(f);if(i>=0&&i<r.furn.length-1){r.furn.splice(i,1);r.furn.push(f)}return}}
+function snapFu(r,f){if(catOf(f).t==='xbox'){const h=tvHost(r,f);f.x=Math.round(f.x*100)/100;f.y=Math.round(f.y*100)/100;if(h){f.rot=h.rot||0;const i=r.furn.indexOf(f);if(i>=0&&i<r.furn.length-1){r.furn.splice(i,1);r.furn.push(f)}}return}   // konsola: leży tam, gdzie ją położysz
+  if(isTV(f)){const h=tvHost(r,f);if(h){f.x=h.x;f.y=h.y;f.rot=h.rot||0;const i=r.furn.indexOf(f);if(i>=0&&i<r.furn.length-1){r.furn.splice(i,1);r.furn.push(f)}return}}
   const thr=SNAP/V.s,b=fuBox(f);if(!b.ax||NOSNAP.has(catOf(f).t)){f.x=Math.round(f.x*100)/100;f.y=Math.round(f.y*100)/100;clampFu(r,f);return}
   const g=geo(r),n=r.walls.length,bx={v:null,e:thr},by={v:null,e:thr},tryX=(dlt)=>{if(Math.abs(dlt)<bx.e){bx.e=Math.abs(dlt);bx.v=dlt}},tryY=(dlt)=>{if(Math.abs(dlt)<by.e){by.e=Math.abs(dlt);by.v=dlt}};
   const ov=(a0,a1,b0,b1)=>Math.min(a1,b1)-Math.max(a0,b0)>-thr;
   for(let i=0;i<n;i++){const p=g.pts[i],q=g.pts[i+1];
     if(Math.abs(p[0]-q[0])<1e-6&&ov(b.y0,b.y1,Math.min(p[1],q[1]),Math.max(p[1],q[1]))){tryX(p[0]-b.x0);tryX(p[0]-b.x1)}
     if(Math.abs(p[1]-q[1])<1e-6&&ov(b.x0,b.x1,Math.min(p[0],q[0]),Math.max(p[0],q[0]))){tryY(p[1]-b.y0);tryY(p[1]-b.y1)}}
-  for(const o of r.furn||[]){if(o===f||isTV(o))continue;const c=fuBox(o);if(!c.ax)continue;
+  for(const o of r.furn||[]){if(o===f||onTop(o))continue;const c=fuBox(o);if(!c.ax)continue;
     if(ov(b.y0,b.y1,c.y0,c.y1)){tryX(c.x1-b.x0);tryX(c.x0-b.x1);tryX(c.x0-b.x0);tryX(c.x1-b.x1)}
     if(ov(b.x0,b.x1,c.x0,c.x1)){tryY(c.y1-b.y0);tryY(c.y0-b.y1);tryY(c.y0-b.y0);tryY(c.y1-b.y1)}}
   f.x=bx.v!==null?Math.round((f.x+bx.v)*1000)/1000:Math.round(f.x*100)/100;f.y=by.v!==null?Math.round((f.y+by.v)*1000)/1000:Math.round(f.y*100)/100;clampFu(r,f)}
@@ -416,7 +419,7 @@ function clampFu(r,f){const g=geo(r),xs=g.pts.map(p=>p[0]),ys=g.pts.map(p=>p[1])
 function futb(){const t=$('#futb'),h=selFu&&findFu(selFu);t.hidden=!h||view!=='proj';if(t.hidden)return;
   $('#futbN').textContent=fuName(h.f);$('#futbDel').hidden=mode!=='room';
   for(const[id,k]of[['#futbW','w'],['#futbD','d']]){const i=$(id);if(document.activeElement!==i)i.value=Math.round(h.f[k]*100)}
-  const ct=catOf(h.f).t,crn=ct==='cabcor'||ct==='cabc88',shw=ct==='shower'||ct==='showerq',pax=ct==='pax',nbOk=ct==='sink'||ct==='vanity'||crn||shw||pax;$('#futbNb').hidden=!nbOk;{const cb=ct==='cab';$('#futbFr').hidden=$('#futbFs').hidden=!cb;if(cb){$('#futbFr').textContent='Fronty: '+CABFR[h.f.fr|0];$('#futbFs').textContent='Styl: '+CABFS[h.f.fs|0]}}if(nbOk)$('#futbIn').hidden=!pax;if(pax)$('#futbIn').textContent='Wnętrze: '+PAXIN[h.f.inr|0];$('#futbNb').textContent=pax?'Drzwi: '+(h.f.doors?(Math.abs(h.f.w-.75)<.03?'gładkie 25+50':'BERGSBO'):'brak'):shw?'Kolumna: '+COLW[colWall(h.f)]:crn?'Zlew: '+(h.f.cs?'tak':'nie'):(ct==='sink'?'Komory: ':'Umywalki: ')+(h.f.nb===2?2:1);
+  const ct=catOf(h.f).t,crn=ct==='cabcor'||ct==='cabc88',shw=ct==='shower'||ct==='showerq',pax=ct==='pax',nbOk=ct==='sink'||ct==='vanity'||crn||shw||pax;$('#futbNb').hidden=!nbOk;{const cb=ct==='cab';$('#futbFr').hidden=$('#futbFs').hidden=!cb;if(cb){$('#futbFr').textContent='Fronty: '+CABFR[h.f.fr|0];$('#futbFs').textContent='Styl: '+CABFS[h.f.fs|0]}}if(nbOk)$('#futbIn').hidden=!pax;if(pax)$('#futbIn').textContent='Wnętrze: '+PAXIN[h.f.inr|0];$('#futbNb').textContent=pax?'Drzwi: '+(h.f.doors?(Math.abs(h.f.w-.75)<.03?'gładkie 25+50':h.f.doors===2?'TONSTAD':'BERGSBO'):'brak'):shw?'Kolumna: '+COLW[colWall(h.f)]:crn?'Zlew: '+(h.f.cs?'tak':'nie'):(ct==='sink'?'Komory: ':'Umywalki: ')+(h.f.nb===2?2:1);
   $('#futbLw').hidden=ct!=='custom';if(ct==='custom'&&document.activeElement!==$('#futbL'))$('#futbL').value=h.f.lab||'';
   const sl=catOf(h.f).t==='sofaL';$('#futbSide').hidden=!sl&&!crn;if(sl)$('#futbSide').textContent='Szezlong: '+(h.f.side==='L'?'L':'P');if(crn)$('#futbSide').textContent='Narożnik: '+(h.f.side==='R'?'P':'L')}
 // zmiana głębokości nie odsuwa mebla od ściany (tył zostaje na miejscu)

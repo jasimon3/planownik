@@ -192,7 +192,7 @@ const CAT=[
  {g:'Salon',k:'malm4',n:'Komoda MALM 4 szuflady 80×48',w:.8,d:.48,t:'chest'},
  {g:'Salon',k:'lillb3',n:'Komoda LILLBERGET 3 szuflady 70×43',w:.7,d:.43,t:'chest'},
  {g:'Salon',k:'lillb6',n:'Komoda LILLBERGET 6 szuflad 140×43',w:1.4,d:.43,t:'chest'},
- {g:'Salon',k:'rtv',n:'Szafka RTV',w:1.2,d:.4,t:'rtv'},{g:'Salon',k:'rtvol',n:'Szafka RTV Olafka',w:1,d:.4,t:'rtv'},
+ {g:'Salon',k:'rtv',n:'Szafka RTV',w:1.2,d:.4,t:'rtv'},{g:'Salon',k:'rtvol',n:'Szafka RTV skandynawska 100',w:1,d:.4,t:'rtv'},
  {g:'Salon',k:'shelf',n:'Regał',w:.8,d:.28,t:'shelf'},
  {g:'Jadalnia',k:'dsq',n:'Stół prostokątny z krzesłami',w:.8,d:.8,t:'dsq'},
  {g:'Jadalnia',k:'dround',n:'Stół okrągły z krzesłami',w:1,d:1,t:'dround'},

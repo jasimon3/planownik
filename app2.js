@@ -52,7 +52,7 @@ function data3D(all){const rooms=[],ops=[],only=!all&&mode==='room'&&cur()?cur()
       const A=T(a),B=T(b),c=Math.cos(r.rot*Math.PI/180),sn=Math.sin(r.rot*Math.PI/180);
       edges.push({a:A,b:B,n:[nx*c-ny*sn,nx*sn+ny*c],ops:eo});
       for(const o of eo){const P1=[A[0]+(B[0]-A[0])*o.s0/len,A[1]+(B[1]-A[1])*o.s0/len],P2=[A[0]+(B[0]-A[0])*o.s1/len,A[1]+(B[1]-A[1])*o.s1/len];ops.push({p0:P1,p1:P2,lo:o.t==='win'?o.sl:0,hi:o.sl+o.ht})}}
-    const furn=(r.furn||[]).map(f=>{const c=catOf(f),h=isTV(f)&&tvHost(r,f);return{t:c.t,k:f.k,w:f.w,d:f.d,c:T([f.x,f.y]),rot:(r.rot||0)+(f.rot||0),host:h?catOf(h).t:null,hostK:h?h.k:null,nb:f.nb,cs:!!f.cs,doors:!!f.doors,inr:f.inr|0,fr:f.fr|0,fs:f.fs|0,side:f.side,col:(c.t==='shower'||c.t==='showerq')?colPos(c.t,f.w,f.d,colWall(f)):null}});
+    const furn=(r.furn||[]).map(f=>{const c=catOf(f),h=onTop(f)&&tvHost(r,f);return{t:c.t,k:f.k,w:f.w,d:f.d,c:T([f.x,f.y]),rot:(r.rot||0)+(f.rot||0),host:h?catOf(h).t:null,hostK:h?h.k:null,nb:f.nb,cs:!!f.cs,doors:f.doors===2?2:!!f.doors,inr:f.inr|0,fr:f.fr|0,fs:f.fs|0,side:f.side,col:(c.t==='shower'||c.t==='showerq')?colPos(c.t,f.w,f.d,colWall(f)):null}});
     rooms.push({name:r.name,out:isOut(r),floor:poly.map(T),edges,furn})}
   const fi=only?0:-1;
   return{H:P.h||2.6,t:P.wt||.12,rooms,ops,focus:fi}}
@@ -159,7 +159,7 @@ cv.addEventListener('pointerdown',e=>{
   if(SK.on){cv.setPointerCapture(e.pointerId);SK.cur=[toW(e)];drag={k:'draw',sx:e.clientX,sy:e.clientY,lx:e.clientX,ly:e.clientY};return}
   const fh=e.target.closest('[data-fu]'),oh=e.target.closest('[data-op]'),w=e.target.closest('[data-wall]'),rm=e.target.closest('[data-room]');
   const base={sx:e.clientX,sy:e.clientY,moved:false,snap:JSON.stringify(P)};
-  if(fh){const h=findFu(fh.dataset.fu);if(h){cv.setPointerCapture(e.pointerId);if(P.sel!==h.r.id){P.sel=h.r.id;selWall=0}selFu=h.f.id;all();drag={...base,k:'fu',r:h.r,f:h.f,ox:h.f.x,oy:h.f.y,att:isTV(h.f)?[]:tvsOn(h.r,h.f)};return}}
+  if(fh){const h=findFu(fh.dataset.fu);if(h){cv.setPointerCapture(e.pointerId);if(P.sel!==h.r.id){P.sel=h.r.id;selWall=0}selFu=h.f.id;all();drag={...base,k:'fu',r:h.r,f:h.f,ox:h.f.x,oy:h.f.y,att:onTop(h.f)?[]:tvsOn(h.r,h.f),att2:onTop(h.f)?[]:topsOn(h.r,h.f).map(o=>({o,dx:o.x-h.f.x,dy:o.y-h.f.y}))};return}}
   if(oh&&cur()){const r=cur(),j=+oh.dataset.op;cv.setPointerCapture(e.pointerId);selWall=r.open[j].w;all();drag={...base,k:'op',r,j,o0:r.open[j].o};return}
   const nxh=e.target.closest('[data-nx]');
   if(nxh&&cur()){const r=cur(),[i,j]=nxh.dataset.nx.split(':').map(Number),z=(r.walls[i].nx||[])[j];if(z){cv.setPointerCapture(e.pointerId);selWall=i;selSeg=null;all();drag={...base,k:'nx',r,i,z,o0:z.o,d0:z.d};return}}
@@ -223,7 +223,7 @@ cv.addEventListener('pointermove',e=>{if(PT.has(e.pointerId))PT.set(e.pointerId,
   else if(drag.k==='wall'){const l=toLocal(r,dx,dy);wallDrag(drag,l[0],l[1])}
   else if(drag.k==='nx'){const l=toLocal(r,dx,dy),{u,ni,L:Lw}=nxGeom(r,geo(r),drag.i),z=drag.z,dir=z.t==='in'?ni:[-ni[0],-ni[1]];
     z.o=Math.round(Math.max(0,Math.min(Lw-z.w,drag.o0+l[0]*u[0]+l[1]*u[1]))*100)/100;z.d=Math.round(Math.max(0.02,drag.d0+l[0]*dir[0]+l[1]*dir[1])*100)/100}
-  else if(drag.k==='fu'){const l=toLocal(r,dx,dy);drag.f.x=drag.ox+l[0];drag.f.y=drag.oy+l[1];snapFu(r,drag.f);for(const tv of drag.att||[]){tv.x=drag.f.x;tv.y=drag.f.y;tv.rot=drag.f.rot||0}}
+  else if(drag.k==='fu'){const l=toLocal(r,dx,dy);drag.f.x=drag.ox+l[0];drag.f.y=drag.oy+l[1];snapFu(r,drag.f);for(const tv of drag.att||[]){tv.x=drag.f.x;tv.y=drag.f.y;tv.rot=drag.f.rot||0}for(const a of drag.att2||[]){a.o.x=drag.f.x+a.dx;a.o.y=drag.f.y+a.dy}}
   else if(drag.k==='op'){const o=r.open[drag.j],g=geo(r),Pp=g.pts[o.w],Q=g.pts[o.w+1],L0=r.walls[o.w].l||1,l=toLocal(r,dx,dy);
     const t=(l[0]*(Q[0]-Pp[0])+l[1]*(Q[1]-Pp[1]))/L0;o.o=Math.round(Math.max(0,Math.min(L0-o.wd,drag.o0+t))*100)/100}
   draw()});
@@ -504,14 +504,14 @@ $('#drOk').onclick=()=>{if(!SK.strokes.length)return;mark();const made=[];let nr
   if(!made.length){undo.pop();toast('Nie udało się rozpoznać szkiców');return}
   P.rooms.push(...made);P.sel=made[made.length-1].id;selWall=0;SK.on=false;SK.strokes=[];drawbar();save();all();fit();draw();
   toast(`Dodano ${made.length} ${made.length===1?'pokój':made.length<5?'pokoje':'pokoi'}. Popraw wymiary w edycji albo zmierz dalmierzem.`)};
-$('#futbRot').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();const att=isTV(h.f)?[]:tvsOn(h.r,h.f);h.f.rot=rq((h.f.rot||0)+90);snapFu(h.r,h.f);for(const tv of att){tv.x=h.f.x;tv.y=h.f.y;tv.rot=h.f.rot}save();all()};
+$('#futbRot').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();const att=onTop(h.f)?[]:tvsOn(h.r,h.f),att2=onTop(h.f)?[]:topsOn(h.r,h.f).map(o=>({o,dx:o.x-h.f.x,dy:o.y-h.f.y}));h.f.rot=rq((h.f.rot||0)+90);snapFu(h.r,h.f);for(const a of att2){a.o.x=h.f.x-a.dy;a.o.y=h.f.y+a.dx;a.o.rot=h.f.rot}for(const tv of att){tv.x=h.f.x;tv.y=h.f.y;tv.rot=h.f.rot}save();all()};
 $('#futbDel').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();h.r.furn=h.r.furn.filter(x=>x!==h.f);selFu=null;save();all()};
 $('#futbOk').onclick=()=>{selFu=null;all()};
 $('#futbDup').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();const c=dupFu(h.r,h.f);selFu=c.id;save();all()};
 $('#futbFr').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();h.f.fr=((h.f.fr|0)+1)%CABFR.length;save();all();toast('Fronty szafki: '+CABFR[h.f.fr]+' (widok 3D)')};
 $('#futbFs').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();h.f.fs=((h.f.fs|0)+1)%CABFS.length;save();all();toast('Styl frontów: '+CABFS[h.f.fs]+' (widok 3D)')};
 $('#futbIn').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();h.f.inr=((h.f.inr|0)+1)%PAXIN.length;save();all();toast('Wnętrze szafy: '+PAXIN[h.f.inr]+(h.f.doors?' (widać po wyłączeniu drzwi)':''))};
-$('#futbNb').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();const tt=catOf(h.f).t;if(tt==='pax')h.f.doors=!h.f.doors;else if(tt==='shower'||tt==='showerq'){const o=tt==='showerq'?['B','R']:['B','L','R'];h.f.cw=o[(o.indexOf(colWall(h.f))+1)%o.length]}else if(tt==='cabcor'||tt==='cabc88')h.f.cs=!h.f.cs;else h.f.nb=h.f.nb===2?1:2;save();all()};
+$('#futbNb').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();const tt=catOf(h.f).t;if(tt==='pax'){const v=h.f.doors===true?1:(h.f.doors|0);h.f.doors=Math.abs(h.f.w-.75)<.03?(v?0:1):(v+1)%3}else if(tt==='shower'||tt==='showerq'){const o=tt==='showerq'?['B','R']:['B','L','R'];h.f.cw=o[(o.indexOf(colWall(h.f))+1)%o.length]}else if(tt==='cabcor'||tt==='cabc88')h.f.cs=!h.f.cs;else h.f.nb=h.f.nb===2?1:2;save();all()};
 $('#futbL').onchange=e=>{const h=selFu&&findFu(selFu);if(!h)return;mark();h.f.lab=e.target.value.trim().slice(0,40);save();all()};
 $('#futbSide').onclick=()=>{const h=selFu&&findFu(selFu);if(!h)return;mark();const t=catOf(h.f).t;if(t==='cabcor'||t==='cabc88')h.f.side=h.f.side==='R'?'L':'R';else h.f.side=h.f.side==='L'?'R':'L';save();all()};
 for(const[id,k]of[['#futbW','w'],['#futbD','d']])$(id).onchange=e=>{const h=selFu&&findFu(selFu),v=pn(e.target.value);if(!h||!(v>=5&&v<=1000))return futb();mark();setFuSize(h.f,k,v/100);clampFu(h.r,h.f);save();all()};

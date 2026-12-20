@@ -223,7 +223,7 @@ function buildCollision() {
   for (const r of D.rooms) for (const e of r.edges) {
     const ax = e.a[0], ay = e.a[1], dx = e.b[0] - ax, dy = e.b[1] - ay, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, nx = e.n[0], ny = e.n[1];
     const holes = [];
-    const tryHole = (s0, s1) => { const m = (s0 + s1) / 2, q = [ax + ux * m + nx * (T + .25), ay + uy * m + ny * (T + .25)]; if (onFloor(q)) { holes.push([Math.max(0, s0), Math.min(len, s1)]); SILLS.push({x: ax + ux * m + nx * T / 2, y: ay + uy * m + ny * T / 2, a: Math.atan2(uy, ux), w: s1 - s0, d: T + .04}); } };
+    const tryHole = (s0, s1) => { const m = (s0 + s1) / 2, q = [ax + ux * m + nx * (T + .25), ay + uy * m + ny * (T + .25)]; if (D.rooms.some(r => !r.out && inPoly(q, r.floor))) { holes.push([Math.max(0, s0), Math.min(len, s1)]); SILLS.push({x: ax + ux * m + nx * T / 2, y: ay + uy * m + ny * T / 2, a: Math.atan2(uy, ux), w: s1 - s0, d: T + .04}); } };
     for (const o of e.ops) if (o.t !== 'win') tryHole(o.s0, o.s1);
     for (const q of D.ops) { if (q.lo > .01) continue;   // tylko otwory od podłogi (drzwi, drzwi balkonowe)
       const d0 = (q.p0[0] - ax) * nx + (q.p0[1] - ay) * ny, d1 = (q.p1[0] - ax) * nx + (q.p1[1] - ay) * ny;

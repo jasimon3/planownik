@@ -175,7 +175,8 @@ export function buildScene(D) {
       case 'sofa': case 'arm': B(0, .21, 0, w, .42, d); B(0, .4, -d / 2 + .1, w, .8, .2); { const n = Math.max(1, Math.round((w - .36) / .65)), cw = (w - .36) / n; for (let i = 0; i < n; i++) B(-w / 2 + .18 + cw * (i + .5), .46, .06, cw - .02, .08, d - .3, mSoft); } B(-w / 2 + .09, .3, .1, .18, .6, d - .2); B(w / 2 - .09, .3, .1, .18, .6, d - .2); break;
       case 'sofaL': { const cw = .9, sx = f.side === 'L' ? -1 : 1;   // szezlong po prawej (P) albo lewej (L), jak na planie
         B(0, .21, -d / 2 + .45, w, .42, .9); B(sx * (w / 2 - cw / 2), .21, .45, cw, .42, d - .9);
-        B(0, .4, -d / 2 + .1, w, .8, .2); B(-sx * (w / 2 - .09), .3, -d / 2 + .5, .18, .6, .8); B(sx * (w / 2 - .09), .3, .1, .18, .6, d - .2); break; }
+        B(0, .4, -d / 2 + .1, w, .8, .2); B(-sx * (w / 2 - .09), .3, -d / 2 + .5, .18, .6, .8); B(sx * (w / 2 - .09), .3, .1, .18, .6, d - .2);
+        L(0, -d / 2 + .45, w / 2, .45); L(sx * (w / 2 - cw / 2), .45, cw / 2, (d - .9) / 2); own = true; break; }   // kolizja w kształcie L
       case 'dsq': B(0, .73, 0, w, .04, d); for (const sx of [-1, 1]) for (const sz of [-1, 1]) B(sx * (w / 2 - .05), .355, sz * (d / 2 - .05), .045, .71, .045);
         legs4(.05, .05, .025); own = true; tableChairs(); break;   // stół na 4 nogach
       case 'dround': { const p = P(0, 0); const top = cylAt(p[0], .73, p[1], w / 2, .04); top.scale.z = d / w; top.rotation.y = rotY; cylAt(p[0], .36, p[1], .05, .7); L(0, 0, .06, .06); own = true; tableChairs(); break; }
@@ -196,7 +197,8 @@ export function buildScene(D) {
         legs4(.03, .03, .018); own = true; break;
       case 'tv': { const sh = w * .5625 + .03; B(0, base + .07 + sh / 2, -d / 2 + .05, w, sh, .04, mDark); B(0, base + .04, -d / 2 + .05, .06, .07, .03, mDark); B(0, base + .01, 0, w * .3, .02, d * .6); break; }
       case 'xbox': { const xh = .301; B(0, base + xh / 2, 0, w, xh, d, mDark); const q = P(0, 0); cylAt(q[0], base + xh + .001, q[1], w * .4, .003, mSeam); break; }   // Xbox Series X (pionowo)
-      case 'wc': B(0, .55, -d / 2 + .1, w, 1.1, .2); B(0, .4 - .1, .1, w * .7, .3, d - .3); break;
+      case 'wc': B(0, .55, -d / 2 + .1, w, 1.1, .2); B(0, .4 - .1, .1, w * .7, .3, d - .3);   // podwieszany: pod miską (15 cm) da się przejechać
+        L(0, -d / 2 + .1, w / 2, .1); { const p = P(0, .1); over.push({x: p[0], y: p[1], c: ca, s: sa, hw: w * .35, hd: (d - .3) / 2, bot: .15}); } own = true; break;
       case 'bathc': case 'showerq': { // wanna / kabina narożna: dwa proste boki przy ścianach, front po łuku
         const x0 = -w / 2, x1 = w / 2, y0 = -d / 2, y1 = d / 2, q = shp(sh => { sh.moveTo(x0, y0); sh.lineTo(x1, y0); sh.lineTo(x1, y1); sh.absellipse(x1, y0, w, d, Math.PI / 2, Math.PI, false); }), p = P(0, 0);
         if (f.t === 'bathc') extr(q, .56, 0, mFurn, p[0], p[1], rotY); else { extr(q, .06, 0, mFurn, p[0], p[1], rotY); extr(q, 1.9, .06, mGlassF, p[0], p[1], rotY); column(f.col); }
@@ -206,7 +208,8 @@ export function buildScene(D) {
         B(0, .03, 0, w, .06, d);
         const g = new THREE.Mesh(new THREE.BoxGeometry(w - .02, 1.9, d - .02), mGlassF), p = P(0, 0);
         g.position.set(p[0], 1.01, p[1]); g.rotation.y = rotY; grp.add(g); column(f.col); break; }
-      case 'vanity': { B(0, .61, 0, w, .48, d); B(0, .86, 0, w, .02, d, mSoft); drawers(.4, .82, 1, f.nb === 2 ? 2 : 1);   // szafka wisząca, blat z umywalką (1 lub 2)
+      case 'vanity': { B(0, .61, 0, w, .48, d); { const p = P(0, 0); over.push({x: p[0], y: p[1], c: ca, s: sa, hw: w / 2, hd: d / 2, bot: .37}); } own = true;   // wisząca: pod spodem wolne
+        B(0, .86, 0, w, .02, d, mSoft); drawers(.4, .82, 1, f.nb === 2 ? 2 : 1);   // szafka wisząca, blat z umywalką (1 lub 2)
         const n = f.nb === 2 ? 2 : 1, bw = Math.min(n === 2 ? .45 : .6, w * (n === 2 ? .36 : .5)), bd = Math.min(d * .58, d - .13);
         for (let i = 0; i < n; i++) { const cx = n === 2 ? (i ? w / 4 : -w / 4) : 0; bowl(cx, -d / 2 + .1 + bd / 2, bw, bd, .87); tap(cx, -d / 2 + .05, .87); } break; }
       case 'basin': B(0, .8, 0, w, .12, d); break;
@@ -344,6 +347,8 @@ export function buildScene(D) {
         break; }
       case 'cart': { // wózek kuchenny: kółka, rama, drewniany blat; z lewej 3 zamknięte szuflady (fronty z pionowych desek, uchwyt), z prawej 2 półki z listewek i koszyk
         const p = .03, y0 = .08, yt = h - .04, dv = -w / 2 + w * .57, zf = d / 2 - p / 2;
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) L(sx * (w / 2 - .035), sz * (d / 2 - .035), .032, .032);   // na kółkach: autko przejedzie pod dolną ramą (8 cm)
+        body(y0); own = true;
         for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const q = P(sx * (w / 2 - .035), sz * (d / 2 - .035)); cylAt(q[0], .035, q[1], .03, .03, mDark); B(sx * (w / 2 - p / 2), (y0 + yt) / 2, sz * (d / 2 - p / 2), p, yt - y0, p); }
         B(0, h - .02, 0, w + .02, .04, d + .02, mSoft);   // blat
         for (const sz of [-1, 1]) B(dv, (y0 + yt) / 2, sz * (d / 2 - p / 2), p, yt - y0, p);   // słupek między szufladami a półkami

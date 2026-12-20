@@ -391,7 +391,7 @@ try{if(window.self!==window.top)$('#pv').hidden=false}catch(e){$('#pv').hidden=f
 
 // ---------- synchronizacja przez sync.php ----------
 const SY={url:'',key:'',on:false,busy:false,again:false,t:null,err:null,q:null};
-try{const c=JSON.parse(localStorage.getItem('planownik.sync-test')||'null');if(c&&c.url&&c.key){SY.url=c.url;SY.key=c.key;SY.on=true}}catch(e){}
+try{const c=JSON.parse(localStorage.getItem('planownik.sync-test')||(localStorage.getItem('planownik.sync-test-off')?null:localStorage.getItem('planownik.sync'))||'null');if(c&&c.url&&c.key){SY.url=c.url;SY.key=c.key;SY.on=true}}catch(e){}
 function sySt(){const b=$('#bSync');document.body.classList.toggle('syncon',SY.on);b.hidden=!SY.on;b.classList.remove('syok','syerr');if(!SY.on)return;
   if(SY.busy){b.textContent='Synchronizacja…';return}
   if(SY.err){b.classList.add('syerr');b.textContent='Sync: błąd';b.title=SY.err;return}
@@ -430,14 +430,14 @@ $('#syLink').onclick=async()=>{const k=$('#syK').value.trim()||SY.key;if(!k||k.l
 // link przywracania ...#sync=KLUCZ: część po # nie jest wysyłana na serwer strony, a od razu znika z paska adresu
 (()=>{const m=location.hash.match(/[#&]sync=([^&]+)/);if(!m)return;let k='';try{k=decodeURIComponent(m[1]).trim()}catch(e){}
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}if(k.length<12)return;
-  SY.url=SY.url||'https://sync.simon.vot.pl/planownik_sync/sync.php';SY.key=k;SY.on=true;SY.err=null;try{localStorage.setItem('planownik.sync-test',JSON.stringify({url:SY.url,key:k}))}catch(e){}sySt();
+  SY.url=SY.url||'https://sync.simon.vot.pl/planownik_sync/sync.php';SY.key=k;SY.on=true;SY.err=null;try{localStorage.removeItem('planownik.sync-test-off');localStorage.setItem('planownik.sync-test',JSON.stringify({url:SY.url,key:k}))}catch(e){}sySt();
   setTimeout(()=>syncNow(false).then(()=>toast(SY.err?'Błąd synchronizacji: '+SY.err:'Synchronizacja przywrócona. Projekty: '+S.projects.filter(p=>!p.sample).length)),300)})();
 // brak synchronizacji i tylko przykładowy projekt (np. po wyczyszczeniu danych przeglądarki): od razu pokaż okno synchronizacji
 setTimeout(()=>{if(!SY.on&&S.projects.every(p=>p.sample)&&!document.querySelector('dialog[open]')){$('#bSyncSet').click();
   $('#syInfo').textContent='Na tym urządzeniu nie ma Twoich projektów ani ustawień synchronizacji (np. po wyczyszczeniu danych Chrome). Wpisz klucz albo otwórz zapisany link przywracania.'}},1200);
-$('#syOff').onclick=()=>{SY.on=false;SY.err=null;try{localStorage.removeItem('planownik.sync-test')}catch(e){}sySt();$('#dS').close();toast('Synchronizacja wyłączona. Projekty zostają na tym urządzeniu.')};
+$('#syOff').onclick=()=>{SY.on=false;SY.err=null;try{localStorage.removeItem('planownik.sync-test');localStorage.setItem('planownik.sync-test-off','1')}catch(e){}sySt();$('#dS').close();toast('Synchronizacja wyłączona. Projekty zostają na tym urządzeniu.')};
 $('#syGo').onclick=async()=>{const u=$('#syU').value.trim(),k=$('#syK').value.trim();if(!/^https:\/\//.test(u))return $('#syInfo').textContent='Adres musi zaczynać się od https://';if(k.length<12)return $('#syInfo').textContent='Klucz jest za krótki';
-  SY.url=u;SY.key=k;SY.on=true;SY.err=null;try{localStorage.setItem('planownik.sync-test',JSON.stringify({url:u,key:k}))}catch(e){}$('#syInfo').textContent='Łączenie…';await syncNow(false);
+  SY.url=u;SY.key=k;SY.on=true;SY.err=null;try{localStorage.removeItem('planownik.sync-test-off');localStorage.setItem('planownik.sync-test',JSON.stringify({url:u,key:k}))}catch(e){}$('#syInfo').textContent='Łączenie…';await syncNow(false);
   if(SY.err){$('#syInfo').textContent='Błąd: '+SY.err}else{$('#dS').close();toast('Synchronizacja działa. Projekty: '+S.projects.length)}};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow(false)});
 window.addEventListener('online',()=>syncNow(false));

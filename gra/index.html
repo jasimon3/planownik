@@ -115,9 +115,10 @@
 </div>
 
 <script type="module">
-const ONLY = /[?&]klonowa\b/.test(location.search) ? 'chqup4p' : null;
+const ONLY = /[?&]p\b/.test(location.search) || /[#&]d=/.test(location.hash) ? null : 'chqup4p';
 const GRA_URL = 'https://sync.simon.vot.pl/planownik_sync/gra.php';
-try { const mk = location.hash.match(/[#&]k=([A-Za-z0-9-]{12,64})/); if (mk) { localStorage.setItem('gra.sync', JSON.stringify({url: GRA_URL, key: mk[1]})); history.replaceState(null, '', location.pathname + location.search); } } catch (e) {}
+try { const mk = (location.search + location.hash).match(/[?#&]k=([A-Za-z0-9-]{12,64})/); if (mk) { localStorage.setItem('gra.sync', JSON.stringify({url: GRA_URL, key: mk[1]}));
+  history.replaceState(null, '', location.pathname + location.search.replace(/[?&]k=[^&]*/, '').replace(/^&/, '?')); } } catch (e) {}   // klucz z linku ?k= (albo #k=) – zapisany i usunięty z paska adresu
 addEventListener('hashchange', () => { if (/[#&]k=/.test(location.hash)) location.reload(); });
 function keepHome(j) { try { localStorage.setItem('gra.dom', JSON.stringify(j)); if (j && j.id) localStorage.setItem('gra.dom.' + j.id, JSON.stringify(j)); } catch (e) {} return j; }
 function loadHome() {

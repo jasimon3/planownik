@@ -1,7 +1,7 @@
 # Planownik: lista zadań
 
 Wersja główna: 6.4 (17.12.2026), https://planownik.simon.vot.pl (pliki: index.html, app1.js, app2.js)
-Wersja testowa: https://planownik.simon.vot.pl/test/ (osobne dane, klucz `planownik.v2-test2`; obecnie = 6.3). Na prośbę właściciela drobne zmiany mogą iść od razu do głównej.
+Wersja testowa: usunięta 20.12.2026 (archiwum u właściciela). Zmiany idą od razu do głównej, większe najpierw jako podgląd do akceptacji.
 Aplikacja Android (APK): pakiet `pl.vot.simon.planownik.twa`, zbudowana w PWABuilder. Klucz podpisu przechowuje właściciel (nie w repozytorium).
 Synchronizacja: https://sync.simon.vot.pl/planownik_sync/sync.php (klucz tylko w pliku na serwerze i w aplikacjach)
 
@@ -39,17 +39,18 @@ Synchronizacja: https://sync.simon.vot.pl/planownik_sync/sync.php (klucz tylko w
 
 - [x] 6.4: komody w Salonie, szafka RTV, regał (książki z góry), szafka nocna, biurko z laptopem i lampką; łazienka (szafka z umywalką 120×40, umywalka, WC ze stelażem, bidet, kabina 80×80, wanny); okna 1–3 skrzydłowe z linią otwarcia i wnęką okienną; pomiar dalmierzem do zaznaczonego pola; odległości mebla do ścian; strefy otwierania mebli; lista mebli bez wyszukiwarki; sw v9 (zawsze najnowsze pliki); kolejne: krzesło, telewizor na meblu, własny mebel, kabina półokrągła, 1–2 komory/umywalki, wyszukiwarka mebli, globalna wnęka okienna 20 cm, edycja okna po stuknięciu, drzwi balkonowe, parapet, widok 3D (przycisk „3D”, w trybie pokoju od razu ten pokój; sofa L, krzesła przy stołach, wanna i kabina narożna, ściany zewnętrzne grubsze o wnękę okienną); 3D w aplikacji (okrojona biblioteka Three.js w częściach v3d/, budowane przez tools/build_v3d.py, zapamiętywane przez service worker; części 8 i 12 wgrane ręcznie 17.12.2026); detale 3D: książki na regale, szuflady i uchwyty, szczelina drzwi PAX, poduszki i kołdra, poduchy sofy, blat szafek kuchennych; fotel biurowy; krzesła wsunięte i odsunięte z kolizją; szafki narożne 128 (lewa/prawa) i 88×88 ze zlewem; palniki, piekarnik, zlewy i umywalki 1–2 w 3D; kolumna prysznicowa z wyborem ściany; front regału w 2D
 
-## Gra „Wyścig RC” (osobny program)
+## Gra „Wyścig RC” (tylko Klonowa, dwa tory)
 
-Osobny plik HTML (plan mieszkania i klucz w środku – tylko u właściciela, NIE w repozytorium). Silnik 3D pobierany z planownik.simon.vot.pl (v3d.js + v3d/). Rekordy i duchy: `gra.php` obok `sync.php` (z kluczem, NIE w repozytorium). Wersja w Planowniku (Plik → Wyścig RC, katalog `gra/`) zostaje jak jest.
-
-Zrobione (18.12.2026): 2 tory, 2 okrążenia, bramki na prawym pasie (tam i z powrotem osobno), buggy w skali ~1:24, kolory graczy (żółty, czerwony, zielony, niebieski), auto-drift przy szybkim skręcie + ręczny, pełne ściany i sufit za autem, kamera nie wchodzi w ściany, zapamiętane imiona, przejście do kuchni dodane w grze.
+Struktura (od 20.12.2026):
+1. planownik.simon.vot.pl – Planownik w przeglądarce (APK i plik na PC otwierają to samo; gra otwierana z Plik → Wyścig RC).
+2. /gra/ – gra; otwarta z Planownika ma przycisk „Admin” (admin.js: ustawienia jazdy dla wszystkich, usuwanie graczy, kasowanie wyników).
+3. /gra/?klonowa – gra rodzinna (ikona na ekranie, manifest.json, ikony gra/icons). Plan Klonowej pobiera z serwera gry (op domget) po podaniu klucza albo z linku /gra/?klonowa#k=KLUCZ. Bez przycisku Admin.
+4. Serwer: sync.php i gra.php (z kluczem, NIE w repozytorium). gra.php: get/put/del/cfg/reset/all/domput/domget.
+Zrezygnowano: wersje testowe (/test/, /test/gra/ z automatycznymi trasami), osobna strona konfiguratora, osobny plik Wyscig_RC_Klonowa.html.
 
 Do zrobienia:
-- Kamera nisko (ok. 15 cm, tuż nad autkiem) jako trzeci widok
-- POPRAWIĆ: wpisane imię nie pojawia się na liście wyboru imion (sprawdzić zapis gra.names przy Start, odczyt po pobraniu rekordów z serwera i pamięć pliku otwieranego z Pobranych na Androidzie)
-- Po testach usunąć z menu panel „Jazda…” (suwaki); domyślne od 18.12.2026: dawne 120% prędkości i 125% driftu = nowe 100%
-- Krzesła na cienkich nóżkach (3D i kolizje) – tor może przebiegać między nogami krzeseł i za krzesłem biurowym (sypialnia, drugi pokój)
+- Kamera nisko jest; ewentualnie: krzesła na cienkich nóżkach (3D i kolizje), tor między nogami krzeseł
+- POPRAWIĆ, jeśli nadal występuje: lista imion (profil gracza) na telefonie
 
 ## Pomysły do rozważenia
 

@@ -302,7 +302,7 @@ function furnSVG(f,r,local,o){const c=catOf(f),T=tf(r,local),p=T([f.x,f.y]),ang=
    case'cart':{// wózek: z lewej 3 szuflady, z prawej półki z listewek, kółka w narożnikach (widok z góry = blat)
      const dx=x0+w*.57;g=Rc(x0,y0,w,d,'fb',.01)+Ln(dx,y0,dx,y1)+Ln(x0+.08,y1-.025,dx-.08,y1-.025)+Ln(dx+.03,y0+d*.33,x1-.03,y0+d*.33)+Ln(dx+.03,y0+d*.66,x1-.03,y0+d*.66)
        +Ci(x0+.03,y0+.03,.02,'fd')+Ci(x1-.03,y0+.03,.02,'fd')+Ci(x0+.03,y1-.03,.02,'fd')+Ci(x1-.03,y1-.03,.02,'fd');break}
-   case'rtv':{const tw=Math.min(w*.8,1.4),sz=Math.min(.13,d*.32,w*.18);g=Rc(x0,y0,w,d)+Rc(-tw/2,y0+.04,tw,.05,'fwall',.01)+Ln(-.12,y0+.09,-.12,y0+.13)+Ln(.12,y0+.09,.12,y0+.13)+Tx('RTV',sz,(y1+y0+.13)/2);break}
+   case'rtv':{const sz=Math.min(.13,d*.32,w*.18);g=Rc(x0,y0,w,d)+Tx('RTV',sz,(y1+y0)/2);break}   // sam napis – telewizor dowolnej wielkości kładzie się osobno
    case'shelf':{// regał widziany z góry: rama, słupki co ok. 80 cm, grzbiety książek o różnej grubości
      g=Rc(x0,y0,w,d)+Ln(x0,y1-.012,x1,y1-.012)+Ln(x0,y1-.028,x1,y1-.028);const n=Math.max(1,Math.round(w/.8)),bk=[.03,.022,.035,.026,.04,.02,.03,.028,.024,.036,.018,.032];let k=0;
      for(let i=1;i<n;i++){const xx=x0+w*i/n;g+=Ln(xx,y0,xx,y1)}

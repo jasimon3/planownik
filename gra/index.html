@@ -106,7 +106,7 @@
     <h2>Synchronizacja wyników</h2>
     <p class="mut">Rekordy i duchy wymieniają się przez Twój serwer, tak jak projekty w Planowniku (plik gra.php obok sync.php, ten sam klucz). Jeśli Planownik na tym urządzeniu ma włączoną synchronizację, gra użyje jej ustawień sama.</p>
     <h3>Adres</h3><input type="text" id="sUrl" placeholder="https://sync.simon.vot.pl/planownik_sync/gra.php">
-    <h3>Klucz</h3><input type="password" id="sKey" placeholder="klucz synchronizacji">
+    <h3>Klucz albo kod rodzinny</h3><input type="password" id="sKey" placeholder="klucz lub kod rodzinny">
     <div class="row" style="margin-top:14px;justify-content:space-between">
       <button class="btn" id="sOff">Wyłącz</button>
       <div class="row"><button class="btn" id="sCancel">Anuluj</button><button class="btn pri" id="sOk">Zapisz</button></div>
@@ -117,7 +117,7 @@
 <script type="module">
 const ONLY = /[?&]p\b/.test(location.search) || /[#&]d=/.test(location.hash) ? null : 'chqup4p';
 const GRA_URL = 'https://sync.simon.vot.pl/planownik_sync/gra.php';
-try { const mk = (location.search + location.hash).match(/[?#&]k=([A-Za-z0-9-]{12,64})/); if (mk) { localStorage.setItem('gra.sync', JSON.stringify({url: GRA_URL, key: mk[1]}));
+try { const mk = (location.search + location.hash).match(/[?#&]k=([A-Za-z0-9-]{4,64})/); if (mk) { localStorage.setItem('gra.sync', JSON.stringify({url: GRA_URL, key: mk[1]}));
   history.replaceState(null, '', location.pathname + location.search.replace(/[?&]k=[^&]*/, '').replace(/^&/, '?')); } } catch (e) {}   // klucz z linku ?k= (albo #k=) – zapisany i usunięty z paska adresu
 addEventListener('hashchange', () => { if (/[#&]k=/.test(location.hash)) location.reload(); });
 function keepHome(j) { try { localStorage.setItem('gra.dom', JSON.stringify(j)); if (j && j.id) localStorage.setItem('gra.dom.' + j.id, JSON.stringify(j)); } catch (e) {} return j; }
@@ -346,7 +346,7 @@ let syncMsg = '';
 async function pull(track) {
   if (!syncCfg()) { syncMsg = 'Synchronizacja wyłączona: rekordy tylko na tym urządzeniu.'; return; }
   try { const j = await api({op: 'get', track}); dropBefore(track, j.resetAt); mergeBest(track, j.best, j.deleted); useCfg(j.cfg); syncMsg = 'Rekordy zsynchronizowane z serwerem.'; }
-  catch (e) { syncMsg = 'Brak połączenia z serwerem gry (' + e.message + '). Rekordy z tego urządzenia.'; }
+  catch (e) { syncMsg = e.message === 'Zły klucz' && ONLY ? 'Kod rodzinny się zmienił – wpisz nowy w „Synchronizacja…”.' : 'Brak połączenia z serwerem gry (' + e.message + '). Rekordy z tego urządzenia.'; }
 }
 async function push(track, name, rec) {
   if (!syncCfg()) return;
@@ -585,7 +585,7 @@ $('#rAgain').onclick = startRace; $('#rMenu').onclick = openMenu;
 $('#bSet').onclick = () => { const c = syncCfg() || {}; $('#sUrl').value = c.url || 'https://sync.simon.vot.pl/planownik_sync/gra.php'; $('#sKey').value = c.key || ''; $('#set').hidden = false; };
 $('#sCancel').onclick = () => $('#set').hidden = true;
 $('#sOff').onclick = () => { LS('gra.sync', {off: true}); $('#set').hidden = true; openMenu(); };
-$('#sOk').onclick = () => { const url = $('#sUrl').value.trim(), key = $('#sKey').value.trim(); if (!/^https:\/\//.test(url) || key.length < 12) return alert('Podaj adres https i klucz (co najmniej 12 znaków).'); LS('gra.sync', {url, key}); $('#set').hidden = true; openMenu(); };
+$('#sOk').onclick = () => { const url = $('#sUrl').value.trim(), key = $('#sKey').value.trim(); if (!/^https:\/\//.test(url) || key.length < 4) return alert('Podaj adres https i klucz albo kod rodzinny.'); LS('gra.sync', {url, key}); $('#set').hidden = true; openMenu(); };
 
 const SKN = 900; let skMesh = null, skPos = null, skI = 0, skLast = null;
 function initSkids() {
@@ -687,10 +687,10 @@ if ('serviceWorker' in navigator && location.hostname === 'planownik.simon.vot.p
   if (!D && ONLY) {   // gra rodzinna: plan Klonowej z serwera (raz), potrzebny klucz
     if (syncCfg()) { $('#lstat').textContent = 'Pobieram plan mieszkania…';
       try { const j = await api({op: 'domget', id: ONLY, track: TRACKS_ALL[0].id}); keepHome(j.dom); location.reload(); return; }
-      catch (e) { $('#lstat').innerHTML = 'Nie udało się pobrać planu: ' + e.message + '.<br>' + (e.message === 'Zły klucz' ? 'Sprawdź klucz poniżej.' : 'Spróbuj ponownie za chwilę.'); } }
-    else $('#lstat').innerHTML = 'Pierwsze uruchomienie: wpisz klucz gry (dostaniesz go od Szymona).';
-    $('#lstat').insertAdjacentHTML('beforeend', '<div style="margin-top:10px"><input type="text" id="kIn" placeholder="Klucz" autocomplete="off" style="width:100%;padding:10px;border:1px solid #c5cbd3;border-radius:10px;font:inherit"><button class="btn pri" id="kOk" style="margin-top:8px">Zapisz i pobierz plan</button></div>');
-    $('#kOk').onclick = () => { const k = $('#kIn').value.trim(); if (k.length < 12) return; LS('gra.sync', {url: GRA_URL, key: k}); location.reload(); };
+      catch (e) { $('#lstat').innerHTML = 'Nie udało się pobrać planu: ' + e.message + '.<br>' + (e.message === 'Zły klucz' ? 'Kod jest nieprawidłowy albo się zmienił – wpisz go poniżej.' : 'Spróbuj ponownie za chwilę.'); } }
+    else $('#lstat').innerHTML = 'Pierwsze uruchomienie: wpisz kod rodzinny (dostaniesz go od Szymona).';
+    $('#lstat').insertAdjacentHTML('beforeend', '<div style="margin-top:10px"><input type="text" id="kIn" inputmode="numeric" placeholder="Kod rodzinny" autocomplete="off" style="width:100%;padding:10px;border:1px solid #c5cbd3;border-radius:10px;font:inherit"><button class="btn pri" id="kOk" style="margin-top:8px">Zapisz i pobierz plan</button></div>');
+    $('#kOk').onclick = () => { const k = $('#kIn').value.trim(); if (k.length < 4) return; LS('gra.sync', {url: GRA_URL, key: k}); location.reload(); };
     return; }
   if (!D) { $('#lstat').innerHTML = 'Brak planu mieszkania na tym urządzeniu. Otwórz grę z Planownika: <b>Plik → Wyścig RC</b>.'; return; }
   $('#pnm').textContent = ' · ' + (HOME.name || '');

@@ -284,7 +284,7 @@ export function buildScene(D) {
         { const yb = .08; B(0, (yb + h) / 2, 0, w, h - yb, d); for (const sx of [-1, 1]) for (const sz of [-1, 1]) B(sx * (w / 2 - .04), yb / 2, sz * (d / 2 - .04), .035, yb, .035);
           legs4(.04, .04, .018); body(yb); own = true; drawers(yb + .02, h - .03, w > 1 ? 4 : 3, w > 1 ? 2 : 1); } break; }
       case 'night': B(0, h / 2, 0, w, h, d); drawers(.25, h - .03, 1); break;
-      case 'rtv': if (f.k === 'rtvol') {   // Szafka RTV Olafka: korpus z szufladą i otwartą półką na 4 skośnych nogach
+      case 'rtv': if (f.k === 'rtvol') {   // Szafka RTV skandynawska 100: korpus z szufladą i otwartą półką na 4 skośnych nogach
           const yb = .25, t = .018, top = .5, dl = w * .42;
           B(0, top - t / 2, 0, w, t, d); B(0, yb + t / 2, 0, w, t, d); B(-w / 2 + t / 2, (yb + top) / 2, 0, t, top - yb, d); B(w / 2 - t / 2, (yb + top) / 2, 0, t, top - yb, d);
           B(0, (yb + top) / 2, -d / 2 + .005, w - 2 * t, top - yb - 2 * t, .01); B(-w / 2 + t + dl, (yb + top) / 2, 0, t, top - yb - 2 * t, d - .01);   // tył, przegroda

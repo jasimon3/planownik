@@ -6,8 +6,8 @@
 <title>Planownik: Wyścig RC</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1f4b">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
 <link rel="icon" href="../icons/icon-192.png">
 <style>
   :root{--acc:#007bc0;--ink:#1f2937;--mut:#6b7280;--bg:#eef0f3}
@@ -318,6 +318,7 @@ function collide(c) {   // autko = dwa okręgi (przód i tył); kilka przejść 
 const LS = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
 let BEST = LS('gra.best') || {};   // {tor: {gracz: {t, g, ts}}}
 function syncCfg() {
+  const pl = LS('planownik.sync'); if (!ONLY && pl && pl.key && pl.url) return {url: pl.url.replace(/sync\.php(\?.*)?$/, 'gra.php'), key: pl.key};
   const own = LS('gra.sync'); if (own) return own.off ? null : own;
   if (/*SYNC*/null) return /*SYNC*/null;
   const p = LS('planownik.sync'); if (p && p.key && p.url) return {url: p.url.replace(/sync\.php(\?.*)?$/, 'gra.php'), key: p.key};
@@ -680,7 +681,8 @@ async function sendHomeForFamily() {
   const raw = localStorage.getItem('gra.dom.' + HOME.id); if (!raw) return;
   let h = 0; for (let i = 0; i < raw.length; i++) h = (h * 31 + raw.charCodeAt(i)) | 0;
   if (LS('gra.domsent.' + HOME.id) === h) return;
-  try { await api({op: 'domput', id: HOME.id, dom: JSON.parse(raw), track: TRACKS[0].id}); LS('gra.domsent.' + HOME.id, h); } catch (e) { console.warn('Plan nie wysłany', e); }
+  try { await api({op: 'domput', id: HOME.id, dom: JSON.parse(raw), track: TRACKS[0].id}); LS('gra.domsent.' + HOME.id, h); $('#sync').textContent += ' Plan dla rodziny wysłany.'; }
+  catch (e) { console.warn('Plan nie wysłany', e); $('#sync').textContent += ' Planu dla rodziny nie wysłano (' + e.message + ').'; }
 }
 if (ONLY) $('#bAdm').hidden = true;
 $('#bAdm').onclick = async () => { try { const m = await import('./admin.js?v=' + Date.now().toString(36).slice(0, 6));

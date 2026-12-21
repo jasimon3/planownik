@@ -1,7 +1,7 @@
 // Panel admina gry Wyścig RC – otwierany przyciskiem „Admin” w grze uruchomionej z Planownika (nie w grze rodzinnej).
 // Ustawienia jazdy dla wszystkich graczy, usuwanie graczy, kasowanie wyników. Wszystko zapisuje się na serwerze gry (gra.php).
 export default function openAdmin(ctx) {
-  const {api, syncCfg, LS, COLORS, trackName, useCfg, after} = ctx;
+  const {api, syncCfg, LS, COLORS, trackName, useCfg, after, CAR_COLORS, colOf, setSCols} = ctx;
   const TR = 'salon-sypialnia-2o';   // serwer wymaga nazwy toru przy każdym zapytaniu
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   const fmt = ms => (ms / 1000).toFixed(2).replace('.', ',') + ' s';
@@ -26,7 +26,7 @@ export default function openAdmin(ctx) {
     <div style="color:#6b7280;font-size:13px">Rodzina wpisuje go raz w grze (planownik.simon.vot.pl/gra/) albo dostaje link /gra/?k=KOD. Pozwala tylko grać i zapisywać wyniki.</div>
     <div style="display:flex;gap:8px;margin-top:8px"><input type="text" id="aKod" inputmode="numeric" maxlength="8" style="flex:1;padding:9px 10px;border:1px solid #c5cbd3;border-radius:10px;font:inherit"><button class="btn pri" id="aKodOk">Zmień kod</button></div>
     <h3 style="margin:18px 0 4px">Gracze</h3>
-    <div style="color:#6b7280;font-size:13px">Usunięcie kasuje gracza ze wszystkich tras, także na telefonach rodziny przy ich synchronizacji.</div>
+    <div style="color:#6b7280;font-size:13px">Kolor ustawiony tutaj obowiązuje gracza na wszystkich telefonach. Usunięcie kasuje gracza ze wszystkich tras, także na telefonach rodziny przy ich synchronizacji.</div>
     <table style="width:100%;border-collapse:collapse"><tbody id="aPl"></tbody></table>
     <h3 style="margin:18px 0 4px">Wyniki</h3>
     <table style="width:100%;border-collapse:collapse"><tbody id="aTr"></tbody></table>
@@ -47,7 +47,11 @@ export default function openAdmin(ctx) {
     const T = DATA ? DATA.tracks : {}, pl = {};
     for (const l of Object.values(T)) for (const [n, r] of Object.entries(l)) { const p = pl[n] = pl[n] || {n: 0, c: r.c || 0}; p.n++; }
     const P2 = Object.entries(pl).sort((a, b) => a[0].localeCompare(b[0], 'pl'));
-    $('#aPl').innerHTML = P2.length ? P2.map(([n, p]) => `<tr><td style="${td}"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:${COLORS[p.c] || COLORS[0]}"></span>${esc(n)}</td><td style="${td};color:#6b7280">${p.n} ${plural(p.n, 'trasa', 'trasy', 'tras')}</td><td style="${td};text-align:right"><button data-n="${esc(n)}" style="border:0;background:none;color:#b91c1c;font:700 20px system-ui;cursor:pointer">×</button></td></tr>`).join('') : `<tr><td style="${td};color:#6b7280">Brak graczy z wynikami.</td></tr>`;
+    $('#aPl').innerHTML = P2.length ? P2.map(([n, p]) => { const c = colOf ? colOf(n) : p.c, sc = DATA && DATA.cols && DATA.cols[n] != null;
+      return `<tr><td style="${td}"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:${COLORS[c] || COLORS[0]}"></span>${esc(n)}<div><select data-c="${esc(n)}" style="margin-top:4px;font:14px system-ui,sans-serif;padding:3px 6px;border-radius:8px;border:1px solid #c5cbd3;background:#fff">${(CAR_COLORS || []).map(([h, nm, e], i) => `<option value="${i}"${i === c ? ' selected' : ''}>${e} ${nm}</option>`).join('')}${sc ? '<option value="-1">↺ jak w grze</option>' : ''}</select></div></td><td style="${td};color:#6b7280">${p.n} ${plural(p.n, 'trasa', 'trasy', 'tras')}</td><td style="${td};text-align:right"><button data-n="${esc(n)}" style="border:0;background:none;color:#b91c1c;font:700 20px system-ui;cursor:pointer">×</button></td></tr>`; }).join('') : `<tr><td style="${td};color:#6b7280">Brak graczy z wynikami.</td></tr>`;
+    $('#aPl').querySelectorAll('select').forEach(q => q.onchange = async () => { const n = q.dataset.c, v = +q.value;
+      try { const j = await api({op: 'cols', cols: {[n]: v}, track: TR}); DATA.cols = j.cols || {}; setSCols && setSCols(DATA.cols); msg(v < 0 ? 'Przywrócono kolor z gry: ' + n : 'Zapisano kolor gracza ' + n); lists(); }
+      catch (e) { msg('Nie zapisano: ' + e.message + '. Sprawdź, czy na serwerze jest najnowszy gra.php.'); } });
     $('#aPl').querySelectorAll('button').forEach(b => b.onclick = async () => { const n = b.dataset.n; if (!confirm('Usunąć gracza „' + n + '” ze wszystkich tras?')) return;
       try { await api({op: 'del', name: n, track: TR}); msg('Usunięto gracza ' + n); load(); } catch (e) { msg('Błąd: ' + e.message); } });
     const T2 = Object.entries(T).filter(([, l]) => Object.keys(l).length);
@@ -59,7 +63,7 @@ export default function openAdmin(ctx) {
   async function load() {
     if (!syncCfg()) { $('#aConn').textContent = 'Na tym urządzeniu nie ma synchronizacji: ustaw ją w Planowniku albo w menu gry (Synchronizacja…).'; sliders(); lists(); return; }
     try { DATA = await api({op: 'all', track: TR}); $('#aConn').textContent = 'Połączono z serwerem gry.';
-      $('#aKod').value = DATA.kod || '';
+      $('#aKod').value = DATA.kod || ''; setSCols && setSCols(DATA.cols || {});
       if (DATA.cfg) CFG = {v: DATA.cfg.v, acc: DATA.cfg.acc, st: DATA.cfg.st, dr: DATA.cfg.dr, auto: DATA.cfg.auto !== false};
       $('#aInfo').textContent = DATA.cfg && DATA.cfg.ts ? 'Ostatnia zmiana: ' + new Date(DATA.cfg.ts).toLocaleString('pl-PL') : 'Na serwerze są ustawienia domyślne.';
     } catch (e) { $('#aConn').textContent = 'Błąd połączenia: ' + e.message + '. Sprawdź, czy na serwerze jest najnowszy gra.php.'; }

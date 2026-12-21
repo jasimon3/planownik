@@ -178,7 +178,7 @@ const CAR_COLORS = [['#f2c200', 'żółty', '🟡'], ['#e0312b', 'czerwony', '�
   ['#f07c00', 'pomarańczowy', '🟠'], ['#8a3fd1', 'fioletowy', '🟣'], ['#e84f9c', 'różowy', '🩷']];
 const nameKey = n => { let x = 2166136261; for (const ch of (n || '').toLowerCase()) { x ^= ch.charCodeAt(0); x = Math.imul(x, 16777619) >>> 0; } return x.toString(36); };
 const FIXED = {'1djxqn7': 0, 'yvkj6x': 3};
-let SCOLS = null;   // kolory ustawione w Admin (z serwera) – mają pierwszeństwo
+let SCOLS = null;
 const setSCols = m => { SCOLS = m || {}; LS('gra.scols', SCOLS); };
 const fixedCol = n => { if (!SCOLS) SCOLS = LS('gra.scols') || {}; const low = (n || '').toLowerCase(), k = Object.keys(SCOLS).find(x => x.toLowerCase() === low); return k != null && CAR_COLORS[SCOLS[k]] ? SCOLS[k] : FIXED[nameKey(n)]; };
 function fixCols() {}
@@ -349,11 +349,14 @@ async function deletePlayer(n) {
   if (syncCfg()) try { await api({op: 'del', track: TRACKS[tIdx].id, name: n}); } catch (e) { alert('Nie udało się usunąć na serwerze: ' + e.message + (/Zł|tor/.test(e.message) ? '' : '\nSprawdź, czy na serwerze jest najnowszy gra.php.')); }
   renderNames(); showTable($('#tbl'), TRACKS[tIdx].id, me());
 }
-function mergeBest(track, list, deleted) { for (const n of deleted || []) dropPlayer(n); BEST[track] = BEST[track] || {}; for (const [n, v] of Object.entries(list || {})) { const o = BEST[track][n]; if (!o || v.t < o.t || (v.t === o.t && !o.g)) BEST[track][n] = v; } LS('gra.best', BEST); }
+function dropDeleted(del) { if (!del || Array.isArray(del)) return; let ch = false;
+  for (const [n, ts] of Object.entries(del)) for (const tr of Object.values(BEST)) { const r = tr[n]; if (r && (r.ts || 0) < ts) { delete tr[n]; ch = true; } }
+  if (ch) LS('gra.best', BEST); }
+function mergeBest(track, list, deleted) { dropDeleted(deleted); BEST[track] = BEST[track] || {}; for (const [n, v] of Object.entries(list || {})) { const o = BEST[track][n]; if (!o || v.t < o.t || (v.t === o.t && !o.g)) BEST[track][n] = v; } LS('gra.best', BEST); }
 let syncMsg = '';
 async function pull(track) {
   if (!syncCfg()) { syncMsg = 'Synchronizacja wyłączona: rekordy tylko na tym urządzeniu.'; return; }
-  try { const j = await api({op: 'get', track}); dropBefore(track, j.resetAt); mergeBest(track, j.best, j.deleted); useCfg(j.cfg); if (j.cols) setSCols(j.cols); syncMsg = 'Rekordy zsynchronizowane z serwerem.';
+  try { const j = await api({op: 'get', track}); dropBefore(track, j.resetAt); mergeBest(track, j.best, j.deletedAt); useCfg(j.cfg); if (j.cols) setSCols(j.cols); syncMsg = 'Rekordy zsynchronizowane z serwerem.';
     const sv = j.best || {}; for (const [n, r] of Object.entries(BEST[track] || {})) if (r.g && r.g.length && (!sv[n] || r.t < sv[n].t)) await push(track, n, r); }
   catch (e) { syncMsg = e.message === 'Zły klucz' && ONLY ? 'Kod rodzinny się zmienił – wpisz nowy w „Synchronizacja…”.' : 'Brak połączenia z serwerem gry (' + e.message + '). Rekordy z tego urządzenia.'; }
 }
@@ -508,7 +511,7 @@ const keys = {}; let tIdx = LS('gra.track') | 0; if (!TRACKS[tIdx]) tIdx = 0;
 let camK = 1, camY = null;
 const CAMV = [['low', 'nisko'], ['pov', 'POV'], ['chase', 'za autkiem'], ['top', 'z góry']];
 const CAMS = CAMV.map(c => c[1]), camId = () => CAMV[camMode][0];
-let camA = null;   // wygładzony kierunek kamery POV (w drifcie widok nie szarpie)
+let camA = null;
 function nextCam() { camMode = (camMode + 1) % CAMS.length; camPos = null; camK = 1; camA = null; LS('gra.cam2', camMode); $('#bCam').textContent = 'Kamera: ' + CAMS[camMode]; }
 let state = 'menu', car, race = null, camMode = 0, camPos = null, lastFrame = 0, acc = 0;
 const inp = () => ({g: keys.g || keys.ArrowUp || keys.KeyW, b: keys.b || keys.ArrowDown || keys.KeyS, l: keys.l || keys.ArrowLeft || keys.KeyA, r: keys.r || keys.ArrowRight || keys.KeyD, h: false});   // drift tylko automatycznie (mocny skręt przy dużej prędkości)
@@ -593,7 +596,7 @@ function myCol() { return colOf(me()); }
 const ghostsOn = () => LS('gra.ghosts') !== false;
 function renderCols() {
   const c = myCol(), fx = fixedCol(me()) != null, hex = COLORS[c], cur = me();
-  const used = new Set(knownNames().filter(n => n.toLowerCase() !== cur.toLowerCase()).map(n => colOf(n)));   // kolory innych graczy znikają z listy
+  const used = new Set(knownNames().filter(n => n.toLowerCase() !== cur.toLowerCase()).map(n => colOf(n)));
   if (!fx) for (const v of Object.values(FIXED)) used.add(v);
   $('#pcols').innerHTML = `<label style="display:flex;align-items:center;gap:8px;flex:1 1 auto">Kolor <span class="dot" style="background:${hex};width:16px;height:16px;margin:0"></span>
     <select id="pcol" ${fx ? 'disabled' : ''} style="font:15px system-ui,sans-serif;padding:6px 8px;border-radius:8px;border:1px solid #9aa3b0;background:#fff;color:inherit">${CAR_COLORS.map(([h, nm, e], i) => i === c || !used.has(i) ? `<option value="${i}"${i === c ? ' selected' : ''}>${e} ${nm}</option>` : '').join('')}</select>${fx ? '<span class="mut" style="font-size:13px">stały</span>' : ''}</label>
@@ -669,7 +672,7 @@ function frame(now) {
     if ((car.hit || 0) > .12 && now - (SND.lastHit || 0) > 140) { SND.hit(Math.min(1, car.hit / 1.2)); SND.lastHit = now; } car.hit = 0;
     const vfw = car.vx * Math.cos(car.a) + car.vy * Math.sin(car.a); for (const [sp, s] of carMesh.userData.spin) sp.rotation.z -= s * vfw * dtF / (BUGGY.W.R * CAR_SCALE);
     const g = race.tr.geo[Math.min(race.next, race.tr.gates.length - 1)];
-    arrow.visible = state !== 'done' && camId() !== 'low' && camId() !== 'pov';   // nisko i z kabiny strzałka zasłania widok
+    arrow.visible = state !== 'done' && camId() !== 'low' && camId() !== 'pov';
     arrow.position.set(car.x, .055, car.y); arrow.rotation.y = -Math.atan2(g.y - car.y, g.x - car.x);
     { const n = race.tr.geo.length; let k = 0;
       for (let i = race.next; i <= race.next + 2 && i < n - 1; i++, k++) { const gg = race.tr.geo[i], el = gNum(k), v = new THREE.Vector3(gg.x, .17, gg.y).project(cam), vis = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;

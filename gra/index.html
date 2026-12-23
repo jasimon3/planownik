@@ -131,7 +131,7 @@ const HOME = /*DOM*/null || loadHome(), D = HOME && HOME.D;
 
 const TRACKS_ALL = [
   {proj: 'chqup4p', id: 'salon-sypialnia-2o', n: 'Salon i sypialnia', d: 'Krótki: przez drzwi do sypialni, dookoła łóżka i z powrotem. 2 okrążenia.',
-    start: [2.9, 1.0, 0], gates: [[5.55, 1.24], [6.6, 0.55], [7.3, -0.95], [9.45, -0.9], [9.45, 0.5], [7.3, -0.95], [5.55, 1.24], [3.0, 1.0]]},
+    start: [2.9, 1.0, 0], gates: [[5.55, 1.24], [6.6, 0.55, 1.05], [7.3, -0.95, 1.05], [9.45, -0.9, 1.05], [9.45, 0.45, 1.05], [7.3, -0.95], [5.55, 1.24], [3.0, 1.0]]},
   {proj: 'chqup4p', id: 'mieszkanie-kuchnia-2o', n: 'Całe mieszkanie', d: 'Długi: przedpokój, drugi pokój, kuchnia i z powrotem do salonu. 2 okrążenia.',
     start: [3.0, 1.0, 0.5], gates: [[4.5, 1.85], [4.9, 2.85], [4.93, 3.42], [4.85, 4.7], [4.17, 6.05], [2.6, 5.25], [0.6, 4.6], [2.6, 5.25], [4.17, 6.05], [4.45, 6.8],
       [3.6, 6.98], [3.0, 6.98], [1.4, 7.55], [3.0, 6.98], [5.0, 6.95], [4.85, 4.7], [4.93, 3.42], [3.0, 1.0]],
@@ -164,14 +164,14 @@ function gateGeo(tr) {
     const p = i ? G[i - 1] : (tr.lapFrom || G[n - 1]), q = i < n - 1 ? G[i + 1] : G[0];
     const din = nz(g[0] - p[0], g[1] - p[1]), dout = nz(q[0] - g[0], q[1] - g[1]), uturn = din[0] * dout[0] + din[1] * dout[1] < -.35;
     const d = uturn ? din : nz(din[0] + dout[0], din[1] + dout[1]), off = uturn ? 0 : LANE;
-    return {x: g[0] - d[1] * off, y: g[1] + d[0] * off, dx: d[0], dy: d[1]};
+    return {x: g[0] - d[1] * off, y: g[1] + d[0] * off, dx: d[0], dy: d[1], hw: GATE_HW * (g[2] || 1)};
   });
 }
 function crossed(gg, x0, y0, x1, y1) {   // czy odcinek ruchu przeciął linię bramki (z marginesem na promień autka)
   const s0 = (x0 - gg.x) * gg.dx + (y0 - gg.y) * gg.dy, s1 = (x1 - gg.x) * gg.dx + (y1 - gg.y) * gg.dy;
   if (!((s0 < 0 && s1 >= 0) || (s0 >= 0 && s1 < 0))) return false;   // zaliczenie z obu stron
   const k = s0 / (s0 - s1), lx = x0 + (x1 - x0) * k - gg.x, ly = y0 + (y1 - y0) * k - gg.y;
-  return Math.abs(-lx * gg.dy + ly * gg.dx) <= GATE_HW + .03;
+  return Math.abs(-lx * gg.dy + ly * gg.dx) <= gg.hw + .03;
 }
 const WALL_CUT = .5;           // ściany obniżone do 50 cm tylko w widoku z góry i w menu; za autkiem pełne ściany i sufit
 const CAR_COLORS = [['#f2c200', 'żółty', '🟡'], ['#e0312b', 'czerwony', '🔴'], ['#21a04a', 'zielony', '🟢'], ['#1f6fe0', 'niebieski', '🔵'],
@@ -453,7 +453,7 @@ function buildGates(tr) {
   gateMat.later = new THREE.MeshStandardMaterial({color: 0x9aa3b0, transparent: true, opacity: .35, depthWrite: false});
   gateMat.fin = new THREE.MeshStandardMaterial({color: 0x111827, emissive: 0x111111});
   tr.geo.forEach((g, i) => {
-    const a = Math.atan2(g.dy, g.dx), grp = new THREE.Group(), W = GATE_HW * 2, Hh = .13;
+    const a = Math.atan2(g.dy, g.dx), grp = new THREE.Group(), W = g.hw * 2, Hh = .13;
     for (const s of [-1, 1]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, Hh, 8), gateMat.later); post.position.set(0, Hh / 2, s * W / 2); grp.add(post); }
     const bar = new THREE.Mesh(new THREE.BoxGeometry(.012, .014, W), gateMat.later); bar.position.set(0, Hh, 0); grp.add(bar);
     if (i === tr.geo.length - 1) addChecker(grp, W, Hh);   // meta: szachownica na belce i na podłodze
